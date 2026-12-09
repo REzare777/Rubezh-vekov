@@ -27,7 +27,7 @@ async function encryptSecret(obj){const iv=crypto.getRandomValues(new Uint8Array
  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,new TextEncoder().encode(JSON.stringify(obj)));return {s:b64(SALT),i:b64(iv),c:b64(ct)};}
 /* ---------- ключ группы и карты ---------- */
 const ub64u=s=>ub64(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4));
-let GKEY=null;try{GKEY=localStorage.getItem('rv_k');}catch(e){}
+let GKEY=null;window.GKEY_GET=()=>GKEY;try{GKEY=localStorage.getItem('rv_k');}catch(e){}
 (function(){const m=location.hash.match(/k=([A-Za-z0-9_-]{40,})/);if(m){GKEY=m[1];try{localStorage.setItem('rv_k',GKEY);}catch(e){}history.replaceState(null,'',location.pathname+location.search);}})();
 const IMG={},IMGP={};
 function imgURL(m){const M=D.MAPS[m];if(!M)return Promise.reject();if(!/\.bin$/.test(M.img))return Promise.resolve(M.img);
@@ -204,7 +204,7 @@ document.addEventListener('mouseup',e=>{if(e.button===3){e.preventDefault();goBa
 $('year').max=CY;$('year').value=CY;$('cyear').value=CY;
 async function gateEnter(){const v=$('gatein').value.trim();if(!v)return;$('gateerr').textContent='Проверяю…';
  if(/k=|^[A-Za-z0-9_-]{40,}$/.test(v)){tryKey(v);return;}
- const G=window.MAPGATE;if(G){try{const key=await deriveKey(v,ub64(G.s));const pt_=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(G.i)},key,ub64(G.c));tryKey(new TextDecoder().decode(pt_));return;}catch(e){}}
+ const G=window.MAPGATE;if(G){try{const key=await deriveKey(v,ub64(G.s));const pt_=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(G.i)},key,ub64(G.c));try{sessionStorage.setItem('rv_gpw',v);}catch(e){}tryKey(new TextDecoder().decode(pt_));if(window.RV_HEROES_JOIN)window.RV_HEROES_JOIN(v).catch(()=>{});return;}catch(e){}}
  if(await unlock(v,true)){gate(false);return;}
  $('gateerr').textContent='Неверный пароль';}
 $('gatego').onclick=gateEnter;$('gatein').onkeydown=e=>{if(e.key==='Enter')gateEnter();};

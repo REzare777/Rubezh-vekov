@@ -1,0 +1,90 @@
+<style>
+/* ===== Книга героев: пергамент и чернила ===== */
+@import url('https://fonts.googleapis.com/css2?family=Ruslan+Display&family=Kurale&display=swap');
+:root{--ink:#2a1d10;--ink2:#5b4630;--rub:#8e2116;--gild:#a5782c;--parch:#efe2c4;--parch2:#e3d0a6;--edge:#7a5a32}
+#app{grid-template-columns:58px 1fr 370px}
+#rail{background:#15120f;border-right:1px solid #3a3229;display:flex;flex-direction:column;align-items:center;padding-top:10px;gap:6px;z-index:1200}
+#rail button{width:44px;height:44px;border-radius:6px;border:1px solid transparent;background:transparent;color:#b8a27a;font-size:21px;cursor:pointer;line-height:1}
+#rail button small{display:block;font-size:9px;font-family:"EB Garamond",Georgia,serif;letter-spacing:.3px;margin-top:2px}
+#rail button.on{background:#2c251d;border-color:#6e5a3c;color:#f0d79a}
+#rail button:hover{border-color:#6e5a3c}
+#heroes{position:fixed;left:58px;top:0;right:0;bottom:0;z-index:1100;display:none;overflow:auto;
+ background:#2b2118 radial-gradient(ellipse at 50% 0%,#3d2f22 0%,#1d1611 70%)}
+body.heroes #heroes{display:block}
+.hz{max-width:1180px;margin:0 auto;padding:22px 26px 80px}
+.hbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.hbar h1{font-family:"Ruslan Display","Cormorant Garamond",serif;font-size:34px;color:#e2c27c;margin:0 14px 0 0;letter-spacing:2px;text-shadow:0 2px 0 #000}
+.hbar .sp{flex:1}
+.hst{font-size:13px;color:#b9a98c;font-family:"EB Garamond",Georgia,serif}
+.btn{font-family:"Kurale","EB Garamond",Georgia,serif;font-size:15px;padding:7px 15px;border-radius:3px;cursor:pointer;
+ background:linear-gradient(#5a1d14,#3e130d);color:#f6e3b8;border:1px solid #a5782c;box-shadow:inset 0 1px 0 rgba(255,220,160,.2),0 2px 4px rgba(0,0,0,.4)}
+.btn:hover{filter:brightness(1.15)}
+.btn.g{background:linear-gradient(#efe0bd,#d9c393);color:var(--ink);border-color:#8a6a3a}
+.btn.s{font-size:13px;padding:4px 10px}
+.btn:disabled{opacity:.45;cursor:default;filter:none}
+/* пергаментный лист */
+.parch{position:relative;color:var(--ink);font-family:"EB Garamond",Georgia,serif;font-size:15.5px;
+ background:var(--parch) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .18 0 0 0 .13 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+ box-shadow:inset 0 0 90px rgba(120,80,30,.45),inset 0 0 18px rgba(90,55,20,.35),0 10px 40px rgba(0,0,0,.6);border:1px solid #6d5030;padding:30px 34px}
+.parch:before{content:"";position:absolute;inset:8px;border:1px solid rgba(122,90,50,.55);outline:3px double rgba(122,90,50,.35);outline-offset:3px;pointer-events:none}
+.parch h2{font-family:"Ruslan Display","Kurale",serif;color:var(--rub);font-weight:normal;font-size:30px;margin:0 0 4px;letter-spacing:1px}
+.parch h3{font-family:"Kurale","EB Garamond",serif;color:var(--rub);font-weight:normal;font-size:19px;margin:20px 0 8px;letter-spacing:.6px;display:flex;align-items:center;gap:10px}
+.parch h3:before,.parch h3:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gild),transparent)}
+.parch h3 span{white-space:nowrap}
+.orn{text-align:center;color:var(--gild);font-size:18px;letter-spacing:8px;margin:4px 0}
+.mut{color:var(--ink2);font-size:13.5px}
+.parch input,.parch select,.parch textarea{font-family:"EB Garamond",Georgia,serif;font-size:15px;color:var(--ink);background:rgba(255,250,235,.55);
+ border:none;border-bottom:1px solid rgba(90,60,30,.45);border-radius:0;padding:3px 4px;width:100%;box-sizing:border-box}
+.parch textarea{border:1px solid rgba(90,60,30,.35);min-height:60px;resize:vertical;background:rgba(255,250,235,.4)}
+.parch input:focus,.parch select:focus,.parch textarea:focus{outline:none;background:rgba(255,252,240,.85);border-color:var(--rub)}
+.parch input[readonly]{background:transparent}
+.parch label{display:block;font-size:12px;color:var(--ink2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:1px}
+.grid{display:grid;gap:10px 16px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+@media(max-width:900px){.g4,.g5{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr}#app{grid-template-columns:48px 1fr}#side{display:none}#heroes{left:48px}#rail button{width:38px}}
+table.ht{width:100%;border-collapse:collapse;font-size:14.5px}
+table.ht th{font-family:"Kurale",serif;font-weight:normal;color:var(--rub);font-size:13px;border-bottom:1px solid var(--gild);padding:4px 3px;text-align:left}
+table.ht td{border-bottom:1px solid rgba(110,80,40,.22);padding:3px}
+table.ht td.n,table.ht th.n{text-align:center;width:56px}
+table.ht input{padding:1px 2px;text-align:center;background:transparent}
+table.ch td,table.ch th{text-align:center}
+table.ch td:first-child,table.ch th:first-child{text-align:left}
+.chv{font-family:"Kurale",serif;font-size:20px;color:var(--ink)}
+.incar{color:var(--rub)}
+.incar:after{content:" ✠";font-size:11px;color:var(--gild)}
+.plus{border:1px solid var(--gild);background:rgba(255,245,220,.7);color:var(--rub);border-radius:50%;width:22px;height:22px;line-height:18px;font-size:15px;cursor:pointer;padding:0;font-family:Georgia}
+.plus:disabled{opacity:.3;cursor:default}
+.cost{font-size:11px;color:var(--ink2)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.card{cursor:pointer;padding:18px 20px;transition:transform .15s}
+.card:hover{transform:translateY(-3px) rotate(-.3deg)}
+.card .nm{font-family:"Ruslan Display","Kurale",serif;font-size:23px;color:var(--rub);line-height:1.1}
+.card .who{font-size:12px;color:var(--ink2);margin-top:8px}
+.seal{position:absolute;right:14px;top:12px;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#b33,#6e120c);box-shadow:0 2px 3px rgba(0,0,0,.4);color:#f0c9a0;font-size:15px;display:flex;align-items:center;justify-content:center;font-family:"Kurale"}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 18px}
+.steps div{flex:1;min-width:92px;text-align:center;padding:7px 4px;font-family:"Kurale",serif;font-size:13.5px;color:#cdb88f;border-bottom:2px solid #4c3d2c;cursor:pointer}
+.steps div.on{color:#f3d48a;border-color:#c99b45}
+.steps div.done{color:#a99470}
+.die{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0 8px;border-radius:8px;background:#f7ecd2;border:2px solid var(--edge);font-family:"Kurale",serif;font-size:22px;color:var(--rub);box-shadow:0 3px 0 #6d5030}
+.die.roll{animation:roll .5s ease}
+@keyframes roll{0%{transform:rotate(0) scale(.6)}50%{transform:rotate(200deg) scale(1.15)}100%{transform:rotate(360deg) scale(1)}}
+.opt{display:inline-block;margin:3px 5px 3px 0;padding:5px 10px;border:1px solid rgba(110,80,40,.5);border-radius:3px;cursor:pointer;background:rgba(255,250,235,.4);font-size:14.5px}
+.opt.on{background:#7a2016;color:#f7e6c0;border-color:#5a160f}
+.opt.dis{opacity:.4}
+.opt.b5{background:#7a2016;color:#f7e6c0}.opt.b3{background:#a5782c;color:#fff7e0}
+.note{border-left:3px solid var(--gild);padding:6px 12px;background:rgba(165,120,44,.12);margin:10px 0;font-size:14.5px}
+.warnn{border-left-color:var(--rub);background:rgba(142,33,22,.1)}
+.xpbox{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.xpbox b{font-family:"Kurale",serif;font-size:24px;color:var(--rub);font-weight:normal}
+.tal{border-bottom:1px dotted rgba(110,80,40,.4);padding:5px 0}
+.tal summary{cursor:pointer;list-style:none}
+.tal summary::-webkit-details-marker{display:none}
+.tal p{margin:4px 0 2px;font-size:14px;color:var(--ink2)}
+.rowx{display:flex;gap:8px;align-items:center}
+.rm{cursor:pointer;color:var(--rub);border:none;background:none;font-size:16px;padding:0 4px}
+.wbar{height:12px;background:rgba(90,60,30,.25);border-radius:6px;overflow:hidden;border:1px solid var(--edge)}
+.wbar i{display:block;height:100%;background:linear-gradient(90deg,#8e2116,#c0392b)}
+.ro .plus,.ro .rm,.ro .edonly{display:none!important}
+.hidden{display:none!important}
+#htoast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#2a1d10;color:#f3dfb3;border:1px solid #a5782c;padding:9px 18px;font-family:"Kurale",serif;z-index:3000;display:none}
+</style>
