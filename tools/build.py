@@ -6,7 +6,8 @@
 
 Что нужно рядом (в git не попадает, папка private/):
   private/full.json      — полные данные кампании (с тайнами мастера)
-  private/maps_src/*.jpg — изображения карт
+  private/maps_src/*.jpg — изображения карт (или в папке над репозиторием,
+                           например «Арты/Карты» в Obsidian)
   private/keys.json      — ключи (создаётся сам при первой сборке)
 """
 import base64, copy, hashlib, json, os, sys, time
@@ -38,7 +39,8 @@ def encrypt_maps(D, K):
     for mid, M in D['MAPS'].items():
         src = M.get('src') or M['img']
         src = os.path.basename(src)
-        data = open(P('private', 'maps_src', src), 'rb').read()
+        cand = [P('private', 'maps_src', src), os.path.join(os.path.dirname(ROOT), src)]
+        data = open(next((c for c in cand if os.path.exists(c)), cand[0]), 'rb').read()
         key = ub64u(K['gm_maps'] if M.get('gm') else K['group'])
         iv = hashlib.sha256(key + data).digest()[:12]   # одинаковый файл → одинаковый шифр (git не раздувается)
         out = iv + AESGCM(key).encrypt(iv, data, None)
