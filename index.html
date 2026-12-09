@@ -5,6 +5,7 @@
 <title>Рубеж веков — карта</title>
 <link rel="stylesheet" href="lib/leaflet.css">
 <script src="config.js"></script>
+<script>try{var _z=+localStorage.getItem('rv_ui');if(_z)document.documentElement.style.setProperty('--z',_z);}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1f1c18">
 <link rel="icon" href="icons/favicon.png">
@@ -575,6 +576,25 @@ table.ht td.n input{text-align:center}
 .xprow .xpd{font-size:.82em;opacity:.7}.xprow b{text-align:right}.xprow b.neg{color:var(--rub)}.xprow b.pos{color:#3d6b2a}
 .xprow.undone{opacity:.45}.xprow.undone .xpw{text-decoration:line-through}
 .btn.sm{padding:3px 8px;font-size:.85em}
+
+/* масштаб интерфейса: карта не масштабируется (Leaflet ломается от zoom), всё вокруг неё — да */
+#app{grid-template-columns:calc(58px*var(--z,1)) 1fr calc(370px*var(--z,1))}
+#rail,#side,#back,#title,#hint,#loadmsg,.leaflet-control-container,#gate .box,#hz,.rollwrap>*,#htoast,#uipop{zoom:var(--z,1)}
+body>.parch{zoom:var(--z,1)}
+#heroes{left:calc(58px*var(--z,1))}
+.lbl{font-size:calc(13px*var(--z,1))!important}
+.lbl.r1{font-size:calc(17px*var(--z,1))!important}
+.lbl.hov{font-size:calc(13px*var(--z,1))!important}
+@media(max-width:900px){#app{grid-template-columns:calc(48px*var(--z,1)) 1fr}#heroes{left:calc(48px*var(--z,1))}}
+#rail .rsp{flex:1}
+#rail #r-ui{margin-bottom:10px;font-family:"EB Garamond",Georgia,serif;font-size:19px}
+#uipop{position:fixed;left:64px;bottom:14px;z-index:3100;background:#211d19;border:1px solid #6e5a3c;border-radius:6px;padding:10px 12px;color:#e8d8b0;font-family:"EB Garamond",Georgia,serif;box-shadow:0 6px 22px rgba(0,0,0,.5);display:none}
+#uipop.on{display:block}
+#uipop .ur{display:flex;align-items:center;gap:8px;margin-top:6px}
+#uipop button{background:#2c251d;border:1px solid #6e5a3c;color:#f0d79a;border-radius:4px;min-width:32px;height:30px;cursor:pointer;font-size:16px}
+#uipop b{min-width:52px;text-align:center;font-size:17px}
+#uipop input{width:150px}
+#uipop small{opacity:.7;display:block;margin-top:6px}
 </style>
 <script id="heroes-js">
 /* ===== Книга героев: создание и листы персонажей WFRP 4e ===== */
@@ -681,11 +701,18 @@ function levelDone(c){const k=career(c);if(!k)return false;const L=c.level||1,ne
 function shell(){
  if(q('heroes'))return;
  const rail=document.createElement('div');rail.id='rail';
- rail.innerHTML='<button id="r-map" class="on" title="Карта мира">🗺<small>Карта</small></button><button id="r-her" title="Книга героев">⚔<small>Герои</small></button>';
+ rail.innerHTML='<button id="r-map" class="on" title="Карта мира">🗺<small>Карта</small></button><button id="r-her" title="Книга героев">⚔<small>Герои</small></button><span class="rsp"></span><button id="r-ui" title="Масштаб интерфейса">Aa<small>Масштаб</small></button>';
  const app=q('app');app.insertBefore(rail,app.firstChild);
  const h=document.createElement('div');h.id='heroes';h.innerHTML='<div class="hz" id="hz"></div>';document.body.appendChild(h);
  const t=document.createElement('div');t.id='htoast';document.body.appendChild(t);
- q('r-map').onclick=()=>show(false);q('r-her').onclick=()=>show(true);}
+ q('r-map').onclick=()=>show(false);q('r-her').onclick=()=>show(true);
+ const pop=document.createElement('div');pop.id='uipop';document.body.appendChild(pop);pop.addEventListener('click',e=>e.stopPropagation());
+ const cur=()=>{try{return +localStorage.getItem('rv_ui')||1;}catch(e){return 1;}};
+ const setZ=z=>{z=Math.round(Math.min(1.6,Math.max(.7,z))*20)/20;document.documentElement.style.setProperty('--z',z);try{localStorage.setItem('rv_ui',z);}catch(e){}draw();clearTimeout(setZ.t);setZ.t=setTimeout(()=>window.dispatchEvent(new Event('resize')),60);};
+ const draw=()=>{const z=cur();pop.innerHTML='<div>Масштаб интерфейса</div><div class="ur"><button id="ui-m">−</button><b>'+Math.round(z*100)+'%</b><button id="ui-p">＋</button><button id="ui-r" title="Сбросить" style="font-size:13px">100%</button></div><div class="ur"><input type="range" id="ui-s" min="70" max="160" step="5" value="'+Math.round(z*100)+'"></div><small>Запоминается на этом устройстве. Карта масштабируется колесом мыши отдельно.</small>';
+  q('ui-m').onclick=()=>setZ(cur()-.1);q('ui-p').onclick=()=>setZ(cur()+.1);q('ui-r').onclick=()=>setZ(1);q('ui-s').onchange=e=>setZ(e.target.value/100);};
+ q('r-ui').onclick=e=>{e.stopPropagation();draw();pop.classList.toggle('on');};
+ document.addEventListener('click',e=>{if(!pop.contains(e.target)&&e.target.id!=='r-ui')pop.classList.remove('on');});}
 async function show(on){
  document.body.classList.toggle('heroes',on);q('r-map').classList.toggle('on',!on);q('r-her').classList.toggle('on',on);
  if(!on){setTimeout(()=>{try{map.invalidateSize();}catch(e){}},50);return;}

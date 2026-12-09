@@ -103,11 +103,18 @@ function levelDone(c){const k=career(c);if(!k)return false;const L=c.level||1,ne
 function shell(){
  if(q('heroes'))return;
  const rail=document.createElement('div');rail.id='rail';
- rail.innerHTML='<button id="r-map" class="on" title="Карта мира">🗺<small>Карта</small></button><button id="r-her" title="Книга героев">⚔<small>Герои</small></button>';
+ rail.innerHTML='<button id="r-map" class="on" title="Карта мира">🗺<small>Карта</small></button><button id="r-her" title="Книга героев">⚔<small>Герои</small></button><span class="rsp"></span><button id="r-ui" title="Масштаб интерфейса">Aa<small>Масштаб</small></button>';
  const app=q('app');app.insertBefore(rail,app.firstChild);
  const h=document.createElement('div');h.id='heroes';h.innerHTML='<div class="hz" id="hz"></div>';document.body.appendChild(h);
  const t=document.createElement('div');t.id='htoast';document.body.appendChild(t);
- q('r-map').onclick=()=>show(false);q('r-her').onclick=()=>show(true);}
+ q('r-map').onclick=()=>show(false);q('r-her').onclick=()=>show(true);
+ const pop=document.createElement('div');pop.id='uipop';document.body.appendChild(pop);pop.addEventListener('click',e=>e.stopPropagation());
+ const cur=()=>{try{return +localStorage.getItem('rv_ui')||1;}catch(e){return 1;}};
+ const setZ=z=>{z=Math.round(Math.min(1.6,Math.max(.7,z))*20)/20;document.documentElement.style.setProperty('--z',z);try{localStorage.setItem('rv_ui',z);}catch(e){}draw();clearTimeout(setZ.t);setZ.t=setTimeout(()=>window.dispatchEvent(new Event('resize')),60);};
+ const draw=()=>{const z=cur();pop.innerHTML='<div>Масштаб интерфейса</div><div class="ur"><button id="ui-m">−</button><b>'+Math.round(z*100)+'%</b><button id="ui-p">＋</button><button id="ui-r" title="Сбросить" style="font-size:13px">100%</button></div><div class="ur"><input type="range" id="ui-s" min="70" max="160" step="5" value="'+Math.round(z*100)+'"></div><small>Запоминается на этом устройстве. Карта масштабируется колесом мыши отдельно.</small>';
+  q('ui-m').onclick=()=>setZ(cur()-.1);q('ui-p').onclick=()=>setZ(cur()+.1);q('ui-r').onclick=()=>setZ(1);q('ui-s').onchange=e=>setZ(e.target.value/100);};
+ q('r-ui').onclick=e=>{e.stopPropagation();draw();pop.classList.toggle('on');};
+ document.addEventListener('click',e=>{if(!pop.contains(e.target)&&e.target.id!=='r-ui')pop.classList.remove('on');});}
 async function show(on){
  document.body.classList.toggle('heroes',on);q('r-map').classList.toggle('on',!on);q('r-her').classList.toggle('on',on);
  if(!on){setTimeout(()=>{try{map.invalidateSize();}catch(e){}},50);return;}

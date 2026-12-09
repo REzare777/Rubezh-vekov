@@ -202,4 +202,23 @@ table.ht td.n input{text-align:center}
 .xprow .xpd{font-size:.82em;opacity:.7}.xprow b{text-align:right}.xprow b.neg{color:var(--rub)}.xprow b.pos{color:#3d6b2a}
 .xprow.undone{opacity:.45}.xprow.undone .xpw{text-decoration:line-through}
 .btn.sm{padding:3px 8px;font-size:.85em}
+
+/* масштаб интерфейса: карта не масштабируется (Leaflet ломается от zoom), всё вокруг неё — да */
+#app{grid-template-columns:calc(58px*var(--z,1)) 1fr calc(370px*var(--z,1))}
+#rail,#side,#back,#title,#hint,#loadmsg,.leaflet-control-container,#gate .box,#hz,.rollwrap>*,#htoast,#uipop{zoom:var(--z,1)}
+body>.parch{zoom:var(--z,1)}
+#heroes{left:calc(58px*var(--z,1))}
+.lbl{font-size:calc(13px*var(--z,1))!important}
+.lbl.r1{font-size:calc(17px*var(--z,1))!important}
+.lbl.hov{font-size:calc(13px*var(--z,1))!important}
+@media(max-width:900px){#app{grid-template-columns:calc(48px*var(--z,1)) 1fr}#heroes{left:calc(48px*var(--z,1))}}
+#rail .rsp{flex:1}
+#rail #r-ui{margin-bottom:10px;font-family:"EB Garamond",Georgia,serif;font-size:19px}
+#uipop{position:fixed;left:64px;bottom:14px;z-index:3100;background:#211d19;border:1px solid #6e5a3c;border-radius:6px;padding:10px 12px;color:#e8d8b0;font-family:"EB Garamond",Georgia,serif;box-shadow:0 6px 22px rgba(0,0,0,.5);display:none}
+#uipop.on{display:block}
+#uipop .ur{display:flex;align-items:center;gap:8px;margin-top:6px}
+#uipop button{background:#2c251d;border:1px solid #6e5a3c;color:#f0d79a;border-radius:4px;min-width:32px;height:30px;cursor:pointer;font-size:16px}
+#uipop b{min-width:52px;text-align:center;font-size:17px}
+#uipop input{width:150px}
+#uipop small{opacity:.7;display:block;margin-top:6px}
 </style>
