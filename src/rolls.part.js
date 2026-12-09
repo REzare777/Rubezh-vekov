@@ -6,14 +6,14 @@ function hitZone(d){const n=d%100,rev=(n%10)*10+Math.floor(n/10)||100;return {v:
 function outcomeLabel(sl){for(const [m,l] of R().outcomes)if(sl>=m)return l;return '';}
 function skillKey(c,name){const b=lc(base(name)),sp=(name.match(/\((.*)\)/)||[])[1];const ks=Object.keys(c.skills||{});
  return ks.find(k=>lc(k)===lc(name))||(sp?ks.find(k=>lc(base(k))===b&&lc(k).includes(lc(sp))):null)||(!sp?ks.find(k=>lc(base(k))===b):null)||null;}
-function skillVal(c,name){const k=skillKey(c,name),ci=CK.indexOf(skillChar(name));const trained=k!=null;
+function skillVal(c,name){if(!name)return {v:null,ci:7,trained:false,key:null};const k=skillKey(c,name),ci=CK.indexOf(skillChar(name));const trained=k!=null;
  if(!trained&&!isBasic(name))return {v:null,ci,trained:false,key:null};return {v:chVal(c,ci)+(trained?c.skills[k]||0:0),ci,trained,key:k||name};}
 function weaponSkill(w){const g=lc(w.group||'');if(w.ranged||/луки|арбалет|пращ|метат|пороход|инженер|взрыв|ловч/.test(g))return 'Стрельба ('+lc(w.group||'')+')';return 'Рукопашный бой ('+lc(w.group||'основное')+')';}
 function weaponDamage(c,w){const s=String(w.dmg||'').replace(/\s/g,'');const SB=B(chVal(c,2));let m=s.match(/^\+?РС\+?(-?\d+)?$/i);if(/РС/i.test(s)){const n=parseInt((s.match(/[+-]\d+$/)||['0'])[0]);return SB+n;}m=s.match(/^\+?(\d+)$/);return m?+m[1]:null;}
 function talentSL(c,skillName){const out=[];for(const t in c.talents||{}){const ti=talInfo(t);if(!ti||!ti.tests)continue;const tt=lc(ti.tests),b=lc(base(skillName));if(b&&tt.includes(b.split(' ')[0]))out.push({t,n:c.talents[t]||1});}return out;}
 
 function openRoll(c,opts){Object.assign(RL,{c,kind:'skill',sel:null,diff:0,mods:{},custom:[],adv:true,weapon:null,action:null,res:null,label:''},opts||{});drawRoll();}
-function rollTargetBase(){const c=RL.c;if(RL.kind==='char')return chVal(c,RL.sel);if(RL.kind==='skill'){const s=skillVal(c,RL.sel);return s.v;}if(RL.kind==='attack'){const w=(c.weapons||[])[RL.weapon];if(!w)return null;const s=skillVal(c,weaponSkill(w));return s.v!=null?s.v:chVal(c,s.ci);}return +RL.customT||0;}
+function rollTargetBase(){const c=RL.c;if((RL.kind==='char'||RL.kind==='skill')&&(RL.sel==null||RL.sel===''))return null;if(RL.kind==='char')return chVal(c,RL.sel);if(RL.kind==='skill'){const s=skillVal(c,RL.sel);return s.v;}if(RL.kind==='attack'){const w=(c.weapons||[])[RL.weapon];if(!w)return null;const s=skillVal(c,weaponSkill(w));return s.v!=null?s.v:chVal(c,s.ci);}return +RL.customT||0;}
 function rollModsList(){const c=RL.c,r=R(),out=[];
  out.push({k:'diff',label:'Сложность: '+r.difficulty.find(d=>d[1]===RL.diff)[0],v:RL.diff,on:true,lock:true});
  if((c.advantage||0)>0&&(RL.kind==='attack'||RL.combat))out.push({k:'adv',label:'Преимущество ×'+c.advantage,v:10*c.advantage,on:RL.adv});

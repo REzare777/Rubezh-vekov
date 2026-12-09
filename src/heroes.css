@@ -184,5 +184,10 @@ table.ht td.n input{text-align:center}
 .stab-body{padding-top:4px;min-height:240px}
 .talgrid{columns:2;column-gap:28px}.talgrid .tal{break-inside:avoid}
 @media(max-width:900px){.shead{flex-direction:column}.sxp{width:100%;text-align:left}.sxpt{justify-content:flex-start}.talgrid{columns:1}.stool{grid-template-columns:1fr}.stc,.str{justify-content:flex-start}}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px}
+.qa .ql{font-family:"Kurale",serif;font-size:16px;color:var(--rub);text-transform:none;letter-spacing:0}
+.qa .qh{font-size:13px;color:var(--ink2);margin:1px 0 4px}
+.qa textarea{min-height:72px}
+@media(max-width:900px){.qgrid{grid-template-columns:1fr}}
 #htoast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#2a1d10;color:#f3dfb3;border:1px solid #a5782c;padding:9px 18px;font-family:"Kurale",serif;z-index:3000;display:none}
 </style>
