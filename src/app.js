@@ -64,7 +64,7 @@ function evAt(id){const y=year();return D.EVENTS.filter(e=>e[0]<=y&&e[2].include
 function storyAt(id){return GM?D.STORY.filter(s=>s[1].includes(id)):[];}
 function polStyle(b){const pol=(D.POLITICS||[]).find(p=>p[0]===S.map&&p[1]===b[1]);const ind=pol&&year()>=pol[2];
  const base={country:{color:'#d4ad62',weight:1.6,dashArray:null,fillOpacity:.05},province:{color:'#efe3c2',weight:1.4,dashArray:'6 5',fillOpacity:.03},sub:{color:'#e8c547',weight:1.3,dashArray:'2 5',fillOpacity:.03}}[b[2]];
- const st=Object.assign({fillColor:base.color},base);if(pol){st.color=st.fillColor=ind?'#e0673c':'#43b98f';st.fillOpacity=.12;st.dashArray=ind?'2 6':null;st.weight=1.8;}
+ const st=Object.assign({fillColor:base.color},base);/* выделение будущих смен границ пока отключено */
  return {st,label:pol&&ind?pol[3]:b[1]};}
 function draw(){layer.clearLayers();const m=S.map,y=year();$('yrout').textContent=y;
  if(S.L.borders)(D.BORDERS||[]).filter(b=>b[0]===m).forEach(b=>{const {st,label}=polStyle(b);
