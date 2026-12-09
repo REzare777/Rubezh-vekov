@@ -86,5 +86,17 @@ table.ch td:first-child,table.ch th:first-child{text-align:left}
 .wbar i{display:block;height:100%;background:linear-gradient(90deg,#8e2116,#c0392b)}
 .ro .plus,.ro .rm,.ro .edonly{display:none!important}
 .hidden{display:none!important}
+/* сетка класса брони, как на бланке */
+.armfig{position:relative;height:350px;max-width:440px;margin:0 auto}
+.armsil{position:absolute;left:50%;top:2%;height:94%;transform:translateX(-50%)}
+.az{position:absolute;width:24%;text-align:center}
+.azd{font-size:11px;color:var(--ink2);letter-spacing:.5px}
+.azb{width:46px!important;height:40px;text-align:center;font-family:"Kurale",serif;font-size:21px!important;color:var(--rub)!important;border:2px solid var(--edge)!important;border-radius:3px!important;background:rgba(255,250,235,.7)!important;padding:0!important;box-shadow:inset 0 1px 3px rgba(90,60,30,.25)}
+.azb.ov{border-color:var(--rub)!important}
+.azl{font-size:13px;line-height:1.1;margin-top:3px}
+.azl small{display:block;font-size:10.5px;color:var(--ink2)}
+.azsh{position:relative;width:46px;height:52px;margin:0 auto}
+.azsh svg{position:absolute;inset:0;width:100%;height:100%}
+.azsh .azb{position:relative;border:none!important;background:transparent!important;box-shadow:none;height:46px;margin-top:2px}
 #htoast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#2a1d10;color:#f3dfb3;border:1px solid #a5782c;padding:9px 18px;font-family:"Kurale",serif;z-index:3000;display:none}
 </style>
