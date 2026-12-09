@@ -319,7 +319,7 @@ function renderSheet(){
  const c=H.cur,r=R();if(!c){renderList();return;}H.view='sheet';
  const k=career(c),l=lvl(c),ed=canEdit(c),race=r.races[c.race]||r.races.human,mw=maxWounds(c),wv=c.wounds==null?mw:c.wounds;
  const inp=(f,v,ph,st,num)=>'<input data-f="'+f+'" value="'+E(v)+'" placeholder="'+E(ph||'')+'"'+(ed?'':' readonly')+(num===1?' class="num"':num===2?' class="numt"':'')+(st?' style="'+st+'"':'')+'>';
- let h=bar('<button class="btn g s" id="s-back">← К списку</button>'+(ed?' <button class="btn'+(H.adv?'':' g')+' s" id="s-adv">'+(H.adv?'✓ Развитие':'✠ Развитие')+'</button>':'')+' <button class="btn g s" id="s-more">⋯</button><span class="hst" id="hsave" style="margin-left:8px"></span>');
+ let h=bar('<button class="btn g s" id="s-back">← К списку</button>'+(ed?' <button class="btn'+(H.adv?'':' g')+' s" id="s-adv">'+(H.adv?'✓ Развитие':'✠ Развитие')+'</button>':'')+(ed?' '+topBar(c):'')+' <button class="btn g s" id="s-more">⋯</button><span class="hst" id="hsave" style="margin-left:8px"></span>');
  h+='<div id="s-menu" class="hidden" style="margin:-8px 0 14px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn g s" id="s-print">Печать</button><button class="btn g s" id="s-exp">Сохранить в файл</button>'+(H.mode==='cloud'&&ed?'<button class="btn g s" id="s-code">Код переноса</button>':'')+(ed?'<button class="btn s" id="s-del">Удалить героя</button>':'')+'</div>';
  h+='<div class="parch'+(ed?'':' ro')+'" id="sheet">';
  // шапка
@@ -328,7 +328,6 @@ function renderSheet(){
  h+='<div class="grid g4" style="margin-top:8px"><div><label>Возраст</label>'+inp('age',c.age)+'</div><div><label>Рост</label>'+inp('height',c.height)+'</div><div><label>Волосы</label>'+inp('hair',c.hair)+'</div><div><label>Глаза</label>'+inp('eyes',c.eyes)+'</div></div>';
  // опыт
  h+='<h3><span>Опыт</span></h3><div class="xpbox"><div><label>Запас</label><b>'+(c.xp.cur||0)+'</b></div><div><label>Траты</label><b>'+(c.xp.spent||0)+'</b></div><div><label>Всего</label><b>'+((c.xp.cur||0)+(c.xp.spent||0))+'</b></div>'+(isGM()||H.mode!=='cloud'?'<div class="edonly"><button class="btn s" id="s-xp">+ Выдать опыт</button></div>':'')+(levelDone(c)?'<div class="note" style="margin:0">Ступень завершена — можно двигаться дальше.</div>':'')+(ed?'<div class="edonly"><button class="btn g s" id="s-car">Перемены в карьере…</button></div>':'')+'</div>';
- if(ed)h+=actionsPanel(c,ed);
  // характеристики
  h+='<h3><span>Характеристики</span></h3><table class="ht ch"><tr><th></th>'+CK.map((x,i)=>'<th class="'+(careerChars(c).includes(i)?'incar':'')+'" title="'+r.chars[i][1]+'">'+x+'</th>').join('')+'</tr>';
  h+='<tr><td class="mut">Начальное</td>'+CK.map(x=>'<td>'+(ed&&!H.adv?'<input type="number" data-ci="'+x+'" value="'+(c.ch[x].init||0)+'" style="width:46px">':(c.ch[x].init||0))+'</td>').join('')+'</tr>';
