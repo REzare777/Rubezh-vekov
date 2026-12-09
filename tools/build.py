@@ -2,13 +2,13 @@
 """Сборка приложения «Рубеж веков».
 
   python tools/build.py            — собрать всё (карты, data.js, index.html, sw.js)
-  python tools/build.py --invite   — показать ссылку-приглашение для игроков
 
 Что нужно рядом (в git не попадает, папка private/):
   private/full.json      — полные данные кампании (с тайнами мастера)
   private/maps_src/*.jpg — изображения карт (или в папке над репозиторием,
                            например «Арты/Карты» в Obsidian)
   private/keys.json      — ключи (создаётся сам при первой сборке)
+  private/passwords.json — пароли мастера и игроков
 """
 import base64, copy, hashlib, json, os, sys, time
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -16,7 +16,15 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)
 SITE = 'https://rezare777.github.io/Rubezh-vekov/'
-GM_PASSWORD = os.environ.get('RV_GM_PASSWORD', '1499').encode()
+def _pw():
+    f = P('private', 'passwords.json')
+    d = json.load(open(f, encoding='utf-8')) if os.path.exists(f) else {}
+    gm = os.environ.get('RV_GM_PASSWORD') or d.get('gm')
+    pl = os.environ.get('RV_PLAYER_PASSWORD') or d.get('players')
+    if not gm or not pl:
+        sys.exit('Нет паролей: создай private/passwords.json вида {"gm": "...", "players": "..."}')
+    return gm.encode(), pl.encode()
+GM_PASSWORD, PLAYER_PASSWORD = _pw()
 b64 = lambda b: base64.b64encode(b).decode()
 b64u = lambda b: base64.urlsafe_b64encode(b).decode().rstrip('=')
 
@@ -87,16 +95,20 @@ def data_js(D, K):
     key = hashlib.pbkdf2_hmac('sha256', GM_PASSWORD, salt, 150000, 32)
     ct = AESGCM(key).encrypt(iv, json.dumps({'D': full, 'MY': MY, 'CY': CY, 'ts': D.get('_TS') or int(time.time() * 1000)}, ensure_ascii=False).encode(), None)
     sec = {'s': b64(salt), 'i': b64(iv), 'c': b64(ct)}
+    gs, gi = os.urandom(16), os.urandom(12)
+    gk = hashlib.pbkdf2_hmac('sha256', PLAYER_PASSWORD, gs, 150000, 32)
+    gate = {'s': b64(gs), 'i': b64(gi), 'c': b64(AESGCM(gk).encrypt(gi, K['group'].encode(), None))}
     return ('// «Рубеж веков». Открытая часть видна всем; тайны мастера зашифрованы.\n'
             'window.MAPDATA = ' + json.dumps(pub, ensure_ascii=False) + ';\n'
-            'window.MAPSECRET = ' + json.dumps(sec) + ';\n')
+            'window.MAPSECRET = ' + json.dumps(sec) + ';\n'
+            'window.MAPGATE = ' + json.dumps(gate) + ';\n')
 
 
 def from_data_js():
     """Если мастер правил карту в приложении, свежие данные лежат в data.js — забираем их."""
     try:
         t = open(P('data.js'), encoding='utf-8').read()
-        sec = json.loads(t.split('window.MAPSECRET = ', 1)[1].rsplit(';', 1)[0])
+        sec = json.loads(t.split('window.MAPSECRET = ', 1)[1].split(';\n', 1)[0])
         key = hashlib.pbkdf2_hmac('sha256', GM_PASSWORD, base64.b64decode(sec['s']), 150000, 32)
         r = json.loads(AESGCM(key).decrypt(base64.b64decode(sec['i']), base64.b64decode(sec['c']), None))
     except Exception:
@@ -129,7 +141,4 @@ def build():
 
 
 if __name__ == '__main__':
-    if '--invite' in sys.argv:
-        print('Ссылка для игроков:\n' + SITE + '#k=' + keys()['group'])
-    else:
-        build()
+    build()

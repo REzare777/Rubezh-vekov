@@ -103,9 +103,9 @@ button.t.on{background:#3a3228;border-color:#8a7656;color:#f3e6c8}
 </head>
 <body class="locked">
 <div id="gate"><div class="box"><img src="icons/icon-192.png" alt=""><h2>Рубеж веков</h2>
-<p>Карты кампании закрыты. Открой ссылку-приглашение, которую прислал мастер, или вставь её сюда.</p>
-<input id="gatein" placeholder="https://…#k=…" autocomplete="off"><p class="err" id="gateerr"></p>
-<p style="font-size:13px">Мастер? <a href="#" id="gategm" style="color:var(--acc)">Войти паролем</a></p></div></div>
+<p>Карты кампании закрыты. Введи пароль группы.</p>
+<input id="gatein" type="password" inputmode="numeric" placeholder="Пароль" autocomplete="current-password"><p class="err" id="gateerr"></p>
+<button class="t" id="gatego" style="padding:7px 26px">Войти</button></div></div>
 <div id="app">
 <div id="mapwrap"><div id="map"></div><button id="back" title="Назад (Backspace)">← Назад</button><div id="title"></div><div id="loadmsg">Разворачиваю карту…</div><div id="hint"></div></div>
 <div id="side">
@@ -192,8 +192,8 @@ function imgURL(m){const M=D.MAPS[m];if(!M)return Promise.reject();if(!/\.bin$/.
   const pt_=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
   return IMG[m]=URL.createObjectURL(new Blob([pt_],{type:'image/jpeg'}));})().catch(e=>{delete IMGP[m];throw e;});}
 function gate(show,msg){$('gate').classList.toggle('on',!!show);$('gateerr').textContent=msg||'';}
-function tryKey(v){const m=String(v).match(/k=([A-Za-z0-9_-]{40,})/)||String(v).trim().match(/^([A-Za-z0-9_-]{40,})$/);if(!m){gate(true,'Это не похоже на ссылку-приглашение');return;}
- GKEY=m[1];for(const k in IMGP)delete IMGP[k];imgURL(S.map).then(()=>{try{localStorage.setItem('rv_k',GKEY);}catch(e){}gate(false);load(S.map,null,true);}).catch(()=>{GKEY=null;gate(true,'Ключ не подходит — попроси у мастера свежую ссылку');});}
+function tryKey(v){const m=String(v).match(/k=([A-Za-z0-9_-]{40,})/)||String(v).trim().match(/^([A-Za-z0-9_-]{40,})$/);if(!m){gate(true,'Неверный пароль');return;}
+ GKEY=m[1];for(const k in IMGP)delete IMGP[k];imgURL(S.map).then(()=>{try{localStorage.setItem('rv_k',GKEY);}catch(e){}gate(false);load(S.map,null,true);}).catch(()=>{GKEY=null;gate(true,'Неверный пароль');});}
 /* ---------- навигация ---------- */
 function banner(){$('banner').textContent=GM?(S.edit?'Режим правки: перетаскивай места, кликай для изменения':''):'Карта известного мира · '+CY+' год';}
 function crumbs(){const c=[];let m=S.map;while(m){c.unshift(m);m=D.MAPS[m].parent;}
@@ -298,7 +298,7 @@ function publicData(){const c=JSON.parse(JSON.stringify(D));c.EVENTS=c.EVENTS.fi
  for(const k in c.MAPS)if(PUB.MAPS[k])c.MAPS[k].img=PUB.MAPS[k].img;return c;}
 async function dataJs(){const full=JSON.parse(JSON.stringify(D));for(const k in full.MAPS)if(PUB.MAPS[k]&&full.MAPS[k].img===PUB.MAPS[k].img)full.MAPS[k].img='';
  const sec=await encryptSecret({D:full,MY,CY,ts:Date.now()});
- return '// Карта «Рубеж веков». Открытая часть видна всем; секретная зашифрована паролем мастера.\nwindow.MAPDATA = '+JSON.stringify(publicData())+';\nwindow.MAPSECRET = '+JSON.stringify(sec)+';\n';}
+ return '// Карта «Рубеж веков». Открытая часть видна всем; секретная зашифрована паролем мастера.\nwindow.MAPDATA = '+JSON.stringify(publicData())+';\nwindow.MAPSECRET = '+JSON.stringify(sec)+';\n'+(window.MAPGATE?'window.MAPGATE = '+JSON.stringify(window.MAPGATE)+';\n':'');}
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();}
 let DIR=null,saveT=null,dirty=false;
 function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('rv-map',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});}
@@ -356,9 +356,13 @@ $('back').onclick=goBack;
 document.addEventListener('keydown',e=>{const tag=(e.target.tagName||'').toLowerCase();if(['input','textarea','select'].includes(tag))return;if(e.key==='Backspace'||e.key==='Escape'||(e.altKey&&e.key==='ArrowLeft')){e.preventDefault();goBack();}});
 document.addEventListener('mouseup',e=>{if(e.button===3){e.preventDefault();goBack();}});
 $('year').max=CY;$('year').value=CY;$('cyear').value=CY;
-$('gatein').oninput=()=>tryKey($('gatein').value);
+async function gateEnter(){const v=$('gatein').value.trim();if(!v)return;$('gateerr').textContent='Проверяю…';
+ if(/k=|^[A-Za-z0-9_-]{40,}$/.test(v)){tryKey(v);return;}
+ const G=window.MAPGATE;if(G){try{const key=await deriveKey(v,ub64(G.s));const pt_=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(G.i)},key,ub64(G.c));tryKey(new TextDecoder().decode(pt_));return;}catch(e){}}
+ if(await unlock(v,true)){gate(false);return;}
+ $('gateerr').textContent='Неверный пароль';}
+$('gatego').onclick=gateEnter;$('gatein').onkeydown=e=>{if(e.key==='Enter')gateEnter();};
 window.addEventListener('hashchange',()=>{if(/k=/.test(location.hash)){const h=location.hash;history.replaceState(null,'',location.pathname+location.search);tryKey(h);}});
-$('gategm').onclick=e=>{e.preventDefault();gate(false);lockForm();};
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('install').style.display='inline-block';});
 $('install').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$('install').style.display='none';};
