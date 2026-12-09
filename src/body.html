@@ -1,0 +1,51 @@
+<body class="locked">
+<div id="gate"><div class="box"><img src="icons/icon-192.png" alt=""><h2>Рубеж веков</h2>
+<p>Карты кампании закрыты. Открой ссылку-приглашение, которую прислал мастер, или вставь её сюда.</p>
+<input id="gatein" placeholder="https://…#k=…" autocomplete="off"><p class="err" id="gateerr"></p>
+<p style="font-size:13px">Мастер? <a href="#" id="gategm" style="color:var(--acc)">Войти паролем</a></p></div></div>
+<div id="app">
+<div id="mapwrap"><div id="map"></div><button id="back" title="Назад (Backspace)">← Назад</button><div id="title"></div><div id="loadmsg">Разворачиваю карту…</div><div id="hint"></div></div>
+<div id="side">
+ <div id="banner"></div>
+ <div class="sec">
+  <h1>Рубеж веков</h1>
+  <div id="crumbs"></div>
+  <div style="display:flex;gap:6px;margin-top:8px">
+   <select id="mapsel" style="flex:1"></select>
+   <input type="text" id="search" list="plist" placeholder="Найти место" style="flex:1">
+   <datalist id="plist"></datalist>
+  </div>
+ </div>
+ <div class="sec">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="sub">Год (ИК)</span><span class="yr" id="yrout">2399</span></div>
+  <input type="range" id="year" min="2399" max="2470" step="1" value="2399">
+  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px">
+   <button class="t" id="play">▶ Проиграть</button>
+   <span class="sub gm">Год кампании (видят игроки):</span><input class="gm" type="number" id="cyear" value="2399" min="2399" max="2470" style="width:76px">
+  </div>
+  <div class="leg"><span><i style="background:#e0673c"></i>Война</span><span><i style="background:#a08cf0"></i>Магия, Хаос, нежить</span><span><i style="background:#43b98f"></i>Политика</span><span class="gm"><i style="background:var(--story)"></i>Наш сюжет</span></div>
+ </div>
+ <div class="sec" id="layers">
+  <div class="sub" style="margin-bottom:4px">Слои</div>
+  <button class="t on" data-l="dim">Приглушить подложку</button>
+  <button class="t on" data-l="borders">Границы 2399</button>
+  <button class="t on" data-l="places">Места</button>
+  <button class="t on" data-l="events">События</button>
+  <button class="t on" data-l="grom">Путь Грома</button>
+  <button class="t on gm" data-l="story">Сюжет</button>
+  <button class="t on" data-l="mine">Метки и маршрут</button>
+ </div>
+ <div class="sec gm">
+  <div class="sub" style="margin-bottom:4px">Панель мастера</div>
+  <div style="margin:2px 0 6px"><button class="t" id="connect">📁 Подключить папку (автосохранение)</button><div class="sub" id="asstatus" style="margin-top:4px"></div></div>
+  <button class="t" id="edit">✎ Режим правки</button>
+  <button class="t" id="addplace">+ Место</button>
+  <button class="t" id="addnote">+ Метка</button>
+  <button class="t" id="addroute">+ Точка маршрута</button>
+  <details id="manual" style="margin-top:6px"><summary class="sub" style="cursor:pointer">Ручное сохранение</summary>
+   <button class="t" id="savedata">Скачать data.js</button></details>
+ </div>
+ <div id="detail"></div>
+ <div id="lockbox"><button class="t" id="install">⬇ Установить приложение</button> <button class="t" id="lockbtn">🔒 Панель мастера</button></div>
+</div>
+</div>
