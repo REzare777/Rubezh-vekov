@@ -328,11 +328,12 @@ function renderSheet(){
  h+='<div class="grid g4" style="margin-top:8px"><div><label>Возраст</label>'+inp('age',c.age)+'</div><div><label>Рост</label>'+inp('height',c.height)+'</div><div><label>Волосы</label>'+inp('hair',c.hair)+'</div><div><label>Глаза</label>'+inp('eyes',c.eyes)+'</div></div>';
  // опыт
  h+='<h3><span>Опыт</span></h3><div class="xpbox"><div><label>Запас</label><b>'+(c.xp.cur||0)+'</b></div><div><label>Траты</label><b>'+(c.xp.spent||0)+'</b></div><div><label>Всего</label><b>'+((c.xp.cur||0)+(c.xp.spent||0))+'</b></div>'+(isGM()||H.mode!=='cloud'?'<div class="edonly"><button class="btn s" id="s-xp">+ Выдать опыт</button></div>':'')+(levelDone(c)?'<div class="note" style="margin:0">Ступень завершена — можно двигаться дальше.</div>':'')+(ed?'<div class="edonly"><button class="btn g s" id="s-car">Перемены в карьере…</button></div>':'')+'</div>';
+ if(ed)h+=actionsPanel(c,ed);
  // характеристики
  h+='<h3><span>Характеристики</span></h3><table class="ht ch"><tr><th></th>'+CK.map((x,i)=>'<th class="'+(careerChars(c).includes(i)?'incar':'')+'" title="'+r.chars[i][1]+'">'+x+'</th>').join('')+'</tr>';
  h+='<tr><td class="mut">Начальное</td>'+CK.map(x=>'<td>'+(ed&&!H.adv?'<input type="number" data-ci="'+x+'" value="'+(c.ch[x].init||0)+'" style="width:46px">':(c.ch[x].init||0))+'</td>').join('')+'</tr>';
  h+='<tr><td class="mut">Шаги развития</td>'+CK.map((x,i)=>{const a=c.ch[x].adv||0,inC=careerChars(c).includes(i),cost=xpCost(r.xpChar,a)*(inC?1:2);return '<td>'+a+(H.adv&&ed?'<br><button class="plus" data-ca="'+i+'" title="'+cost+' опыта">+</button><div class="cost">'+cost+'</div>':'')+'</td>';}).join('')+'</tr>';
- h+='<tr><td class="mut">Текущее</td>'+CK.map((x,i)=>'<td class="chv">'+chVal(c,i)+'</td>').join('')+'</tr></table>';
+ h+='<tr><td class="mut">Текущее</td>'+CK.map((x,i)=>'<td class="chv'+(ed?' rollv" data-rollch="'+i+'" title="Бросок: '+r.chars[i][1]:'')+'">'+chVal(c,i)+'</td>').join('')+'</tr></table>';
  // перемещение, судьба, упорство, здоровье
  const M=moveV(c);
  h+='<div class="grid g4" style="margin-top:14px"><div><h3><span>Перемещение</span></h3><div class="grid g3"><div><label>Скорость</label><div class="numv">'+M+'</div></div><div><label>Шаг</label><div class="numv">'+2*M+'</div></div><div><label>Бег</label><div class="numv">'+4*M+'</div></div></div></div>';
@@ -361,7 +362,7 @@ function renderSheet(){
  // психика, скверна
  h+='<div class="grid g2"><div><h3><span>Психика</span></h3><textarea class="tall" data-f="psych"'+(ed?'':' readonly')+'>'+E(c.psych)+'</textarea></div><div><h3><span>Скверна и мутации</span></h3><div class="grid g2"><div><label>Скверна</label>'+inp('corr',c.corr,'','',1)+'</div><div><label>Предел (РВ + РСВ)</label><div class="numv">'+(B(chVal(c,3))+B(chVal(c,8))+talLvl(c,'Духовная чистота'))+'</div></div></div><textarea data-f="mut" placeholder="Мутации"'+(ed?'':' readonly')+'>'+E(c.mut)+'</textarea></div></div>';
  // оружие
- h+='<h3><span>Оружие</span></h3><table class="ht"><tr><th>Название</th><th>Тип</th><th class="n">Вес</th><th>Длина / дальность</th><th class="n">Урон</th><th>Достоинства и изъяны</th><th></th></tr>'+(c.weapons||[]).map((w,i)=>'<tr><td>'+rowInp('weapons',i,'name',w.name,ed)+'</td><td>'+rowInp('weapons',i,'group',w.group,ed)+'</td><td class="n">'+rowInp('weapons',i,'enc',w.enc,ed)+'</td><td>'+rowInp('weapons',i,'reach',w.reach,ed)+'</td><td class="n">'+rowInp('weapons',i,'dmg',w.dmg,ed)+'</td><td>'+rowInp('weapons',i,'q',w.q,ed)+'</td><td>'+(ed?'<button class="rm" data-rd="weapons:'+i+'">✕</button>':'')+'</td></tr>').join('')+'</table>';
+ h+='<h3><span>Оружие</span></h3><table class="ht"><tr><th>Название</th><th>Тип</th><th class="n">Вес</th><th>Длина / дальность</th><th class="n">Урон</th><th>Достоинства и изъяны</th><th></th></tr>'+(c.weapons||[]).map((w,i)=>'<tr><td>'+rowInp('weapons',i,'name',w.name,ed)+'</td><td>'+rowInp('weapons',i,'group',w.group,ed)+'</td><td class="n">'+rowInp('weapons',i,'enc',w.enc,ed)+'</td><td>'+rowInp('weapons',i,'reach',w.reach,ed)+'</td><td class="n">'+rowInp('weapons',i,'dmg',w.dmg,ed)+'</td><td>'+rowInp('weapons',i,'q',w.q,ed)+'</td><td style="white-space:nowrap">'+(ed?'<button class="btn g s" data-rollw="'+i+'" title="Атаковать">🎲</button> <button class="rm" data-rd="weapons:'+i+'">✕</button>':'')+'</td></tr>').join('')+'</table>';
  if(ed)h+='<div class="rowx edonly" style="margin-top:6px"><select id="s-wsel"><option value="">— добавить оружие из книги —</option>'+r.weapons.map((w,i)=>'<option value="'+i+'">'+E(w.name)+' ('+E(w.group)+', '+E(w.dmg)+')</option>').join('')+'</select><button class="btn g s" id="s-wadd">+</button><button class="btn g s" id="s-wfree">+ своё</button></div>';
  // имущество, вес, деньги
  const et=encTotal(c),el=encLimit(c);
@@ -396,7 +397,7 @@ function skillTable(c,basic,ed){const r=R();let rows=[];
  else rows=Object.keys(c.skills).filter(s=>!isBasic(s));
  let h='<div><table class="ht"><tr><th>'+(basic?'Общие навыки':'Профессиональные навыки и специализации')+'</th><th class="n">Хар.</th><th class="n">Шаги</th><th class="n">Значение</th></tr>';
  rows.forEach(s=>{const ci=CK.indexOf(skillChar(s)),a=c.skills[s]||0,v=chVal(c,ci)+a,inC=skillInCareer(c,s),cost=xpCost(r.xpSkill,a)*(inC?1:2);
-  h+='<tr><td class="'+(inC?'incar':'')+'">'+(ed&&!H.adv&&/\(/.test(s)?E(base(s))+' (<input class="spin" data-ren="'+E(s)+'" value="'+E((s.match(/\((.*)\)/)||[])[1]||'')+'" title="Уточни специализацию">)':E(s))+(ed&&!H.adv&&removable(s)?'<button class="rm edonly skrm" data-skd="'+E(s)+'" title="Убрать навык">✕</button>':'')+'</td><td class="n mut">'+skillChar(s)+'</td><td class="n">'+(ed&&!H.adv?'<input type="number" data-sa="'+E(s)+'" value="'+a+'" style="width:42px">':a)+(H.adv&&ed?' <button class="plus" data-sk="'+E(s)+'" title="'+cost+' опыта">+</button><span class="cost"> '+cost+'</span>':'')+'</td><td class="n chv" style="font-size:17px">'+v+'</td></tr>';});
+  h+='<tr><td class="'+(inC?'incar':'')+'">'+(ed&&!H.adv&&/\(/.test(s)?E(base(s))+' (<input class="spin" data-ren="'+E(s)+'" value="'+E((s.match(/\((.*)\)/)||[])[1]||'')+'" title="Уточни специализацию">)':E(s))+(ed&&!H.adv&&removable(s)?'<button class="rm edonly skrm" data-skd="'+E(s)+'" title="Убрать навык">✕</button>':'')+'</td><td class="n mut">'+skillChar(s)+'</td><td class="n">'+(ed&&!H.adv?'<input type="number" data-sa="'+E(s)+'" value="'+a+'" style="width:42px">':a)+(H.adv&&ed?' <button class="plus" data-sk="'+E(s)+'" title="'+cost+' опыта">+</button><span class="cost"> '+cost+'</span>':'')+'</td><td class="n chv'+(ed?' rollv" data-rollsk="'+E(s)+'" title="Бросок: '+E(s):'')+'" style="font-size:17px">'+v+'</td></tr>';});
  return h+'</table></div>';}
 function removable(s){if(!isBasic(s))return true;const b=base(s);return /\(/.test(s)&&!(b==='Рукопашный бой'&&/основн/.test(s));}
 function setPath(o,p,v){const a=p.split('.');let x=o;for(let i=0;i<a.length-1;i++)x=x[a[i]]=x[a[i]]||{};x[a[a.length-1]]=v;}
@@ -440,7 +441,8 @@ function bindSheet(){const c=H.cur,r=R(),S=q('sheet');
  if(q('s-tadd'))q('s-tadd').onclick=()=>{c.trappings.push({name:'',enc:''});save();renderSheet();};
  if(q('s-sadd'))q('s-sadd').onclick=()=>{(c.spells=c.spells||[]).push({name:'',cn:'',range:'',target:'',dur:'',eff:''});save();renderSheet();};
  if(q('s-xp'))q('s-xp').onclick=()=>{const v=parseInt(prompt('Сколько опыта выдать? (можно с минусом)')||'0');if(!v)return;c.xp.cur=(c.xp.cur||0)+v;(c.log=c.log||[]).push({t:Date.now(),x:v,w:'выдано мастером'});save();renderSheet();};
- if(q('s-car'))q('s-car').onclick=careerDlg;}
+ if(q('s-car'))q('s-car').onclick=careerDlg;
+ if(canEdit(c))bindActions(c);}
 function dmgDlg(c){const r=R(),AP=apByLoc(c),TB=B(chVal(c,3));
  const box=document.createElement('div');box.className='parch';box.style.cssText='position:fixed;z-index:2500;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,92vw)';
  const Z=['Голова','Левая рука','Правая рука','Торс','Левая нога','Правая нога'];
