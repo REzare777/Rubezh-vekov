@@ -98,5 +98,17 @@ table.ch td:first-child,table.ch th:first-child{text-align:left}
 .azsh{position:relative;width:46px;height:52px;margin:0 auto}
 .azsh svg{position:absolute;inset:0;width:100%;height:100%}
 .azsh .azb{position:relative;border:none!important;background:transparent!important;box-shadow:none;height:46px;margin-top:2px}
+/* ровная сетка листа */
+.parch input.num{width:64px;text-align:center;font-family:"Kurale",serif;font-size:19px;padding:2px 0}
+.numv{font-family:"Kurale",serif;font-size:19px;width:64px;height:31px;line-height:31px;text-align:center;border-bottom:1px solid transparent}
+.parch textarea.tall{height:105px}
+.parch input.numt{height:31px;font-size:16px}
+.parch input.num{height:31px}
+.skrm{float:right;font-size:14px;opacity:.55}
+.skrm:hover{opacity:1}
+.parch textarea[data-f=mut]{height:58px;min-height:58px}
+table.ht input{text-align:left}
+table.ht td.n input{text-align:center}
+.btn{white-space:nowrap}
 #htoast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#2a1d10;color:#f3dfb3;border:1px solid #a5782c;padding:9px 18px;font-family:"Kurale",serif;z-index:3000;display:none}
 </style>
