@@ -137,7 +137,7 @@ function arm(k){addMode=k;$('hint').textContent={route:'Кликни, куда �
 function toggleEdit(){S.edit=!S.edit;document.body.classList.toggle('editing',S.edit);$('edit').classList.toggle('on',S.edit);banner();draw();if(curPlace)showPlace(curPlace);}
 /* ---------- сохранение ---------- */
 function publicData(){const c=JSON.parse(JSON.stringify(D));c.EVENTS=c.EVENTS.filter(e=>e[0]<=CY);c.STORY=[];for(const k in c.PLACES)c.PLACES[k][2]='';
- c.GROM=Object.fromEntries(Object.entries(c.GROM).map(([k,v])=>[k,v.filter(g=>g[0]<=CY)]));c.PUBLIC_YEAR=CY;delete c.GK;for(const k in c.MAPS)delete c.MAPS[k].k;c.PUBLIC_MARKS=MY.filter(k=>k.kind==='route');
+ c.GROM=Object.fromEntries(Object.entries(c.GROM).map(([k,v])=>[k,v.filter(g=>g[0]<=CY)]));c.PUBLIC_YEAR=CY;c.POLITICS=(c.POLITICS||[]).filter(p=>p[2]<=CY);delete c.GK;for(const k in c.MAPS)delete c.MAPS[k].k;c.PUBLIC_MARKS=MY.filter(k=>k.kind==='route');
  const gm=Object.keys(c.MAPS).filter(k=>c.MAPS[k].gm);gm.forEach(k=>delete c.MAPS[k]);
  for(const id in c.PLACES){gm.forEach(k=>delete c.PLACES[id][3][k]);if(!Object.keys(c.PLACES[id][3]).length)delete c.PLACES[id];}
  c.BORDERS=c.BORDERS.filter(b=>!gm.includes(b[0]));c.EVENTS=c.EVENTS.map(e=>[e[0],e[1],e[2].filter(p=>c.PLACES[p]),e[3],e[4]]).filter(e=>e[2].length);

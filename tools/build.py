@@ -67,6 +67,7 @@ def public_part(D, CY):
         c['PLACES'][k][2] = ''
     c['GROM'] = {k: [g for g in v if g[0] <= CY] for k, v in c.get('GROM', {}).items()}
     c['PUBLIC_YEAR'] = CY
+    c['POLITICS'] = [p for p in c.get('POLITICS', []) if p[2] <= CY]
     c['PUBLIC_MARKS'] = [m for m in D.get('_MY', []) if m.get('kind') == 'route']
     gm = [k for k, v in c['MAPS'].items() if v.get('gm')]
     for k in gm:
