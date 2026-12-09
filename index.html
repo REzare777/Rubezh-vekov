@@ -172,7 +172,7 @@ const note=p=>'obsidian://open?vault='+encodeURIComponent(D.VAULT)+'&file='+enco
 const pt=(m,x,y)=>{const M=D.MAPS[m];return [M.h-y*M.s,x*M.s];};
 const unpt=(m,ll)=>{const M=D.MAPS[m];return [Math.round(ll.lng/M.s),Math.round((M.h-ll.lat)/M.s)];};
 const year=()=>+$('year').value;
-const BIAS={bretonnia:1.5,athelloren:1.5,norsca:.8,chaos:1.2,albion:1.2,world:0,oldworld:0,empire:.6,reikland:1.5,sylvania:1.5,kislev:.8,tilea:1.5,bp:1.5,greenskins:1.5,ulthuan:.8,araby:1.5};
+const BIAS={bretonnia:1.5,athelloren:1.5,norsca:.8,chaos:1.2,albion:1.2,world:0,oldworld:0,empire:.6,reikland:1.5,sylvania:1.5,kislev:.8,tilea:1.5,bp:1.5,greenskins:1.5,wem:1,ulthuan:.8,araby:1.5};
 /* ---------- шифрование секретной части ---------- */
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function deriveKey(pw,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
@@ -347,7 +347,7 @@ let rafP=false;$('year').oninput=()=>{if(rafP)return;rafP=true;requestAnimationF
 function fillMapsel(){$('mapsel').innerHTML='';Object.keys(D.MAPS).filter(k=>GM||!D.MAPS[k].gm).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=(D.MAPS[k].gm?'🔒 ':'')+D.MAPS[k].name;$('mapsel').appendChild(o);});$('mapsel').value=S.map;}
 fillMapsel();
 $('mapsel').onchange=()=>go($('mapsel').value);
-const ORDER=['athelloren','reikland','sylvania','bretonnia','tilea','bp','greenskins','kislev','norsca','chaos','ulthuan','araby','albion','empire','oldworld','world'];
+const ORDER=['athelloren','reikland','sylvania','bretonnia','tilea','bp','greenskins','wem','kislev','norsca','chaos','ulthuan','araby','albion','empire','oldworld','world'];
 function fillSearch(){$('plist').innerHTML='';Object.values(D.PLACES).forEach(P=>{const o=document.createElement('option');o.value=P[0];$('plist').appendChild(o);});}
 fillSearch();
 $('search').onchange=()=>{const id=Object.keys(D.PLACES).find(k=>D.PLACES[k][0]===$('search').value);if(!id)return;const P=D.PLACES[id];const m=ORDER.find(k=>P[3][k]&&D.MAPS[k]&&(GM||!D.MAPS[k].gm));if(!m)return;load(m,pt(m,...P[3][m]));showPlace(id);$('search').value='';};
