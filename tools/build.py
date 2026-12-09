@@ -131,13 +131,17 @@ def build():
     # правила для «Книги героев» — шифруются ключом группы, как карты
     rk = ub64u(K['group']); rd = open(P('private', 'rules.json'), 'rb').read()
     riv = hashlib.sha256(rk + rd).digest()[:12]
-    open(P('maps', 'rules.bin'), 'wb').write(riv + AESGCM(rk).encrypt(riv, rd, None))
+    rblob = riv + AESGCM(rk).encrypt(riv, rd, None)
+    rname = 'maps/rules-' + hashlib.sha256(rblob).hexdigest()[:10] + '.bin'
+    for f in os.listdir(P('maps')):
+        if f.startswith('rules') and f.endswith('.bin') and 'maps/' + f != rname: os.remove(P('maps', f))
+    open(P(rname), 'wb').write(rblob)
     html = ''.join(open(P('src', f), encoding='utf-8').read() for f in ('head.html', 'body.html', 'app.js'))
-    heroes = open(P('src', 'heroes.css'), encoding='utf-8').read() + open(P('src', 'heroes.js'), encoding='utf-8').read()
+    heroes = open(P('src', 'heroes.css'), encoding='utf-8').read() + open(P('src', 'heroes.js'), encoding='utf-8').read().replace('__RULES__', rname)
     html = html.replace('</body>', heroes + '\n</body>')
     open(P('index.html'), 'w', encoding='utf-8').write(html)
     files = ['./', 'index.html', 'data.js', 'manifest.webmanifest', 'lib/leaflet.js', 'lib/leaflet.css',
-             'icons/icon-192.png', 'icons/icon-512.png', 'config.js', 'lib/supabase.js', 'maps/rules.bin'] + ['maps/' + m + '.bin' for m in D['MAPS']]
+             'icons/icon-192.png', 'icons/icon-512.png', 'config.js', 'lib/supabase.js', rname] + ['maps/' + m + '.bin' for m in D['MAPS']]
     h = hashlib.sha256()
     for f in files[1:]:
         h.update(open(P(f), 'rb').read())

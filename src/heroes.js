@@ -20,7 +20,7 @@ async function loadRules(){
  if(H.rules)return H.rules;
  const k=window.GKEY_GET?window.GKEY_GET():null;
  if(!k)throw new Error('nokey');
- const buf=new Uint8Array(await (await fetch('maps/rules.bin')).arrayBuffer());
+ const buf=new Uint8Array(await (await fetch('__RULES__')).arrayBuffer());
  const key=await crypto.subtle.importKey('raw',ub64u(k),'AES-GCM',false,['decrypt']);
  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
  H.rules=JSON.parse(new TextDecoder().decode(pt));
@@ -371,8 +371,10 @@ function renderSheet(){
  h+='<h3><span>Заклинания и молитвы</span></h3><table class="ht"><tr><th>Название</th><th class="n">Порог</th><th>Дальность</th><th>Цель</th><th>Длит.</th><th>Эффект</th><th></th></tr>'+(c.spells||[]).map((s,i)=>'<tr>'+['name','cn','range','target','dur','eff'].map(f=>'<td>'+rowInp('spells',i,f,s[f],ed)+'</td>').join('')+'<td>'+(ed?'<button class="rm" data-rd="spells:'+i+'">✕</button>':'')+'</td></tr>').join('')+'</table>'+(ed?'<div class="rowx edonly" style="margin-top:6px"><button class="btn g s" id="s-sadd">+ Добавить</button><span style="margin-left:auto">Греховность: </span>'+inp('sin',c.sin,'','width:50px')+'</div>':'<p>Греховность: '+(c.sin||0)+'</p>');
  h+='<h3><span>Записи</span></h3><textarea data-f="notes" style="min-height:110px"'+(ed?'':' readonly')+'>'+E(c.notes)+'</textarea><div class="orn">❦ ✠ ❦</div></div>';
  q('hz').innerHTML=h;bindSheet();}
+function hintOff(){try{return localStorage.getItem('rv_hphint')==='off';}catch(e){return false;}}
 function woundState(c,wv){const TB=B(chVal(c,3)),n=(c.injuries||[]).filter(x=>x.dmg!=='Смерть').length;let t='';
- if(wv<=0){t='<div class="note warnn" style="margin:6px 0 0;font-size:13.5px"><b>Здоровье на нуле.</b> Сбит с ног; если за '+TB+' раунд(а) не восстановит хотя бы 1 пункт — без сознания. Любой новый урон сверх нуля — травма.'+(n>TB?'<br><b style="color:var(--rub)">Травм '+n+' — больше РВ ('+TB+'): без сознания он умрёт в конце раунда!</b>':'<br>Травм: '+n+' из '+TB+' (РВ). Больше — и без сознания он умрёт.')+'</div>';}
+ if(wv<=0&&hintOff())return '<div class="mut" style="font-size:12.5px;margin-top:3px;color:var(--rub)">На нуле · травм '+n+' из '+TB+' <a href="#" id="s-hint" style="color:var(--ink2)">(?)</a></div>';
+ if(wv<=0){t='<div class="note warnn" style="margin:6px 0 0;font-size:13.5px;position:relative"><a href="#" id="s-hint" title="Скрыть подсказку" style="position:absolute;right:6px;top:2px;color:var(--rub);text-decoration:none">✕</a><b>Здоровье на нуле.</b> Сбит с ног; если за '+TB+' раунд(а) не восстановит хотя бы 1 пункт — без сознания. Любой новый урон сверх нуля — травма.'+(n>TB?'<br><b style="color:var(--rub)">Травм '+n+' — больше РВ ('+TB+'): без сознания он умрёт в конце раунда!</b>':'<br>Травм: '+n+' из '+TB+' (РВ). Больше — и без сознания он умрёт.')+'</div>';}
  else if(n)t='<div class="mut" style="font-size:12.5px;margin-top:3px">Травм: '+n+' · смерть при '+(TB+1)+'+ без сознания</div>';
  return t;}
 function rowInp(arr,i,f,v,ed){return '<input data-r="'+arr+':'+i+':'+f+'" value="'+E(v==null?'':v)+'"'+(ed?'':' readonly')+'>';}
@@ -420,10 +422,11 @@ function bindSheet(){const c=H.cur,r=R(),S=q('sheet');
  const injTab=z=>R().injuries[z.includes('рук')?'Руки':z.includes('ног')?'Ноги':z];
  const fillPick=()=>{const sel=q('s-ipick');if(!sel)return;const T=injTab(q('s-izone').value);sel.innerHTML='<option value="">— или выбрать из таблицы —</option>'+T.map((x,i)=>'<option value="'+i+'">'+String(x[0]).padStart(2,'0')+'–'+(x[1]===100?'00':x[1])+' '+E(x[2])+' (урон '+x[3]+')</option>').join('');};
  const addInj=(z,x,v)=>{(c.injuries=c.injuries||[]).push({zone:z,name:x[2],dmg:String(x[3]),eff:x[4],heal:'',roll:v||null});if(typeof x[3]==='number'){const mw=maxWounds(c);c.wounds=Math.max(0,(c.wounds==null?mw:c.wounds)-x[3]);}save();renderSheet();toast((v?'Выпало '+v+': ':'')+x[2]+(typeof x[3]==='number'?' — −'+x[3]+' здоровья':' — смерть'));};
- if(q('s-izone')){q('s-izone').onchange=fillPick;fillPick();
+ if(q('s-izone')&&R().injuries){q('s-izone').onchange=fillPick;fillPick();
   q('s-iroll').onclick=()=>{const z=q('s-izone').value,v=d100(),x=injTab(z).find(t=>v>=t[0]&&v<=t[1]);addInj(z,x,v);};
   q('s-iadd').onclick=()=>{const i=q('s-ipick').value;if(i==='')return;addInj(q('s-izone').value,injTab(q('s-izone').value)[+i]);};
   q('s-ifree').onclick=()=>{(c.injuries=c.injuries||[]).push({zone:q('s-izone').value,name:'',dmg:'',eff:'',heal:''});save();renderSheet();};}
+ if(q('s-hint'))q('s-hint').onclick=e=>{e.preventDefault();try{localStorage.setItem('rv_hphint',hintOff()?'on':'off');}catch(x){}renderSheet();};
  if(q('s-dmg'))q('s-dmg').onclick=()=>dmgDlg(c);
  if(q('s-heal'))q('s-heal').onclick=()=>{const v=parseInt(prompt('Сколько здоровья восстановить?')||'0');if(!v)return;const mw=maxWounds(c);c.wounds=Math.min(mw,(c.wounds==null?mw:c.wounds)+v);save();renderSheet();};
  S.querySelectorAll('[data-ren]').forEach(e=>e.onchange=()=>{const old=e.dataset.ren,sp=e.value.trim(),nk=base(old)+(sp?' ('+sp+')':'');if(nk===old)return;if(nk in c.skills){toast('Такой навык уже есть');renderSheet();return;}const v=c.skills[old];const o={};for(const k in c.skills)o[k===old?nk:k]=k===old?v:c.skills[k];c.skills=o;save();renderSheet();});
@@ -450,7 +453,8 @@ function dmgDlg(c){const r=R(),AP=apByLoc(c),TB=B(chVal(c,3));
  ['dg-v','dg-z','dg-tb'].forEach(id=>q(id).oninput=q(id).onchange=calc);setTimeout(()=>q('dg-v').focus(),50);
  q('dg-x').onclick=close;
  q('dg-go').onclick=()=>{const {d,over,z,cur}=calc();if(!d){close();return;}c.wounds=Math.max(0,cur-d);let msg='−'+d+' здоровья';
-  if(over>0){let v=d100();if(over<TB)v=Math.max(1,v-20);const T=r.injuries[z.includes('рук')?'Руки':z.includes('ног')?'Ноги':z];const x=T.find(t=>v>=t[0]&&v<=t[1]);
+  if(over>0&&!r.injuries){msg+=' · уход в минус — травма (обнови страницу, чтобы бросать её здесь)';}
+  else if(over>0){let v=d100();if(over<TB)v=Math.max(1,v-20);const T=r.injuries[z.includes('рук')?'Руки':z.includes('ног')?'Ноги':z];const x=T.find(t=>v>=t[0]&&v<=t[1]);
    (c.injuries=c.injuries||[]).push({zone:z,name:x[2],dmg:String(x[3]),eff:x[4],heal:'',roll:v});if(typeof x[3]==='number')c.wounds=0;msg+=' · травма ('+v+'): '+x[2];}
   save();close();renderSheet();toast(msg);};}
 function careerDlg(){const c=H.cur,r=R(),k=career(c),L=c.level||1,done=levelDone(c);
