@@ -110,5 +110,6 @@ table.ch td:first-child,table.ch th:first-child{text-align:left}
 table.ht input{text-align:left}
 table.ht td.n input{text-align:center}
 .btn{white-space:nowrap}
+.parch input.spin{width:auto;min-width:40px;max-width:170px;display:inline-block;padding:0 2px;font-size:14.5px;background:rgba(255,250,235,.35);field-sizing:content}
 #htoast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#2a1d10;color:#f3dfb3;border:1px solid #a5782c;padding:9px 18px;font-family:"Kurale",serif;z-index:3000;display:none}
 </style>
