@@ -172,7 +172,7 @@ const note=p=>'obsidian://open?vault='+encodeURIComponent(D.VAULT)+'&file='+enco
 const pt=(m,x,y)=>{const M=D.MAPS[m];return [M.h-y*M.s,x*M.s];};
 const unpt=(m,ll)=>{const M=D.MAPS[m];return [Math.round(ll.lng/M.s),Math.round((M.h-ll.lat)/M.s)];};
 const year=()=>+$('year').value;
-const BIAS={bretonnia:1.5,athelloren:1.5,norsca:.8,chaos:1.2,albion:1.2,world:0,oldworld:0,empire:.6,reikland:1.5,sylvania:1.5,kislev:.8,tilea:1.5,bp:1.5,greenskins:1.5,wem:1,ulthuan:.8,araby:1.5};
+const BIAS={bretonnia:1.5,athelloren:1.5,norsca:.8,chaos:1.2,albion:1.2,world:0,oldworld:0,empire:.6,reikland:1.5,sylvania:1.5,kislev:.8,tilea:1.5,bp:1.5,greenskins:1.5,wem:1,estalia:1.2,ulthuan:.8,araby:1.5};
 /* ---------- шифрование секретной части ---------- */
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function deriveKey(pw,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
@@ -347,7 +347,7 @@ let rafP=false;$('year').oninput=()=>{if(rafP)return;rafP=true;requestAnimationF
 function fillMapsel(){$('mapsel').innerHTML='';Object.keys(D.MAPS).filter(k=>GM||!D.MAPS[k].gm).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=(D.MAPS[k].gm?'🔒 ':'')+D.MAPS[k].name;$('mapsel').appendChild(o);});$('mapsel').value=S.map;}
 fillMapsel();
 $('mapsel').onchange=()=>go($('mapsel').value);
-const ORDER=['athelloren','reikland','sylvania','bretonnia','tilea','bp','greenskins','wem','kislev','norsca','chaos','ulthuan','araby','albion','empire','oldworld','world'];
+const ORDER=['athelloren','reikland','sylvania','bretonnia','estalia','tilea','bp','greenskins','wem','kislev','norsca','chaos','ulthuan','araby','albion','empire','oldworld','world'];
 function fillSearch(){$('plist').innerHTML='';Object.values(D.PLACES).forEach(P=>{const o=document.createElement('option');o.value=P[0];$('plist').appendChild(o);});}
 fillSearch();
 $('search').onchange=()=>{const id=Object.keys(D.PLACES).find(k=>D.PLACES[k][0]===$('search').value);if(!id)return;const P=D.PLACES[id];const m=ORDER.find(k=>P[3][k]&&D.MAPS[k]&&(GM||!D.MAPS[k].gm));if(!m)return;load(m,pt(m,...P[3][m]));showPlace(id);$('search').value='';};
@@ -569,6 +569,12 @@ table.ht td.n input{text-align:center}
 .sart .artx{position:absolute;right:2px;top:0;background:rgba(239,226,196,.85);display:none}.sart:hover .artx{display:block}
 .actmenu .mi{font-size:14px;padding:6px 12px 6px 22px;color:var(--ink2)}
 #htoast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#2a1d10;color:#f3dfb3;border:1px solid #a5782c;padding:9px 18px;font-family:"Kurale",serif;z-index:3000;display:none}
+/* журнал опыта */
+.xplog{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.xprow{display:grid;grid-template-columns:78px 1fr 56px 96px;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px dotted rgba(90,60,30,.3)}
+.xprow .xpd{font-size:.82em;opacity:.7}.xprow b{text-align:right}.xprow b.neg{color:var(--rub)}.xprow b.pos{color:#3d6b2a}
+.xprow.undone{opacity:.45}.xprow.undone .xpw{text-decoration:line-through}
+.btn.sm{padding:3px 8px;font-size:.85em}
 </style>
 <script id="heroes-js">
 /* ===== Книга героев: создание и листы персонажей WFRP 4e ===== */
@@ -886,7 +892,25 @@ async function finishWiz(){const c=H.wiz.c;buildFinal();if(!c.name.trim()){toast
 /* ---------- лист героя ---------- */
 function save(){const c=H.cur;if(!c||!canEdit(c))return;clearTimeout(H.saveT);q('hsave')&&(q('hsave').textContent='сохраняю…');
  H.saveT=setTimeout(async()=>{try{await Store().save(c);q('hsave')&&(q('hsave').textContent='сохранено ✓');}catch(e){q('hsave')&&(q('hsave').textContent='ошибка сохранения');}},700);}
-function spend(cost,what){const c=H.cur;if((c.xp.cur||0)<cost){toast('Не хватает опыта: нужно '+cost);return false;}c.xp.cur-=cost;c.xp.spent=(c.xp.spent||0)+cost;(c.log=c.log||[]).push({t:Date.now(),x:-cost,w:what});return true;}
+function spend(cost,what,u){const c=H.cur;if((c.xp.cur||0)<cost){toast('Не хватает опыта: нужно '+cost);return false;}c.xp.cur-=cost;c.xp.spent=(c.xp.spent||0)+cost;(c.log=c.log||[]).push({t:Date.now(),x:-cost,w:what,u:u||null});return true;}
+/* отмена трат опыта: у каждой цели отменяется только последнее вложение, чтобы вернулась верная цена */
+function undoKey(u){return u?u.k+':'+(u.i!=null?u.i:u.s||u.t||''):'';}
+function undoable(c){const L=c.log||[],seen=new Set(),out=[];let lastLvl=-1;for(let i=L.length-1;i>=0;i--){const e=L[i];if(e.x>=0||e.undone||!e.u)continue;if(e.u&&(e.u.k==='lvl')){if(lastLvl<0){lastLvl=i;out.push(i);}continue;}const k=undoKey(e.u)||('w:'+e.w);if(seen.has(k))continue;seen.add(k);out.push(i);}return out;}
+function undoSpend(c,i){const e=c.log[i],u=e.u,cost=-e.x;
+ if(u){if(u.k==='ch'){const x=c.ch[CK[u.i]];if(!(x.adv>0)){toast('Нечего отменять');return;}x.adv--;}
+  else if(u.k==='sk'){const a=c.skills[u.s]||0;if(a<=0){toast('Нечего отменять');return;}c.skills[u.s]=a-1;}
+  else if(u.k==='ta'){const n=c.talents[u.t]||0;if(n<=0){toast('Нечего отменять');return;}if(n>1)c.talents[u.t]=n-1;else delete c.talents[u.t];if(base(u.t)==='Фортуна')c.fortune=Math.max(0,(c.fortune||0)-1);}
+  else if(u.k==='lvl'){c.careerId=u.prev.careerId;c.level=u.prev.level;if(c.path&&c.path.length>1)c.path.pop();}}
+ c.xp.cur=(c.xp.cur||0)+cost;c.xp.spent=Math.max(0,(c.xp.spent||0)-cost);e.undone=1;c.log.push({t:Date.now(),x:cost,w:'отмена: '+e.w});}
+function xpLogDlg(c){const ed=canEdit(c);const box=document.createElement('div');box.className='parch';box.style.cssText='position:fixed;z-index:2500;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:84vh;overflow:auto';
+ const draw=()=>{const ok=new Set(undoable(c)),L=c.log||[];let h='<h2>Журнал опыта</h2><p class="mut">Ошибся с тратой — нажми «Отменить»: вложение уберётся, опыт вернётся. По каждой характеристике, навыку и таланту отменяется последнее вложение, затем можно отменить и предыдущее.</p>';
+  if(!L.length)h+='<p class="mut">Пока пусто.</p>';
+  h+='<div class="xplog">'+L.map((e,i)=>[e,i]).reverse().map(([e,i])=>'<div class="xprow'+(e.undone?' undone':'')+'"><span class="xpd">'+new Date(e.t).toLocaleDateString('ru-RU')+'</span><span class="xpw">'+E(e.w||'')+'</span><b class="'+(e.x<0?'neg':'pos')+'">'+(e.x>0?'+':'')+e.x+'</b>'+(ed&&ok.has(i)?'<button class="btn g sm" data-undo="'+i+'">Отменить</button>':'<span></span>')+'</div>').join('')+'</div>';
+  h+='<div class="rowx" style="margin-top:12px;justify-content:flex-end"><button class="btn g" id="xl-x">Закрыть</button></div>';box.innerHTML=h;
+  box.querySelector('#xl-x').onclick=()=>{box.remove();renderSheet();};
+  box.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{const i=+b.dataset.undo,e=c.log[i];if(!confirm('Отменить «'+e.w+'» и вернуть '+(-e.x)+' опыта?'))return;undoSpend(c,i);save();draw();});};
+ draw();document.body.appendChild(box);}
+
 function renderSheet(){
  const c=H.cur,r=R();if(!c){renderList();return;}H.view='sheet';
  const k=career(c),l=lvl(c),ed=canEdit(c),race=r.races[c.race]||r.races.human,mw=maxWounds(c),wv=c.wounds==null?mw:c.wounds;
@@ -895,7 +919,7 @@ function renderSheet(){
  let h=bar('<button class="btn g s" id="s-back">← К списку</button><span class="hst" id="hsave" style="margin-left:8px"></span>');
  h+='<div class="parch'+(ed?'':' ro')+'" id="sheet">';
  h+='<div class="shead"><div class="sart'+(ed?' ed':'')+'" id="s-art" title="'+(ed?'Нажми, чтобы выбрать портрет':'')+'">'+(c.art?'<img src="'+c.art+'" alt="">'+(ed?'<button class="rm artx" id="s-artx" title="Убрать портрет">✕</button>':''):'<span>'+(ed?'＋<br>портрет':'')+'</span>')+'</div><div class="sname"><input data-f="name" value="'+E(c.name)+'" class="nmin"'+(ed?'':' readonly')+' placeholder="Имя героя"><div class="tags"><span class="tag">'+E(race.name)+'</span>'+(k?'<span class="tag">'+E(k.cls)+'</span><span class="tag" title="Карьера">'+E(k.name)+' · '+E(l?l.name:'')+' ('+(c.level||1)+')</span><span class="tag">'+E(l?stat(l.status):'')+'</span>':'')+'</div></div>';
- h+='<div class="sxp'+(ed?' click':'')+'" id="s-xp" title="'+(ed?'Опыт: нажми — выдать, развитие, смена карьеры':'Опыт')+'"><div class="sxpt"><span>Опыт</span><b>'+(c.xp.cur||0)+'</b><small>свободно</small></div><div class="bar-track"><i style="width:'+(xpTot?Math.round((c.xp.spent||0)/xpTot*100):0)+'%"></i></div><div class="sxps">потрачено '+(c.xp.spent||0)+' · всего '+xpTot+(levelDone(c)?' · <b style="color:var(--rub)">ступень завершена</b>':'')+'</div><div class="actmenu hidden" id="s-xpmenu">'+((isGM()||H.mode!=='cloud')?'<button id="s-xpgive">＋ Выдать опыт</button>':'')+'<button id="s-adv">'+(H.adv?'✓ Выйти из развития':'✠ Развитие за опыт')+'</button><button id="s-car">⇄ Перемены в карьере…</button></div></div></div>';
+ h+='<div class="sxp'+(ed?' click':'')+'" id="s-xp" title="'+(ed?'Опыт: нажми — выдать, развитие, смена карьеры':'Опыт')+'"><div class="sxpt"><span>Опыт</span><b>'+(c.xp.cur||0)+'</b><small>свободно</small></div><div class="bar-track"><i style="width:'+(xpTot?Math.round((c.xp.spent||0)/xpTot*100):0)+'%"></i></div><div class="sxps">потрачено '+(c.xp.spent||0)+' · всего '+xpTot+(levelDone(c)?' · <b style="color:var(--rub)">ступень завершена</b>':'')+'</div><div class="actmenu hidden" id="s-xpmenu">'+((isGM()||H.mode!=='cloud')?'<button id="s-xpgive">＋ Выдать опыт</button><button id="s-xptake">－ Забрать опыт</button>':'')+'<button id="s-xplog">↶ Журнал и отмена трат</button>'+'<button id="s-adv">'+(H.adv?'✓ Выйти из развития':'✠ Развитие за опыт')+'</button><button id="s-car">⇄ Перемены в карьере…</button></div></div></div>';
  h+='<div class="stool">'+(ed?'<div class="stl"><button class="btn'+(H.adv?'':' g')+' s" id="s-adv2">'+(H.adv?'✓ Развитие':'✠ Развитие')+'</button></div><div class="stc">'+topBar(c)+'</div>':'<div class="stl"></div><div class="stc"></div>')+'<div class="str"><button class="btn g s" id="s-more">⋯</button><div class="actmenu hidden" id="s-menu" style="right:0;left:auto"><button id="s-print">Печать</button><button id="s-exp">Сохранить в файл</button>'+(H.mode==='cloud'&&ed?'<button id="s-code">Код переноса</button>':'')+(ed?'<button id="s-del">Удалить героя</button>':'')+'</div></div></div>';
  h+='<h3><span>Характеристики</span></h3><table class="ht ch"><tr><th></th>'+CK.map((x,i)=>'<th class="'+(careerChars(c).includes(i)?'incar':'')+'" title="'+r.chars[i][1]+'">'+x+'</th>').join('')+'</tr>';
  h+='<tr><td class="mut">Начальное</td>'+CK.map(x=>'<td>'+(ed&&!H.adv?'<input type="number" data-ci="'+x+'" value="'+(c.ch[x].init||0)+'" style="width:46px">':(c.ch[x].init||0))+'</td>').join('')+'</tr>';
@@ -991,9 +1015,9 @@ function bindSheet(){const c=H.cur,r=R(),S=q('sheet');
  S.querySelectorAll('[data-rd]').forEach(e=>e.onclick=()=>{const [a,i]=e.dataset.rd.split(':');c[a].splice(+i,1);save();renderSheet();});
  S.querySelectorAll('[data-ap]').forEach(e=>e.onchange=()=>{c.apOver=c.apOver||{};const v=e.value.trim();if(v==='')delete c.apOver[e.dataset.ap];else c.apOver[e.dataset.ap]=v;save();renderSheet();});
  S.querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>{const mw=maxWounds(c);let v=(c.wounds==null?mw:c.wounds)+(+e.dataset.w);c.wounds=Math.max(0,Math.min(mw,v));save();renderSheet();});
- S.querySelectorAll('[data-ca]').forEach(e=>e.onclick=()=>{const i=+e.dataset.ca,x=c.ch[CK[i]],inC=careerChars(c).includes(i),cost=xpCost(r.xpChar,x.adv||0)*(inC?1:2);if(!inC&&!confirm('Это вне карьеры — двойная цена ('+cost+'). Продолжить?'))return;if(spend(cost,CK[i]+' +1')){x.adv=(x.adv||0)+1;save();renderSheet();}});
- S.querySelectorAll('[data-sk]').forEach(e=>e.onclick=()=>{const s=e.dataset.sk,a=c.skills[s]||0,inC=skillInCareer(c,s),cost=xpCost(r.xpSkill,a)*(inC?1:2);if(!inC&&!confirm('Навык вне карьеры — двойная цена ('+cost+'). Продолжить?'))return;if(spend(cost,s+' +1')){c.skills[s]=a+1;save();renderSheet();}});
- S.querySelectorAll('[data-ta]').forEach(e=>e.onclick=()=>{let t=e.dataset.ta;if(needsSpec(t)){const sp=prompt('Уточни: '+t);if(!sp)return;t=base(t)+' ('+sp+')';}const n=talLvl(c,base(t)),cost=100*(n+1);if(spend(cost,t)){c.talents[t]=(c.talents[t]||0)+1;if(base(t)==='Фортуна')c.fortune=(c.fortune||0)+1;save();renderSheet();}});
+ S.querySelectorAll('[data-ca]').forEach(e=>e.onclick=()=>{const i=+e.dataset.ca,x=c.ch[CK[i]],inC=careerChars(c).includes(i),cost=xpCost(r.xpChar,x.adv||0)*(inC?1:2);if(!inC&&!confirm('Это вне карьеры — двойная цена ('+cost+'). Продолжить?'))return;if(spend(cost,CK[i]+' +1',{k:'ch',i})){x.adv=(x.adv||0)+1;save();renderSheet();}});
+ S.querySelectorAll('[data-sk]').forEach(e=>e.onclick=()=>{const s=e.dataset.sk,a=c.skills[s]||0,inC=skillInCareer(c,s),cost=xpCost(r.xpSkill,a)*(inC?1:2);if(!inC&&!confirm('Навык вне карьеры — двойная цена ('+cost+'). Продолжить?'))return;if(spend(cost,s+' +1',{k:'sk',s})){c.skills[s]=a+1;save();renderSheet();}});
+ S.querySelectorAll('[data-ta]').forEach(e=>e.onclick=()=>{let t=e.dataset.ta;if(needsSpec(t)){const sp=prompt('Уточни: '+t);if(!sp)return;t=base(t)+' ('+sp+')';}const n=talLvl(c,base(t)),cost=100*(n+1);if(spend(cost,t,{k:'ta',t})){c.talents[t]=(c.talents[t]||0)+1;if(base(t)==='Фортуна')c.fortune=(c.fortune||0)+1;save();renderSheet();}});
  const injTab=z=>R().injuries[z.includes('рук')?'Руки':z.includes('ног')?'Ноги':z];
  const fillPick=()=>{const sel=q('s-ipick');if(!sel)return;const T=injTab(q('s-izone').value);sel.innerHTML='<option value="">— или выбрать из таблицы —</option>'+T.map((x,i)=>'<option value="'+i+'">'+String(x[0]).padStart(2,'0')+'–'+(x[1]===100?'00':x[1])+' '+E(x[2])+' (урон '+x[3]+')</option>').join('');};
  const addInj=(z,x,v)=>{(c.injuries=c.injuries||[]).push({zone:z,name:x[2],dmg:String(x[3]),eff:x[4],heal:'',roll:v||null});if(typeof x[3]==='number'){const mw=maxWounds(c);c.wounds=Math.max(0,(c.wounds==null?mw:c.wounds)-x[3]);}save();renderSheet();toast((v?'Выпало '+v+': ':'')+x[2]+(typeof x[3]==='number'?' — −'+x[3]+' здоровья':' — смерть'));};
@@ -1008,13 +1032,15 @@ function bindSheet(){const c=H.cur,r=R(),S=q('sheet');
  S.querySelectorAll('[data-skd]').forEach(e=>e.onclick=()=>{const s=e.dataset.skd;const a=c.skills[s]||0;if(!confirm('Убрать навык «'+s+'»'+(a?' ('+a+' шагов развития пропадут; опыт не вернётся)':'')+'?'))return;delete c.skills[s];save();renderSheet();});
  S.querySelectorAll('[data-td]').forEach(e=>e.onclick=ev=>{ev.preventDefault();const t=e.dataset.td;if(!confirm('Убрать талант «'+t+'»?'))return;if(c.talents[t]>1)c.talents[t]--;else delete c.talents[t];save();renderSheet();});
  if(q('s-addsk'))q('s-addsk').onclick=()=>{const v=q('s-newsk').value.trim();if(!v)return;if(!(v in c.skills))c.skills[v]=0;save();renderSheet();};
- if(q('s-addtal'))q('s-addtal').onclick=()=>{const v=q('s-othtal').value.trim();if(!v)return;if(H.adv){const n=talLvl(c,base(v)),cost=100*(n+1)*(talInCareer(c,v)?1:2);if(!confirm('Талант вне карьеры обычно берут только по решению мастера (через «необычные штудии»). Списать '+cost+' опыта?'))return;if(!spend(cost,v))return;}c.talents[v]=(c.talents[v]||0)+1;save();renderSheet();};
+ if(q('s-addtal'))q('s-addtal').onclick=()=>{const v=q('s-othtal').value.trim();if(!v)return;if(H.adv){const n=talLvl(c,base(v)),cost=100*(n+1)*(talInCareer(c,v)?1:2);if(!confirm('Талант вне карьеры обычно берут только по решению мастера (через «необычные штудии»). Списать '+cost+' опыта?'))return;if(!spend(cost,v,{k:'ta',t:v}))return;}c.talents[v]=(c.talents[v]||0)+1;save();renderSheet();};
  if(q('s-wadd'))q('s-wadd').onclick=()=>{const i=q('s-wsel').value;if(i==='')return;const w=r.weapons[+i];c.weapons.push({name:w.name,group:w.group,enc:w.enc,reach:w.reach,dmg:w.dmg,q:w.q});save();renderSheet();};
  if(q('s-wfree'))q('s-wfree').onclick=()=>{c.weapons.push({name:'',group:'',enc:'',reach:'',dmg:'',q:''});save();renderSheet();};
  if(q('s-aadd'))q('s-aadd').onclick=()=>{const i=q('s-asel').value;if(i==='')return;const a=r.armour[+i];c.armour.push({name:a.name,loc:a.loc,enc:a.enc,ap:a.ap,q:a.q});save();renderSheet();};
  if(q('s-tadd'))q('s-tadd').onclick=()=>{c.trappings.push({name:'',enc:''});save();renderSheet();};
  if(q('s-sadd'))q('s-sadd').onclick=()=>{(c.spells=c.spells||[]).push({name:'',cn:'',range:'',target:'',dur:'',eff:''});save();renderSheet();};
- if(q('s-xpgive'))q('s-xpgive').onclick=()=>{const v=parseInt(prompt('Сколько опыта выдать? (можно с минусом)')||'0');if(!v)return;c.xp.cur=(c.xp.cur||0)+v;(c.log=c.log||[]).push({t:Date.now(),x:v,w:'выдано мастером'});save();renderSheet();};
+ if(q('s-xptake'))q('s-xptake').onclick=()=>{const v=Math.abs(parseInt(prompt('Сколько опыта забрать? (снимается со свободного)')||'0'));if(!v)return;if(v>(c.xp.cur||0)){toast('Свободного опыта только '+(c.xp.cur||0)+'. Сначала отмени траты в журнале.');return;}c.xp.cur-=v;(c.log=c.log||[]).push({t:Date.now(),x:-v,w:'забрано мастером',g:1});save();renderSheet();};
+ if(q('s-xplog'))q('s-xplog').onclick=()=>{q('s-xpmenu').classList.add('hidden');xpLogDlg(c);};
+ if(q('s-xpgive'))q('s-xpgive').onclick=()=>{const v=parseInt(prompt('Сколько опыта выдать? (можно с минусом)')||'0');if(!v)return;c.xp.cur=(c.xp.cur||0)+v;(c.log=c.log||[]).push({t:Date.now(),x:v,w:v<0?'забрано мастером':'выдано мастером',g:1});save();renderSheet();};
  if(q('s-car'))q('s-car').onclick=careerDlg;
  if(canEdit(c))bindActions(c);}
 function dmgDlg(c){const r=R(),AP=apByLoc(c),TB=B(chVal(c,3));
@@ -1040,9 +1066,9 @@ function careerDlg(){const c=H.cur,r=R(),k=career(c),L=c.level||1,done=levelDone
  h+='<label>Или сменить карьеру</label><select id="cd-sel"><option value="">—</option>'+r.careers.map(x=>'<option value="'+x.id+'">'+E(x.name)+' ('+E(x.cls)+')</option>').join('')+'</select><div id="cd-info"></div><div class="rowx" style="margin-top:12px;justify-content:flex-end"><button class="btn g" id="cd-x">Закрыть</button><button class="btn" id="cd-go">Сменить</button></div>';
  box.innerHTML=h;document.body.appendChild(box);
  const close=()=>box.remove();q('cd-x').onclick=close;
- const nb=box.querySelector('[data-next]');if(nb)nb.onclick=()=>{if(!spend(done?100:200,'ступень '+(L+1)))return;c.level=L+1;(c.path=c.path||[]).push({id:k.id,level:L+1});save();close();renderSheet();};
+ const nb=box.querySelector('[data-next]');if(nb)nb.onclick=()=>{if(!spend(done?100:200,'ступень '+(L+1),{k:'lvl',prev:{careerId:c.careerId,level:L}}))return;c.level=L+1;(c.path=c.path||[]).push({id:k.id,level:L+1});save();close();renderSheet();};
  q('cd-sel').onchange=()=>{const x=r.cmap[+q('cd-sel').value];q('cd-info').innerHTML=x?careerBlock(x,0):'';};
- q('cd-go').onclick=()=>{const x=r.cmap[+q('cd-sel').value];if(!x)return;const cost=(done?100:200)+(x.cls!==k.cls?100:0);if(!confirm('Сменить карьеру на «'+x.name+'» (ступень 1, '+cost+' опыта)?'))return;if(!spend(cost,'карьера: '+x.name))return;c.careerId=x.id;c.level=1;(c.path=c.path||[]).push({id:x.id,level:1});save();close();renderSheet();};}
+ q('cd-go').onclick=()=>{const x=r.cmap[+q('cd-sel').value];if(!x)return;const cost=(done?100:200)+(x.cls!==k.cls?100:0);if(!confirm('Сменить карьеру на «'+x.name+'» (ступень 1, '+cost+' опыта)?'))return;if(!spend(cost,'карьера: '+x.name,{k:'lvl',prev:{careerId:c.careerId,level:c.level||1}}))return;c.careerId=x.id;c.level=1;(c.path=c.path||[]).push({id:x.id,level:1});save();close();renderSheet();};}
 function printSheet(){const w=window.open('','_blank');const s=q('sheet').cloneNode(true);s.querySelectorAll('.edonly,.plus,.rm,.cost').forEach(e=>e.remove());
  s.querySelectorAll('input,textarea').forEach(e=>{const sp=document.createElement('span');sp.textContent=e.value;e.replaceWith(sp);});
  w.document.write('<html><head><title>'+E(H.cur.name)+'</title>'+[...document.querySelectorAll('style,link[rel=stylesheet]')].map(x=>x.outerHTML).join('')+'<style>body{background:#fff;margin:0}.parch{box-shadow:none}@page{margin:10mm}</style></head><body>'+s.outerHTML+'</body></html>');w.document.close();setTimeout(()=>w.print(),600);}

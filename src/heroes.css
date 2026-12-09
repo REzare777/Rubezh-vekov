@@ -196,4 +196,10 @@ table.ht td.n input{text-align:center}
 .sart .artx{position:absolute;right:2px;top:0;background:rgba(239,226,196,.85);display:none}.sart:hover .artx{display:block}
 .actmenu .mi{font-size:14px;padding:6px 12px 6px 22px;color:var(--ink2)}
 #htoast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#2a1d10;color:#f3dfb3;border:1px solid #a5782c;padding:9px 18px;font-family:"Kurale",serif;z-index:3000;display:none}
+/* журнал опыта */
+.xplog{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.xprow{display:grid;grid-template-columns:78px 1fr 56px 96px;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px dotted rgba(90,60,30,.3)}
+.xprow .xpd{font-size:.82em;opacity:.7}.xprow b{text-align:right}.xprow b.neg{color:var(--rub)}.xprow b.pos{color:#3d6b2a}
+.xprow.undone{opacity:.45}.xprow.undone .xpw{text-decoration:line-through}
+.btn.sm{padding:3px 8px;font-size:.85em}
 </style>
