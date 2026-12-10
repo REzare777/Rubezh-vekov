@@ -116,11 +116,11 @@ function levelDone(c){const k=career(c);if(!k)return false;const L=c.level||1,ne
 function shell(){
  if(q('heroes'))return;
  const rail=document.createElement('div');rail.id='rail';
- rail.innerHTML='<button id="r-map" class="on" title="Карта мира">🗺<small>Карта</small></button><button id="r-her" title="Книга героев">⚔<small>Герои</small></button><button id="r-best" title="Бестиарий (пароль мастера)">🐺<small>Бестиарий</small></button><span class="rsp"></span><button id="r-ui" title="Масштаб интерфейса">Aa<small>Масштаб</small></button>';
+ rail.innerHTML='<button id="r-map" class="on" title="Карта мира">🗺<small>Карта</small></button><button id="r-her" title="Книга героев">⚔<small>Герои</small></button><button id="r-mag" title="Книга магии: заклинания и молитвы">📖<small>Магия</small></button><button id="r-best" title="Бестиарий (пароль мастера)">🐺<small>Бестиарий</small></button><span class="rsp"></span><button id="r-ui" title="Масштаб интерфейса">Aa<small>Масштаб</small></button>';
  const app=q('app');app.insertBefore(rail,app.firstChild);
  const h=document.createElement('div');h.id='heroes';h.innerHTML='<div class="hz" id="hz"></div>';document.body.appendChild(h);
  const t=document.createElement('div');t.id='htoast';document.body.appendChild(t);
- q('r-map').onclick=()=>show(false);q('r-her').onclick=()=>{if(H.view==='best'||H.view==='bestlock')H.view='list';show(true);};q('r-best').onclick=()=>showBest();
+ q('r-map').onclick=()=>show(false);q('r-her').onclick=()=>{if(['best','bestlock','magic'].includes(H.view))H.view='list';show(true);};q('r-mag').onclick=()=>showMagic();q('r-best').onclick=()=>showBest();
  const pop=document.createElement('div');pop.id='uipop';document.body.appendChild(pop);pop.addEventListener('click',e=>e.stopPropagation());
  const cur=()=>{try{return +localStorage.getItem('rv_ui')||1;}catch(e){return 1;}};
  const setZ=z=>{z=Math.round(Math.min(1.6,Math.max(.7,z))*20)/20;document.documentElement.style.setProperty('--z',z);try{localStorage.setItem('rv_ui',z);}catch(e){}draw();clearTimeout(setZ.t);setZ.t=setTimeout(()=>window.dispatchEvent(new Event('resize')),60);};
@@ -128,13 +128,13 @@ function shell(){
   q('ui-m').onclick=()=>setZ(cur()-.1);q('ui-p').onclick=()=>setZ(cur()+.1);q('ui-r').onclick=()=>setZ(1);q('ui-s').onchange=e=>setZ(e.target.value/100);};
  q('r-ui').onclick=e=>{e.stopPropagation();draw();pop.classList.toggle('on');};
  document.addEventListener('click',e=>{if(!pop.contains(e.target)&&e.target.id!=='r-ui')pop.classList.remove('on');});}
-function railOn(id){['r-map','r-her','r-best'].forEach(k=>q(k)&&q(k).classList.toggle('on',k===id));}
+function railOn(id){['r-map','r-her','r-mag','r-best'].forEach(k=>q(k)&&q(k).classList.toggle('on',k===id));}
 async function show(on,which){
- document.body.classList.toggle('heroes',on);railOn(!on?'r-map':which==='best'?'r-best':'r-her');H.rulesOK=false;
+ document.body.classList.toggle('heroes',on);railOn(!on?'r-map':which==='best'?'r-best':which==='magic'?'r-mag':'r-her');H.rulesOK=false;
  if(!on){setTimeout(()=>{try{map.invalidateSize();}catch(e){}},50);return;}
  q('hz').innerHTML='<div class="hbar"><h1>Книга героев</h1></div><p class="hst">Открываю книгу…</p>';
  try{await loadRules();H.rulesOK=true;}catch(e){q('hz').innerHTML='<div class="hbar"><h1>Книга героев</h1></div><div class="parch">Сначала войди паролем группы — правила и листы закрыты так же, как карты.</div>';return;}
- await cloudInit();H.view=which==='best'?'bestwait':(H.view==='sheet'&&H.cur)||H.view==='gm'?H.view:'list';await refresh();if(H.view==='sheet')renderSheet();
+ await cloudInit();H.view=which==='best'?'bestwait':which==='magic'?'magicwait':(H.view==='sheet'&&H.cur)||H.view==='gm'?H.view:'list';await refresh();if(H.view==='sheet')renderSheet();
  clearInterval(H.poll);H.poll=setInterval(()=>{if(document.body.classList.contains('heroes')&&H.mode==='cloud')remoteChanged();},25000);}
 function bar(extra){
  const st=H.mode==='cloud'?('☁ Общая книга'+(H.role==='gm'?' · мастер':'')):'💾 На этом устройстве';
@@ -183,7 +183,7 @@ function renderWiz(){
  if(q('w-next'))q('w-next').onclick=()=>{const m=canNext();if(m){toast(m);return;}w.step++;renderWiz();};
  if(q('w-done'))q('w-done').onclick=finishWiz;
  q('hz').querySelectorAll('.steps div').forEach(d=>d.onclick=()=>{const s=+d.dataset.s;if(s<w.step){w.step=s;renderWiz();}});
- [bindRace,bindCareer,bindChars,bindSkills,bindGear,bindDetails,()=>{}][w.step]();}
+ [bindRace,bindCareer,bindChars,bindSkills,bindGear,bindDetails,bindWMagic][w.step]();}
 const bonusXP=()=>{const b=H.wiz.bonus;return b.race+b.career+b.ch;};
 function canNext(){const w=H.wiz,c=w.c,r=R();
  if(w.step===0&&!c.race)return 'Выбери народ';
@@ -322,6 +322,7 @@ function wSummary(){const w=H.wiz,c=w.c;buildFinal();const r=R(),k=r.cmap[c.care
  h+='<div class="note">Опыт за доверие к костям: народ <b>'+w.bonus.race+'</b>, карьера <b>'+w.bonus.career+'</b>, характеристики <b>'+w.bonus.ch+'</b> — всего <b>'+bonusXP()+'</b>. Его можно сразу потратить в листе героя (режим «Развитие»).</div>';
  h+='<table class="ht ch"><tr><th></th>'+CK.map(x=>'<th>'+x+'</th>').join('')+'</tr><tr><td>Текущее</td>'+CK.map((x,i)=>'<td class="chv">'+chVal(c,i)+'</td>').join('')+'</tr></table>';
  h+='<p><b>Навыки:</b> '+E(Object.entries(c.skills).map(([s,v])=>s+' +'+v).join(', '))+'</p><p><b>Таланты:</b> '+E(Object.keys(c.talents).join(', '))+'</p><p><b>Здоровье:</b> '+maxWounds(c)+' · <b>Скорость:</b> '+moveV(c)+' · <b>Судьба/Удача:</b> '+c.fate+'/'+c.fortune+' · <b>Упорство/Решимость:</b> '+c.resil+'/'+c.resolve+'</p>';
+ h+=wMagic();
  return h;}
 function buildFinal(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c),k=r.cmap[c.careerId];
  applyCh();c.skills={};const add=(s,v)=>{c.skills[s]=(c.skills[s]||0)+v;};
@@ -339,7 +340,8 @@ function buildFinal(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c),k=r.cmap[c.career
  const has=n=>c.trappings.find(t=>lc(t.name).includes(n));
  r.weapons.forEach(wp=>{if(has(lc(wp.name))&&!c.weapons.find(x=>x.name===wp.name))c.weapons.push({name:wp.name,group:wp.group,enc:wp.enc,reach:wp.reach,dmg:wp.dmg,q:wp.q});});
  if(!c.weapons.length||!c.weapons.find(x=>x.name==='Кинжал')){}
- r.armour.forEach(a=>{if(has(lc(a.name)))c.armour.push({name:a.name,loc:a.loc,enc:a.enc,ap:a.ap,q:a.q});});}
+ r.armour.forEach(a=>{if(has(lc(a.name)))c.armour.push({name:a.name,loc:a.loc,enc:a.enc,ap:a.ap,q:a.q});});
+ wMagicApply(c);}
 async function finishWiz(){const c=H.wiz.c;buildFinal();if(!c.name.trim()){toast('Дай герою имя на шаге «Последние штрихи»');return;}
  if(H.mode==='cloud')c._new=true;
  try{const s=await Store().save(c);H.cur=s;await refresh();H.cur=H.list.find(x=>x.id===s.id)||s;H.adv=false;renderSheet();toast('Герой вписан в книгу');}catch(e){toast('Не удалось сохранить: '+(e.message||e));}}
@@ -412,7 +414,7 @@ function renderSheet(){
  const et=encTotal(c),el=encLimit(c);
  T.gr+='<div class="grid" style="grid-template-columns:2fr 1fr"><div><h3><span>Имущество</span></h3><table class="ht"><tr><th>Название</th><th class="n">Вес</th><th></th></tr>'+(c.trappings||[]).map((t,i)=>'<tr><td>'+rowInp('trappings',i,'name',t.name,ed)+'</td><td class="n">'+rowInp('trappings',i,'enc',t.enc,ed)+'</td><td>'+(ed?'<button class="rm" data-rd="trappings:'+i+'">✕</button>':'')+'</td></tr>').join('')+'</table>'+(ed?'<button class="btn g s edonly" id="s-tadd" style="margin-top:6px">+ Добавить</button>':'')+'</div>';
  T.gr+='<div><h3><span>Вес</span></h3><div class="grid g2"><div><label>Общий</label><span class="chv" style="color:'+(et>el?'var(--rub)':'')+'">'+et+'</span></div><div><label>Предел (РС+РВ)</label><span class="chv">'+el+'</span></div></div>'+(et>el?'<p class="mut" style="color:var(--rub)">Перегруз!</p>':'')+'<h3><span>Деньги</span></h3><div class="grid g3"><div><label>Кроны</label>'+inp('money.g',c.money.g)+'</div><div><label>Шиллинги</label>'+inp('money.s',c.money.s)+'</div><div><label>Пенни</label>'+inp('money.b',c.money.b)+'</div></div></div></div>';
- T.mg+='<h3><span>Заклинания и молитвы</span></h3><table class="ht"><tr><th>Название</th><th class="n">Порог</th><th>Дальность</th><th>Цель</th><th>Длит.</th><th>Эффект</th><th></th></tr>'+(c.spells||[]).map((s,i)=>'<tr>'+['name','cn','range','target','dur','eff'].map(f=>'<td>'+rowInp('spells',i,f,s[f],ed)+'</td>').join('')+'<td>'+(ed?'<button class="rm" data-rd="spells:'+i+'">✕</button>':'')+'</td></tr>').join('')+'</table>'+(ed?'<div class="rowx edonly" style="margin-top:6px"><button class="btn g s" id="s-sadd">+ Добавить</button><span style="margin-left:auto">Греховность: </span>'+inp('sin',c.sin,'','width:50px')+'</div>':'<p>Греховность: '+(c.sin||0)+'</p>');
+ T.mg+='<h3><span>Заклинания и молитвы</span></h3><table class="ht"><tr><th>Название</th><th class="n">Порог</th><th>Дальность</th><th>Цель</th><th>Длит.</th><th>Эффект</th><th></th></tr>'+(c.spells||[]).map((s,i)=>'<tr>'+['name','cn','range','target','dur','eff'].map(f=>'<td>'+(f==='name'&&s.sid?'<div class="rowx" style="gap:4px;flex-wrap:nowrap">'+rowInp('spells',i,f,s[f],ed)+'<button class="plus" data-mi="'+E(s.sid)+'" title="Полное описание">ⓘ</button></div>':rowInp('spells',i,f,s[f],ed))+'</td>').join('')+'<td>'+(ed?'<button class="rm" data-rd="spells:'+i+'">✕</button>':'')+'</td></tr>').join('')+'</table>'+(ed?'<div class="rowx edonly" style="margin-top:6px"><button class="btn s" id="s-smg">📖 Из книги магии</button><button class="btn g s" id="s-sadd">+ Своё</button><span style="margin-left:auto">Греховность: </span>'+inp('sin',c.sin,'','width:50px')+'</div>':'<p>Греховность: '+(c.sin||0)+'</p>');
  T.me+='<h3><span>Происхождение</span></h3><div class="grid g4"><div><label>Карьерный путь</label><input readonly value="'+E((c.path||[]).map(p=>{const kk=r.cmap[p.id];return kk?kk.levels[p.level-1].name:'';}).join(' → '))+'"></div><div><label>Ступень</label><input readonly value="'+E(l?l.name+' ('+(c.level||1)+')':'')+'"></div><div><label>Статус</label><input readonly value="'+E(l?stat(l.status):'')+'"></div><div><label>Народ</label><input readonly value="'+E(race.name)+'"></div></div>';
  T.me+='<div class="grid g4" style="margin-top:8px"><div><label>Возраст</label>'+inp('age',c.age)+'</div><div><label>Рост</label>'+inp('height',c.height)+'</div><div><label>Волосы</label>'+inp('hair',c.hair)+'</div><div><label>Глаза</label>'+inp('eyes',c.eyes)+'</div></div>';
  T.me+='<div class="grid g2"><div><h3><span>Амбиции</span></h3><div class="grid" style="gap:10px"><div><label>Краткосрочная</label>'+inp('amb.s',c.amb.s)+'</div><div><label>Долгосрочная</label>'+inp('amb.l',c.amb.l)+'</div></div></div><div><h3><span>Команда</span></h3><div class="grid g2"><div><label>Название</label>'+inp('party.name',c.party.name)+'</div><div><label>Члены</label>'+inp('party.m',c.party.m)+'</div><div><label>Краткосрочная</label>'+inp('party.s',c.party.s)+'</div><div><label>Долгосрочная</label>'+inp('party.l',c.party.l)+'</div></div></div></div>';
@@ -500,6 +502,8 @@ function bindSheet(){const c=H.cur,r=R(),S=q('sheet');
  if(q('s-wfree'))q('s-wfree').onclick=()=>{c.weapons.push({name:'',group:'',enc:'',reach:'',dmg:'',q:''});save();renderSheet();};
  if(q('s-aadd'))q('s-aadd').onclick=()=>{const i=q('s-asel').value;if(i==='')return;const a=r.armour[+i];c.armour.push({name:a.name,loc:a.loc,enc:a.enc,ap:a.ap,q:a.q});save();renderSheet();};
  if(q('s-tadd'))q('s-tadd').onclick=()=>{c.trappings.push({name:'',enc:''});save();renderSheet();};
+ if(q('s-smg'))q('s-smg').onclick=()=>mgPick(c,{title:'Заклинания и молитвы для: '+(c.name||'героя')},renderSheet);
+ q('hz').querySelectorAll('[data-mi]').forEach(b=>b.onclick=()=>mgInfo(b.dataset.mi));
  if(q('s-sadd'))q('s-sadd').onclick=()=>{(c.spells=c.spells||[]).push({name:'',cn:'',range:'',target:'',dur:'',eff:''});save();renderSheet();};
  if(q('s-xptake'))q('s-xptake').onclick=()=>{const v=Math.abs(parseInt(prompt('Сколько опыта забрать? (снимается со свободного)')||'0'));if(!v)return;if(v>(c.xp.cur||0)){toast('Свободного опыта только '+(c.xp.cur||0)+'. Сначала отмени траты в журнале.');return;}c.xp.cur-=v;(c.log=c.log||[]).push({t:Date.now(),x:-v,w:'забрано мастером',g:1});save();renderSheet();};
  if(q('s-xplog'))q('s-xplog').onclick=()=>{q('s-xpmenu').classList.add('hidden');xpLogDlg(c);};
