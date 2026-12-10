@@ -70,15 +70,14 @@ function bDetail(b,A){const W=bWeapons(b),ap=bArmour(b);
  if(b.eq)h+='<h3><span>Имущество</span></h3><p>'+E(b.eq)+'</p>';
  if(b.note)h+='<div class="note">'+E(b.note)+'</div>';
  return h+'<p class="mut" style="font-size:12.5px;margin-top:12px">Наведи на черту — покажется её описание. При броске игроки в Discord видят имя существа и твой арт. Арт и свои существа хранятся только на этом устройстве.</p></div>';}
-function bUp(){if(H.bopen){if(history.state&&history.state.rvb){history.back();return;}H.bopen=false;}else if(H.bq)H.bq='';else H.bg='';renderBest();}
-window.addEventListener('popstate',()=>{if(H.view==='best'&&H.bopen){H.bopen=false;renderBest();}});
+function bUp(){if(H.bopen){H.bopen=false;}else if(H.bq)H.bq='';else H.bg='';renderBest();}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&H.view==='best'&&!q('rollbox')&&(H.bopen||H.bg||H.bq)&&document.activeElement.id!=='bs-q')bUp();});
 function bindBest(b){const Z=q('hz');
  q('bs-gm').onclick=()=>{railOn('r-her');renderGM();};q('bs-new').onclick=()=>bEdit(null);
  if(q('bs-up'))q('bs-up').onclick=()=>bUp();
  q('bs-q').oninput=e=>{H.bq=e.target.value;H.bopen=false;renderBest();const i=q('bs-q');i.focus();i.setSelectionRange(i.value.length,i.value.length);};
  Z.querySelectorAll('[data-bcat]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.bg=a.dataset.bcat;H.bq='';H.bopen=false;renderBest();});
- Z.querySelectorAll('[data-bs]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.bsel=a.dataset.bs;H.bopen=true;try{history.pushState({rvb:1},'');}catch(e){}const x=bGet(H.bsel);if(x&&!H.bq)H.bg=x.g;renderBest();Z.scrollTop=0;});
+ Z.querySelectorAll('[data-bs]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.bsel=a.dataset.bs;H.bopen=true;const x=bGet(H.bsel);if(x&&!H.bq)H.bg=x.g;renderBest();Z.scrollTop=0;});
  if(!b)return;
  q('bs-roll').onclick=()=>bRoll(b);
  Z.querySelectorAll('[data-hp^="b:"]').forEach(e=>e.onclick=()=>{const d=+e.dataset.hp.split(':')[1],m=+b.ch[11]||0,HP=bHp(),w=HP[b.id]==null?m:HP[b.id];const v=d===0?m:Math.max(0,Math.min(m,w+d));if(v===m)delete HP[b.id];else HP[b.id]=v;bHpSave(HP);renderBest();});
@@ -142,3 +141,41 @@ async function showBest(){await show(true,'best');if(!H.rulesOK)return;
   try{ok=await unlock(v,true);}catch(e){}if(H.sb){try{if(await joinCloud(v))ok=ok||H.role==='gm';}catch(e){}}
   if(ok&&isGM()){renderBest();}else q('bl-err').textContent='Неверный пароль';};
  q('bl-ok').onclick=go;q('bl-pw').onkeydown=e=>{if(e.key==='Enter')go();};q('bl-pw').focus();}
+
+/* ===================== НАВИГАЦИЯ: «назад/вперёд» браузера и боковые кнопки мыши ===================== */
+const NAV={busy:false,key:null,init:false};
+function navCur(){if(!document.body.classList.contains('heroes'))return {pg:'map',map:S.map};
+ const v=H.view;
+ if(v==='list')return {pg:'list',ltab:H.ltab||'h'};
+ if(v==='sheet'&&H.cur)return {pg:'sheet',id:H.cur.id,tab:H.tab||'sk'};
+ if(v==='gm')return {pg:'gm'};
+ if(v==='journal')return H.jid?{pg:'jedit',id:H.jid}:{pg:'journal'};
+ if(v==='best'||v==='bestlock')return {pg:'best',bg:H.bg||'',bq:H.bq||'',bsel:H.bsel||null,bopen:!!H.bopen};
+ if(v==='wiz')return {pg:'wiz'};
+ return null;}
+function navKey(s){return s.pg==='map'?'map:'+s.map:s.pg==='list'?'list:'+s.ltab:s.pg==='sheet'?'sheet:'+s.id:s.pg==='jedit'?'jedit:'+s.id:s.pg==='best'?'best:'+(s.bopen?'o:'+s.bsel:s.bq?'q':'g:'+s.bg):s.pg;}
+function navMark(){if(NAV.busy)return;const s=navCur();if(!s)return;const k=navKey(s);
+ if(s.pg==='map'&&window.map&&map.getCenter){try{s.c=map.getCenter();s.z=map.getZoom();}catch(e){}}
+ try{if(!NAV.init||k===NAV.key)history.replaceState({rv:s},'');else{const o=history.state&&history.state.rv;if(o&&o.pg==='map'&&window.map){o.c=map.getCenter();o.z=map.getZoom();history.replaceState({rv:o},'');}history.pushState({rv:s},'');}}catch(e){}
+ NAV.init=true;NAV.key=k;}
+async function navApply(s){NAV.busy=true;try{const box=q('rollbox');if(box)box.remove();
+ if(s.pg==='map'){if(document.body.classList.contains('heroes'))show(false);if(s.map&&D.MAPS[s.map]&&S.map!==s.map){if(HIST.length&&HIST[HIST.length-1].m===s.map)HIST.pop();load(s.map,null,true);}
+  if(s.c&&s.z!=null)try{map.setView(s.c,s.z,{animate:false});}catch(e){}return;}
+ if(!document.body.classList.contains('heroes')||!H.rulesOK){await show(true,s.pg==='best'?'best':undefined);if(!H.rulesOK)return;}
+ railOn(s.pg==='best'?'r-best':'r-her');
+ if(s.pg==='list'){H.ltab=s.ltab;renderList();}
+ else if(s.pg==='sheet'){H.cur=H.list.find(c=>c.id===s.id);H.adv=false;if(s.tab)H.tab=s.tab;if(H.cur)renderSheet();else renderList();}
+ else if(s.pg==='gm')renderGM();
+ else if(s.pg==='journal'){H.jid=null;renderJournal();}
+ else if(s.pg==='jedit')jEdit(s.id);
+ else if(s.pg==='best'){H.bg=s.bg;H.bq=s.bq;H.bsel=s.bsel;H.bopen=s.bopen;if(isGM())renderBest();else{NAV.busy=false;await showBest();}}
+ else if(s.pg==='wiz'){if(H.wiz)renderWiz();else renderList();}
+ }finally{NAV.busy=false;const c=navCur();if(c){NAV.key=navKey(c);try{history.replaceState({rv:c},'');}catch(e){}}}}
+window.addEventListener('popstate',e=>{const s=e.state&&e.state.rv;if(s)navApply(s);});
+/* после каждого перехода — отметка в истории */
+[['renderList'],['renderSheet'],['renderGM'],['renderJournal',()=>{H.jid=null;}],['jEdit',null,a=>{H.jid=a[0];}],['renderBest'],['renderWiz'],['load']].forEach(([n,pre,preA])=>{
+ const f=window[n]||(typeof eval(n)==='function'?eval(n):null);if(!f)return;
+ const w=function(...a){if(pre)pre();if(preA)preA(a);const r=f.apply(this,a);navMark();return r;};
+ try{eval(n+'=w');}catch(e){}});
+{const _show=show;show=async function(on,which){const r=await _show(on,which);if(!on)navMark();return r;};}
+navMark();
