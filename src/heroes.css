@@ -311,4 +311,5 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
 .crules{font-size:14.5px;margin:6px 0 0;padding-left:20px}
 .hp{color:#a3241a;font-weight:700}.hpbig{font-family:Kurale,serif;font-size:20px;color:#a3241a;margin:8px 0 2px}.hpbig b{font-size:26px}.hpbig .mut{font-size:13px;font-family:inherit}
 .bst .hpc{color:#a3241a;background:rgba(163,36,26,.1)}
+.hpblk{margin:6px 0 4px;max-width:300px}.hpblk h3{margin:6px 0 4px}.bcard .hpblk{margin:4px auto 10px}.ncard .hpblk h3{display:none}.ncard .hpblk .rowx{justify-content:flex-start!important}
 </style>
