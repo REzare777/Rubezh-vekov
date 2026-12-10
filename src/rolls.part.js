@@ -14,7 +14,8 @@ function talentSL(c,skillName){const out=[];for(const t in c.talents||{}){const 
 
 function openRoll(c,opts){Object.assign(RL,{c,kind:'skill',sel:null,diff:0,mods:{},custom:[],adv:true,weapon:null,action:null,res:null,label:'',tsize:'A',preset:[],condRm:null,opp:null},opts||{});drawRoll();}
 function rollTargetBase(){const c=RL.c;if((RL.kind==='char'||RL.kind==='skill')&&(RL.sel==null||RL.sel===''))return null;if(RL.kind==='char')return chVal(c,RL.sel);if(RL.kind==='skill'){const s=skillVal(c,RL.sel);return s.v;}if(RL.kind==='attack'){const w=(c.weapons||[])[RL.weapon];if(!w)return null;const s=skillVal(c,weaponSkill(w));return s.v!=null?s.v:chVal(c,s.ci);}return +RL.customT||0;}
-const heroSize=c=>((R().races[c.race]||{}).size)||(c.race==='halfling'?'S':'A');
+const svc=c=>c.beast?bAfter(c):save();
+const heroSize=c=>c.size||((R().races[c.race]||{}).size)||(c.race==='halfling'?'S':'A');
 const SIZE_N={A:'обычная',L:'крупная (огр, тролль)',S:'маленькая (полурослик)'};
 function rollModsList(){const c=RL.c,r=R(),out=[];
  out.push({k:'diff',label:'Сложность: '+r.difficulty.find(d=>d[1]===RL.diff)[0],v:RL.diff,on:true,lock:true});
@@ -43,7 +44,7 @@ function drawRoll(){const c=RL.c,r=R();let box=q('rollbox');if(!box){box=documen
  if(RL.kind==='skill'){const rows=[...new Set([...r.basic.filter(b=>!r.groups.includes(b)||b==='Рукопашный бой').map(b=>b==='Рукопашный бой'?'Рукопашный бой (основное)':b),...Object.keys(c.skills||{})])].sort((a,b)=>a.localeCompare(b,'ru'));
   h+='<input id="rl-q" placeholder="Найти навык…" value="'+E(RL.q||'')+'" style="margin:4px 0 6px"><div class="rpick" style="max-height:170px;overflow:auto">'+rows.filter(s=>!RL.q||lc(s).includes(lc(RL.q))).map(s=>{const v=skillVal(c,s);return '<span class="opt'+(RL.sel===s?' on':'')+(v.v==null?' dis':'')+'" data-rs="'+E(s)+'" title="'+(v.v==null?'Навык не изучен — проверка невозможна':'')+'">'+E(s)+' <b>'+(v.v==null?'—':v.v)+'</b></span>';}).join('')+'</div>';}
  if(RL.kind==='attack'){h+=(c.weapons||[]).length?'<div class="rpick">'+c.weapons.map((w,i)=>{const sv=skillVal(c,weaponSkill(w));return '<span class="opt'+(RL.weapon===i?' on':'')+'" data-rw="'+i+'">'+E(w.name||'Оружие')+' <b>'+(sv.v!=null?sv.v:chVal(c,sv.ci))+'</b><span class="mut"> · урон '+(weaponDamage(c,w)??E(w.dmg))+'</span></span>';}).join('')+'</div>':'<p class="mut">В листе нет оружия — добавь его в разделе «Оружие».</p>';
-  const w=(c.weapons||[])[RL.weapon];if(w){h+='<div class="rpick" style="margin-top:4px"><span class="mut" style="align-self:center">Цель:</span>'+['A','L','S'].map(z=>'<span class="opt'+((RL.tsize||'A')===z?' on':'')+'" data-tz="'+z+'">'+SIZE_N[z]+'</span>').join('')+'</div>';const sv=skillVal(c,weaponSkill(w));h+='<p class="mut" style="margin:4px 0">Проверка: <b>'+E(weaponSkill(w))+'</b>'+(sv.trained?'':' — навык не изучен, бросок по '+r.chars[sv.ci][1].toLowerCase()+'у')+'. Защитник отвечает встречной проверкой (рукопашный бой, уклонение).</p>';}}
+  const w=(c.weapons||[])[RL.weapon];if(w){h+='<div class="rpick" style="margin-top:4px"><span class="mut" style="align-self:center">Цель:</span>'+['A','L','S'].map(z=>'<span class="opt'+((RL.tsize||'A')===z?' on':'')+'" data-tz="'+z+'">'+SIZE_N[z]+'</span>').join('')+'</div>';const sv=skillVal(c,weaponSkill(w));h+='<p class="mut" style="margin:4px 0">Проверка: <b>'+E(weaponSkill(w))+'</b>'+(sv.trained||c.beast?'':' — навык не изучен, бросок по характеристике «'+r.chars[sv.ci][1]+'»')+'. Защитник отвечает встречной проверкой (рукопашный бой, уклонение).</p>';}}
  if(RL.kind==='custom')h+='<div class="grid g2"><div><label>Что проверяем</label><input id="rl-cn" value="'+E(RL.customN||'')+'"></div><div><label>Порог</label><input id="rl-ct" type="number" class="num" value="'+E(RL.customT||'')+'"></div></div>';
  h+='<h3><span>Сложность</span></h3><div class="rpick">'+r.difficulty.map(d=>'<span class="opt'+(RL.diff===d[1]?' on':'')+'" data-rd="'+d[1]+'">'+d[0]+' '+(d[1]>0?'+':'')+d[1]+'</span>').join('')+'</div>';
  h+='<h3><span>Модификаторы</span></h3><div id="rl-mods">'+rollModsList().map(m=>'<div class="rmod'+(m.on?'':' off')+'">'+(m.lock?'<span class="rmk">●</span>':'<input type="checkbox" data-rm="'+m.k+'"'+(m.on?' checked':'')+'>')+'<span class="rml">'+E(m.label)+(m.preset?' <span class="mut" style="font-size:12px">· из действия</span>':'')+'</span><b class="rmv">'+(m.sl!=null?m.sl+' УУ':(m.v>0?'+':'')+m.v)+'</b>'+(m.custom!=null?'<button class="rm" data-rmd="'+m.custom+'">✕</button>':'')+'</div>').join('')+'</div>';
@@ -96,7 +97,7 @@ function doRoll(){const c=RL.c,r=R();const base0=rollTargetBase();if(base0==null
  res.ok=win;
  res.out=attack?(win?(res.crit?'Удачное попадание!':'Попадание'):(res.fumble?'Неудачный промах!':opp?(opp.win===null?'Ничья':'Удар отражён'):'Промах'))
   :opp?(opp.win===true?'Победа во встречной проверке':opp.win===false?'Поражение во встречной проверке':'Ничья'):outcomeLabel(sl);
- RL.res=res;sendDiscord(c,res);(c.rolls=c.rolls||[]).unshift({t:Date.now(),w:res.what,d,T,sl,ok:win,o:res.out+(opp?' (vs '+opp.name+')':'')+(res.hit?' · '+res.hit.z:'')+(res.dmg!=null&&win?' · урон '+res.dmg:'')});c.rolls=c.rolls.slice(0,40);save();
+ RL.res=res;sendDiscord(c,res);(c.rolls=c.rolls||[]).unshift({t:Date.now(),w:res.what,d,T,sl,ok:win,o:res.out+(opp?' (vs '+opp.name+')':'')+(res.hit?' · '+res.hit.z:'')+(res.dmg!=null&&win?' · урон '+res.dmg:'')});c.rolls=c.rolls.slice(0,40);svc(c);
  drawRoll();}
 function rollResultHtml(){const x=RL.res;const slT=(x.sl>0?'+':'')+x.sl;
  let h='<button class="rm" id="rl-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><div class="mut" style="text-align:center">'+E(x.what)+'</div>';
@@ -111,15 +112,15 @@ function rollResultHtml(){const x=RL.res;const slT=(x.sl>0?'+':'')+x.sl;
   h+='<p class="mut" style="text-align:center">Победа во встречной проверке даёт +1 преимущество. <button class="btn g s" id="rl-adv">+1 преимущество</button></p>';}
  if(x.attack&&!x.ok&&x.fumble)h+='<div class="note warnn" style="text-align:center"><b>Неудачный промах:</b> <button class="btn s" id="rl-fum">🎲 Таблица несчастий</button><div id="rl-fumr"></div>'+(x.boom?'<div style="margin-top:6px"><b>Взрывная осечка!</b> Оружие взрывается в руках: обычный урон по основной руке, УУ — по единицам кубика; оружие уничтожено.</div>':'')+'</div>';
  h+='<div class="mut" style="text-align:center;margin-top:8px;font-size:13px">'+(dcURL()?(x.dc==='ok'?'✓ отправлено в Discord':x.dc==='err'?'⚠ в Discord не ушло':'… отправляю в Discord'):'Discord не подключён — «⋯» → Discord')+'</div>';
- h+='<div class="rowx" style="justify-content:center;margin-top:14px"><button class="btn g" id="rl-again">Ещё раз</button>'+(RL.macro?'':'<button class="btn g" id="rl-mac">☆ В макросы</button>')+'<button class="btn" id="rl-done">Готово</button></div>';
+ h+='<div class="rowx" style="justify-content:center;margin-top:14px"><button class="btn g" id="rl-again">Ещё раз</button>'+(RL.macro||RL.c.beast?'':'<button class="btn g" id="rl-mac">☆ В макросы</button>')+'<button class="btn" id="rl-done">Готово</button></div>';
  return h;}
-function bindResult(){const box=q('rollbox'),c=RL.c,r=R();q('rl-x').onclick=q('rl-done').onclick=()=>{box.remove();renderSheet();};box.onclick=e=>{if(e.target===box){box.remove();renderSheet();}};
+function bindResult(){const box=q('rollbox'),c=RL.c,r=R();const back=()=>{box.remove();c.beast?bBack():renderSheet();};q('rl-x').onclick=q('rl-done').onclick=back;box.onclick=e=>{if(e.target===box)back();};
  q('rl-again').onclick=()=>{RL.res=null;drawRoll();};
  if(q('rl-mac'))q('rl-mac').onclick=()=>{const n=prompt('Название макроса:',RL.res.what);if(!n)return;(c.macros=c.macros||[]).push({n,cfg:macroCfg()});save();toast('Макрос «'+n+'» сохранён — он в меню «Действия»');q('rl-mac').disabled=true;};
  if(q('rl-crit'))q('rl-crit').onclick=()=>{const z=RL.res.hit.z,v=d100(),T=r.injuries[z.includes('рук')?'Руки':z.includes('ног')?'Ноги':z],x=T.find(t=>v>=t[0]&&v<=t[1]);q('rl-critr').innerHTML='<p><b>'+v+': '+E(x[2])+'</b> (урон '+x[3]+') — '+E(x[4])+'</p>';q('rl-crit').disabled=true;};
  if(q('rl-fum'))q('rl-fum').onclick=()=>{const v=d100(),x=r.fumbles.find(t=>v>=t[0]&&v<=t[1]);q('rl-fumr').innerHTML='<p><b>'+v+':</b> '+E(x[2])+'</p>';q('rl-fum').disabled=true;};
- if(q('rl-adv'))q('rl-adv').onclick=()=>{c.advantage=(c.advantage||0)+1;save();q('rl-adv').disabled=true;toast('Преимущество: '+c.advantage);};
- if(q('rl-crm'))q('rl-crm').onclick=()=>{const k=RL.condRm,n=1+Math.max(0,RL.res.sl);condSet(c,k,condN(c,k)-n);save();q('rl-crm').disabled=true;q('rl-crm').textContent='Снято ✓';};}
+ if(q('rl-adv'))q('rl-adv').onclick=()=>{c.advantage=(c.advantage||0)+1;svc(c);q('rl-adv').disabled=true;toast('Преимущество: '+c.advantage);};
+ if(q('rl-crm'))q('rl-crm').onclick=()=>{const k=RL.condRm,n=1+Math.max(0,RL.res.sl);condSet(c,k,condN(c,k)-n);svc(c);q('rl-crm').disabled=true;q('rl-crm').textContent='Снято ✓';};}
 
 /* каталог действий (как у Кузи: кнопка сверху → перечень с условиями) */
 const AGROUPS=[['atk','Атаки'],['def','Защита — в ответ на атаку'],['prep','Подготовка и перемещение'],['test','Проверки и психика'],['magic','Магия и молитвы'],['luck','Удача и судьба']];
@@ -194,10 +195,13 @@ function sendDiscord(c,x){const u=dcURL();if(!u)return;x.dc='wait';
  if(x.opp)f.push({name:'Встречная',value:'против '+x.opp.name+': его УУ '+x.opp.sl+' → '+(x.opp.win===true?'победа':x.opp.win===false?'поражение':'ничья')+' (разница '+x.opp.diff+')',inline:false});
  if(x.crit)f.push({name:'Удачное попадание',value:'противник получает травму',inline:false});if(x.fumble)f.push({name:'Неудачный промах',value:'бросок по таблице несчастий',inline:false});
  if(x.mods&&x.mods.length)f.push({name:'Модификаторы',value:x.mods.filter(m=>m[1]).map(m=>m[0]+' '+(m[1]>0?'+':'')+m[1]).join('\n')||'—',inline:false});
- const body={username:c.name||'Герой',embeds:[{title:x.what,color:x.ok?0x3f7a35:0x8e2116,
+ const body={username:(c.name||'Герой').slice(0,80),embeds:[{title:x.what,color:x.ok?0x3f7a35:0x8e2116,
   description:'**'+String(x.d===100?'00':x.d).padStart(2,'0')+'** против **'+x.T+'** — '+x.out+'\nУровень успеха: **'+(x.sl>0?'+':'')+x.sl+'**',fields:f,footer:{text:'Рубеж веков · WFRP 4e'}}]};
  if(c.art&&/^https?:/.test(c.artUrl||''))body.avatar_url=c.artUrl;
- fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>{x.dc=r.ok?'ok':'err';}).catch(()=>{x.dc='err';}).finally(()=>{if(RL.res===x&&q('rollbox'))drawRoll();});}
+ let art=c.beast?bArt()[c.bid]:null,req;
+ if(art){body.embeds[0].thumbnail={url:'attachment://art.jpg'};const fd=new FormData();fd.append('payload_json',JSON.stringify(body));fd.append('files[0]',dataBlob(art),'art.jpg');req={method:'POST',body:fd};}
+ else req={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+ fetch(u,req).then(r=>{x.dc=r.ok?'ok':'err';}).catch(()=>{x.dc='err';}).finally(()=>{if(RL.res===x&&q('rollbox'))drawRoll();});}
 function discordDlg(){let box=q('rollbox');if(!box){box=document.createElement('div');box.id='rollbox';document.body.appendChild(box);}box.className='rollwrap';
  box.innerHTML='<div class="parch rolld"><button class="rm" id="dc-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:26px">Броски в Discord</h2><p class="mut">Каждый бросок из листа будет уходить в канал Discord карточкой: кто, что проверял, кубик, порог, уровень успеха, зона и урон.</p><ol style="font-size:14.5px;padding-left:20px;margin:8px 0"><li>В Discord: настройки канала → <b>Интеграция</b> → <b>Вебхуки</b> → <b>Новый вебхук</b>.</li><li>Назови его, например, «Рубеж веков», нажми <b>Копировать URL вебхука</b>.</li><li>Вставь адрес сюда и нажми «Сохранить».</li></ol><label>Адрес вебхука</label><input id="dc-u" value="'+E(dcURL())+'" placeholder="https://discord.com/api/webhooks/…"><p class="mut" style="font-size:12.5px">Адрес хранится только на этом устройстве. Не публикуй его: по нему любой сможет писать в канал.</p><div class="rowx" style="justify-content:flex-end;margin-top:10px"><button class="btn g" id="dc-t">Проверить</button><button class="btn g" id="dc-off">Отключить</button><button class="btn" id="dc-s">Сохранить</button></div><p id="dc-m" class="mut"></p></div>';
  box.onclick=e=>{if(e.target===box)box.remove();};q('dc-x').onclick=()=>box.remove();

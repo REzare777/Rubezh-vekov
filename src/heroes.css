@@ -263,4 +263,21 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
 .jxp{display:flex;flex-direction:column;gap:4px}
 .jxr{display:grid;grid-template-columns:minmax(140px,220px) 80px 1fr;gap:8px;align-items:center}
 .grid.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.bwrap{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start}
+.blist{padding:12px;position:sticky;top:0}.blist input,.blist select{width:100%;margin-bottom:6px}
+.bitems{max-height:calc(100vh - 230px);overflow:auto;margin-top:4px}
+.bgrp{font-family:Kurale,serif;color:var(--rub);font-size:14px;margin:10px 0 3px;border-bottom:1px solid rgba(165,120,44,.4)}
+.bit{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:4px;color:inherit;text-decoration:none;font-size:14.5px}
+.bit span{flex:1}.bit small{opacity:.6}.bit:hover{background:rgba(165,120,44,.15)}.bit.on{background:rgba(142,33,22,.14);font-weight:600}
+.bit img{width:26px;height:26px;object-fit:cover;border-radius:3px}
+.bhead{display:flex;gap:14px;align-items:flex-start;margin-bottom:10px}
+.bart{width:120px;height:120px;object-fit:cover;border-radius:6px;border:2px solid rgba(165,120,44,.6)}
+.bart.none{display:flex;align-items:center;justify-content:center;font-size:12px;opacity:.55;border-style:dashed;text-align:center}
+.bst{border-collapse:collapse;width:100%;margin:6px 0;font-size:15px}.bst th,.bst td{border:1px solid rgba(165,120,44,.55);text-align:center;padding:3px 2px}
+.bst th{background:rgba(142,33,22,.12);font-family:Kurale,serif;font-weight:400}.bst td{font-weight:600}
+.bsum{font-size:13.5px;margin-bottom:6px}
+.bchip{display:inline-block;padding:2px 8px;margin:2px 0;border-radius:12px;background:rgba(165,120,44,.18);font-size:14px;cursor:help}
+.bchip i{font-style:normal;opacity:.5;font-size:11px}.bchip.o{background:rgba(60,90,120,.13)}
+.bedit{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}.bedit div{text-align:center}.bedit input{width:100%;padding:4px 2px;text-align:center}
+@media(max-width:900px){.bwrap{grid-template-columns:1fr}.blist{position:static}.bitems{max-height:240px}.bedit{grid-template-columns:repeat(6,1fr)}}
 </style>

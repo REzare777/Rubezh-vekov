@@ -72,7 +72,7 @@ const isGM=()=>H.role==='gm'||(typeof GM!=='undefined'&&GM);
 
 async function refresh(soft){
  try{H.list=await Store().list();}catch(e){toast('Не удалось загрузить героев: '+(e.message||e));}
- if(H.view==='list')renderList();if(H.view==='gm')renderGM();
+ if(H.view==='list')renderList();if(H.view==='gm')renderGM();if(H.view==='best')renderBest();
  else if(H.view==='sheet'&&H.cur&&soft){const n=H.list.find(x=>x.id===H.cur.id);if(n&&n._upd!==H.cur._upd){H.cur=n;renderSheet();}}}
 
 /* ---------- расчёты ---------- */
@@ -130,7 +130,7 @@ async function show(on){
  if(!on){setTimeout(()=>{try{map.invalidateSize();}catch(e){}},50);return;}
  q('hz').innerHTML='<div class="hbar"><h1>Книга героев</h1></div><p class="hst">Открываю книгу…</p>';
  try{await loadRules();}catch(e){q('hz').innerHTML='<div class="hbar"><h1>Книга героев</h1></div><div class="parch">Сначала войди паролем группы — правила и листы закрыты так же, как карты.</div>';return;}
- await cloudInit();H.view=H.view==='sheet'&&H.cur?'sheet':'list';await refresh();if(H.view==='sheet')renderSheet();
+ await cloudInit();H.view=(H.view==='sheet'&&H.cur)||H.view==='gm'||H.view==='best'?H.view:'list';await refresh();if(H.view==='sheet')renderSheet();
  clearInterval(H.poll);H.poll=setInterval(()=>{if(document.body.classList.contains('heroes')&&H.mode==='cloud')remoteChanged();},25000);}
 function bar(extra){
  const st=H.mode==='cloud'?('☁ Общая книга'+(H.role==='gm'?' · мастер':'')):'💾 На этом устройстве';
@@ -139,7 +139,7 @@ function bar(extra){
 /* ---------- список ---------- */
 function renderList(){
  H.view='list';const r=R();
- let h=bar('<button class="btn" id="h-new">✠ Новый герой</button>'+(H.mode==='cloud'?' <button class="btn g s" id="h-claim">Забрать героя по коду</button>':'')+' <button class="btn g s" id="h-imp">Загрузить из файла</button>'+(H.mode!=='cloud'||isGM()?' <button class="btn g s" id="h-gm">🛡 Экран мастера</button>':'')+' <button class="btn g s" id="h-jr">📖 Журнал сессий</button>');
+ let h=bar('<button class="btn" id="h-new">✠ Новый герой</button>'+(H.mode==='cloud'?' <button class="btn g s" id="h-claim">Забрать героя по коду</button>':'')+' <button class="btn g s" id="h-imp">Загрузить из файла</button>'+(H.mode!=='cloud'||isGM()?' <button class="btn g s" id="h-gm">🛡 Экран мастера</button>':'')+(H.mode!=='cloud'||isGM()?' <button class="btn g s" id="h-bs">🐺 Бестиарий</button>':'')+' <button class="btn g s" id="h-jr">📖 Журнал сессий</button>');
  const mine=H.list.filter(c=>H.mode!=='cloud'||c._owner===H.me),other=H.list.filter(c=>!mine.includes(c));
  const card=c=>{const k=r.cmap[c.careerId],l=k?k.levels[(c.level||1)-1]:null,race=(r.races[c.race]||{}).name||'';
   return '<div class="parch card" data-id="'+c.id+'"><div class="seal">'+(c.level||1)+'</div><div class="nm">'+E(c.name||'Безымянный')+'</div><div class="mut">'+E(race)+(l?' · '+E(l.name):'')+'</div>'+
@@ -151,7 +151,7 @@ function renderList(){
  q('hz').querySelectorAll('.card').forEach(el=>el.onclick=()=>{H.cur=H.list.find(c=>c.id===el.dataset.id);H.adv=false;renderSheet();});
  q('h-new').onclick=()=>startWizard();
  if(q('h-claim'))q('h-claim').onclick=claimDlg;
- q('h-imp').onclick=importFile;if(q('h-gm'))q('h-gm').onclick=()=>renderGM();q('h-jr').onclick=()=>renderJournal();}
+ q('h-imp').onclick=importFile;if(q('h-gm'))q('h-gm').onclick=()=>renderGM();if(q('h-bs'))q('h-bs').onclick=()=>renderBest();q('h-jr').onclick=()=>renderJournal();}
 async function claimDlg(){const id=prompt('Номер героя (из его листа, строка «Код переноса», первая часть):');if(!id)return;const code=prompt('Код переноса:');if(!code)return;
  const ok=await Cloud.claim(id.trim(),code.trim());toast(ok?'Герой теперь твой на этом устройстве':'Не подошло — проверь номер и код');await refresh();}
 function importFile(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const c=JSON.parse(await i.files[0].text());if(!c.ch||!c.race)throw 0;c.id=uuid();if(H.mode==='cloud')c._new=true;delete c._owner;await Store().save(c);toast('Герой загружен');await refresh();}catch(e){toast('Это не файл героя');}};i.click();}

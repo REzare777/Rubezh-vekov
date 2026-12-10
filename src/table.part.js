@@ -114,7 +114,7 @@ function encList(){const e=H.enc,out=new Set(e.out||[]);
  const fs=e.foes.map(f=>({t:'f',id:f.id,o:f,name:f.name||'Противник',I:+f.I||0,Ag:+f.Ag||0,w:f.wounds==null?+f.wm||0:f.wounds,wm:+f.wm||0}));
  return hs.concat(fs).sort((a,b)=>b.I-a.I||b.Ag-a.Ag||a.name.localeCompare(b.name,'ru'));}
 function renderGM(){H.view='gm';H.enc=H.enc||encLoad();const e=H.enc,L=encList();if(e.turn>=L.length)e.turn=0;
- let h=bar('<button class="btn g s" id="gm-back">← К списку</button> <button class="btn g s" id="gm-j">📖 Журнал сессий</button>');
+ let h=bar('<button class="btn g s" id="gm-back">← К списку</button> <button class="btn g s" id="gm-b">🐺 Бестиарий</button> <button class="btn g s" id="gm-j">📖 Журнал сессий</button>');
  h+='<div class="parch gmbox"><div class="gmhead"><h2 style="margin:0">Экран мастера</h2><span class="gmrnd">'+(e.rnd?'Раунд <b>'+e.rnd+'</b>':'Бой не начат')+'</span><span class="sp"></span>'+
   '<button class="btn" id="gm-new">⚔ Новый бой</button><button class="btn g" id="gm-next"'+(e.rnd?'':' disabled')+'>Следующий ход ▶</button><button class="btn g" id="gm-eor"'+(e.rnd?'':' disabled')+' title="Кровотечение, яд, огонь у всех; затем раунд +1">⏳ Конец раунда</button></div>';
  h+='<p class="mut" style="margin:4px 0 10px">Порядок — по Инициативе (при равенстве — по Ловкости). Раны, преимущество и состояния героев сохраняются в их листах. Противники хранятся на этом устройстве.</p>';
@@ -126,7 +126,7 @@ function renderGM(){H.view='gm';H.enc=H.enc||encLoad();const e=H.enc,L=encList()
   '<span class="gmw"><button class="plus" data-gw="'+pre+'-1">−</button><b>'+x.w+'</b>/'+(x.t==='h'?x.wm:'<input class="num" data-gf="'+x.id+':wm" value="'+E(o.wm||'')+'" style="width:40px">')+'<button class="plus" data-gw="'+pre+'1">+</button></span>'+
   '<span class="gmw"><button class="plus" data-ga="'+pre+'-1">−</button><b>'+(o.advantage||0)+'</b><button class="plus" data-ga="'+pre+'1">+</button></span>'+
   '<span class="gmc">'+condChips(o,true,pre)+condSelect('',pre)+(pen?'<small class="mut">к проверкам '+pen.v+'</small>':'')+'</span>'+
-  '<span class="mut" style="font-size:13px">'+(x.t==='h'?'Судьба '+(o.fate||0)+' · Удача '+(o.fortune||0)+'<br>Упорство '+(o.resil||0)+' · Решимость '+(o.resolve||0):'ЛВ '+(o.Ag||'—'))+'</span>'+
+  '<span class="mut" style="font-size:13px">'+(x.t==='h'?'Судьба '+(o.fate||0)+' · Удача '+(o.fortune||0)+'<br>Упорство '+(o.resil||0)+' · Решимость '+(o.resolve||0):(o.bid&&bGet(o.bid)?'<button class="btn s" data-groll="'+x.id+'" title="Бросок за существо">🎲</button> <a href="#" data-gbs="'+E(o.bid)+'" title="Открыть в бестиарии">📜</a>':'Пр '+(o.Ag||'—')))+'</span>'+
   '<span>'+(x.t==='h'?'<button class="rm" data-gout="'+x.id+'" title="Убрать из боя">✕</button>':'<button class="rm" data-gdel="'+x.id+'" title="Удалить противника">✕</button>')+'</span></div>';});
  if(!L.length)h+='<p class="mut">Пусто. Добавь противников ниже или создай героев.</p>';
  h+='</div><div class="rowx" style="margin-top:10px;flex-wrap:wrap;gap:6px"><input id="gm-fn" placeholder="Имя противника" style="width:180px"><input id="gm-fi" type="number" class="num" placeholder="И" style="width:60px"><input id="gm-fw" type="number" class="num" placeholder="Раны" style="width:70px"><input id="gm-fx" type="number" class="num" placeholder="Сколько" value="1" style="width:70px"><button class="btn g" id="gm-fadd">+ Противник</button>'+
@@ -137,7 +137,9 @@ function renderGM(){H.view='gm';H.enc=H.enc||encLoad();const e=H.enc,L=encList()
 function gmFind(t,id){return t==='h'?H.list.find(c=>c.id===id):H.enc.foes.find(f=>f.id===id);}
 function gmTouch(t,o){if(t==='h')heroSave(o);else encSave();}
 function bindGM(){const e=H.enc,Z=q('hz');
- q('gm-back').onclick=()=>renderList();q('gm-j').onclick=()=>renderJournal();
+ q('gm-back').onclick=()=>renderList();q('gm-j').onclick=()=>renderJournal();q('gm-b').onclick=()=>renderBest();
+ Z.querySelectorAll('[data-groll]').forEach(b=>b.onclick=()=>{const f=gmFind('f',b.dataset.groll),bb=f&&bGet(f.bid);if(bb)bRoll(bb,f);});
+ Z.querySelectorAll('[data-gbs]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.bsel=a.dataset.gbs;renderBest();});
  q('gm-new').onclick=()=>{if(e.rnd&&!confirm('Начать новый бой? Счёт раундов и журнал боя сбросятся.'))return;const keep=e.foes.length&&confirm('Оставить текущих противников?');e.rnd=1;e.turn=0;e.log=[];if(!keep)e.foes=[];encSave();renderGM();};
  q('gm-next').onclick=()=>{const L=encList();e.turn++;if(e.turn>=L.length){e.turn=0;toast('Все походили — нажми «Конец раунда»');}encSave();renderGM();};
  q('gm-eor').onclick=()=>{const L=encList(),all=[];L.forEach(x=>{const X=x.t==='h'?heroX(x.o,e.rnd):{TB:0,AP:0,maxW:x.wm,rnd:e.rnd};const m=endRound(x.o,X);if(m.length){all.push('— '+x.name+' —');m.forEach(s=>all.push(s));}gmTouch(x.t,x.o);});

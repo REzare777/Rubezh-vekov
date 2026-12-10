@@ -137,7 +137,7 @@ def build():
         if f.startswith('rules') and f.endswith('.bin') and 'maps/' + f != rname: os.remove(P('maps', f))
     open(P(rname), 'wb').write(rblob)
     html = ''.join(open(P('src', f), encoding='utf-8').read() for f in ('head.html', 'body.html', 'app.js'))
-    heroes = open(P('src', 'heroes.css'), encoding='utf-8').read() + open(P('src', 'heroes.js'), encoding='utf-8').read().replace('__RULES__', rname).replace('/* ---------- запуск ---------- */', open(P('src', 'rolls.part.js'), encoding='utf-8').read() + '\n' + open(P('src', 'table.part.js'), encoding='utf-8').read() + '\n/* ---------- запуск ---------- */')
+    heroes = open(P('src', 'heroes.css'), encoding='utf-8').read() + open(P('src', 'heroes.js'), encoding='utf-8').read().replace('__RULES__', rname).replace('/* ---------- запуск ---------- */', open(P('src', 'rolls.part.js'), encoding='utf-8').read() + '\n' + open(P('src', 'table.part.js'), encoding='utf-8').read() + '\n' + open(P('src', 'bestiary.part.js'), encoding='utf-8').read() + '\n/* ---------- запуск ---------- */')
     html = html.replace('</body>', heroes + '\n</body>')
     open(P('index.html'), 'w', encoding='utf-8').write(html)
     files = ['./', 'index.html', 'data.js', 'manifest.webmanifest', 'lib/leaflet.js', 'lib/leaflet.css',
