@@ -12,7 +12,7 @@ function weaponSkill(w){const g=lc(w.group||'');if(w.ranged||/луки|арба�
 function weaponDamage(c,w){const s=String(w.dmg||'').replace(/\s/g,'');const SB=B(chVal(c,2));let m=s.match(/^\+?РС\+?(-?\d+)?$/i);if(/РС/i.test(s)){const n=parseInt((s.match(/[+-]\d+$/)||['0'])[0]);return SB+n;}m=s.match(/^\+?(\d+)$/);return m?+m[1]:null;}
 function talentSL(c,skillName){const out=[];for(const t in c.talents||{}){const ti=talInfo(t);if(!ti||!ti.tests)continue;const tt=lc(ti.tests),b=lc(base(skillName));if(b&&tt.includes(b.split(' ')[0]))out.push({t,n:c.talents[t]||1});}return out;}
 
-function openRoll(c,opts){Object.assign(RL,{c,kind:'skill',sel:null,diff:0,mods:{},custom:[],adv:true,weapon:null,action:null,res:null,label:'',tsize:'A',preset:[]},opts||{});drawRoll();}
+function openRoll(c,opts){Object.assign(RL,{c,kind:'skill',sel:null,diff:0,mods:{},custom:[],adv:true,weapon:null,action:null,res:null,label:'',tsize:'A',preset:[],condRm:null,opp:null},opts||{});drawRoll();}
 function rollTargetBase(){const c=RL.c;if((RL.kind==='char'||RL.kind==='skill')&&(RL.sel==null||RL.sel===''))return null;if(RL.kind==='char')return chVal(c,RL.sel);if(RL.kind==='skill'){const s=skillVal(c,RL.sel);return s.v;}if(RL.kind==='attack'){const w=(c.weapons||[])[RL.weapon];if(!w)return null;const s=skillVal(c,weaponSkill(w));return s.v!=null?s.v:chVal(c,s.ci);}return +RL.customT||0;}
 const heroSize=c=>((R().races[c.race]||{}).size)||(c.race==='halfling'?'S':'A');
 const SIZE_N={A:'обычная',L:'крупная (огр, тролль)',S:'маленькая (полурослик)'};
@@ -26,6 +26,7 @@ function rollModsList(){const c=RL.c,r=R(),out=[];
    if(/^Запугивание/.test(sn))out.push({k:'o2',label:'Огр пугает одним видом',v:10,on:RL.mods.o2!==false});
    if(/^Скрытность/.test(sn))out.push({k:'o3',label:'Огру не спрятаться (город, толпа)',v:-20,on:RL.mods.o3!==false});}
   if(/^Рукопашный бой/.test(sn)&&heroSize(c)!=='L')out.push({k:'dL',label:'Защищаюсь от огра (крупного)',v:0,sl:heroSize(c)==='S'?-4:-2,on:!!RL.mods.dL});}
+ condMods(c,out);
  r.combatMods.forEach((m,i)=>{if(RL.mods['c'+i])out.push({k:'c'+i,label:m[1],v:m[0],on:true});});
  (RL.preset||[]).forEach((m,i)=>out.push({k:'p'+i,label:m.l,v:m.v,on:m.on!==false,preset:true}));
  RL.custom.forEach((m,i)=>out.push({k:'u'+i,label:m.l||'Свой модификатор',v:m.v,on:m.on!==false,custom:i}));
@@ -36,6 +37,7 @@ function drawRoll(){const c=RL.c,r=R();let box=q('rollbox');if(!box){box=documen
  if(RL.res){box.innerHTML='<div class="parch rolld">'+rollResultHtml()+'</div>';bindResult();return;}
  const tabs=[['char','Характеристика'],['skill','Навык'],['attack','Атака оружием'],['custom','Свой бросок']];
  let h='<div class="parch rolld"><button class="rm" id="rl-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:26px">'+(RL.action?E(RL.action):'Бросок')+'</h2>';
+ {const na=CONDS.filter(d=>d.noact&&condN(c,d.k));if(na.length)h+='<div class="note warnn" style="margin:4px 0 8px">'+na.map(d=>d.ic+' <b>'+E(d.n)+':</b> '+E(d.noact)).join('<br>')+'</div>';}
  h+='<div class="rtabs">'+tabs.map(t=>'<span class="opt'+(RL.kind===t[0]?' on':'')+'" data-rk="'+t[0]+'">'+t[1]+'</span>').join('')+'</div>';
  if(RL.kind==='char')h+='<div class="rpick">'+CK.map((k,i)=>'<span class="opt'+(RL.sel===i?' on':'')+'" data-rs="'+i+'">'+r.chars[i][1]+' <b>'+chVal(c,i)+'</b></span>').join('')+'</div>';
  if(RL.kind==='skill'){const rows=[...new Set([...r.basic.filter(b=>!r.groups.includes(b)||b==='Рукопашный бой').map(b=>b==='Рукопашный бой'?'Рукопашный бой (основное)':b),...Object.keys(c.skills||{})])].sort((a,b)=>a.localeCompare(b,'ru'));
@@ -49,17 +51,19 @@ function drawRoll(){const c=RL.c,r=R();let box=q('rollbox');if(!box){box=documen
  const combat=RL.kind==='attack'||RL.combat;
  const nC=r.combatMods.filter((m,i)=>RL.mods['c'+i]).length;
  h+='<details class="cmods"'+(RL.cOpen?' open':'')+'><summary class="mut" style="cursor:pointer;margin-top:10px">Боевые модификаторы из книги'+(nC?' (выбрано: '+nC+')':'')+' ▸</summary><div style="columns:2;column-gap:18px;margin-top:6px">'+r.combatMods.map((m,i)=>'<label class="cml"><input type="checkbox" data-cm="'+i+'"'+(RL.mods['c'+i]?' checked':'')+'> <b>'+(m[0]>0?'+':'')+m[0]+'</b> '+E(m[1])+'</label>').join('')+'</div></details>';
+ h+=oppHtml();
  const base0=rollTargetBase(),sum=rollModsList().filter(m=>m.on).reduce((a,m)=>a+m.v,0);
  h+='<div class="rfoot"><div>'+(base0==null?'<span class="mut">Выбери, что проверяешь</span>':'Порог: <b class="chv" style="font-size:26px">'+Math.max(0,base0+sum)+'</b> <span class="mut">= '+base0+(sum?(sum>0?' + ':' − ')+Math.abs(sum):'')+'</span>')+'</div><button class="btn" id="rl-go"'+(base0==null?' disabled':'')+'>🎲 Бросить!</button></div></div>';
  box.innerHTML=h;bindRoll();}
 function bindRoll(){const box=q('rollbox'),c=RL.c;
  q('rl-x').onclick=()=>box.remove();box.onclick=e=>{if(e.target===box)box.remove();};
- box.querySelectorAll('[data-rk]').forEach(e=>e.onclick=()=>{RL.kind=e.dataset.rk;RL.sel=null;if(RL.kind==='attack'&&RL.weapon==null&&(c.weapons||[]).length)RL.weapon=0;drawRoll();});
+ bindOpp();
+ box.querySelectorAll('[data-rk]').forEach(e=>e.onclick=()=>{RL.kind=e.dataset.rk;RL.sel=null;RL.opp=null;if(RL.kind==='attack'&&RL.weapon==null&&(c.weapons||[]).length)RL.weapon=0;drawRoll();});
  box.querySelectorAll('[data-rs]').forEach(e=>e.onclick=()=>{RL.sel=RL.kind==='char'?+e.dataset.rs:e.dataset.rs;drawRoll();});
- box.querySelectorAll('[data-rw]').forEach(e=>e.onclick=()=>{RL.weapon=+e.dataset.rw;drawRoll();});
+ box.querySelectorAll('[data-rw]').forEach(e=>e.onclick=()=>{RL.weapon=+e.dataset.rw;RL.opp=null;drawRoll();});
  box.querySelectorAll('[data-tz]').forEach(e=>e.onclick=()=>{RL.tsize=e.dataset.tz;drawRoll();});
  box.querySelectorAll('[data-rd]').forEach(e=>e.onclick=()=>{RL.diff=+e.dataset.rd;drawRoll();});
- box.querySelectorAll('[data-rm]').forEach(e=>e.onchange=()=>{const k=e.dataset.rm;if(k==='adv')RL.adv=e.checked;else if(k==='aim')RL.mods.aim=e.checked;else if(k[0]==='c'||k[0]==='o'||k==='dL')RL.mods[k]=e.checked;else if(k[0]==='u')RL.custom[+k.slice(1)].on=e.checked;else if(k[0]==='p')RL.preset[+k.slice(1)].on=e.checked;drawRoll();});
+ box.querySelectorAll('[data-rm]').forEach(e=>e.onchange=()=>{const k=e.dataset.rm;if(k==='adv')RL.adv=e.checked;else if(k==='aim')RL.mods.aim=e.checked;else if(k[0]==='c'||k[0]==='o'||k==='dL'||k.startsWith('k_')||k.startsWith('tc_'))RL.mods[k]=e.checked;else if(k[0]==='u')RL.custom[+k.slice(1)].on=e.checked;else if(k[0]==='p')RL.preset[+k.slice(1)].on=e.checked;drawRoll();});
  box.querySelectorAll('[data-rmd]').forEach(e=>e.onclick=()=>{RL.custom.splice(+e.dataset.rmd,1);drawRoll();});
  box.querySelectorAll('[data-cm]').forEach(e=>e.onchange=()=>{RL.mods['c'+e.dataset.cm]=e.checked;drawRoll();});
  box.querySelectorAll('[data-mv]').forEach(e=>e.onclick=()=>{RL.mv=(RL.mv||0)+(+e.dataset.mv);RL.ml=q('rl-ml').value;drawRoll();q('rl-ml').value=RL.ml||'';});
@@ -70,29 +74,38 @@ function bindRoll(){const box=q('rollbox'),c=RL.c;
  box.querySelectorAll('.cmods').forEach(e=>e.ontoggle=()=>RL.cOpen=e.open);
  q('rl-go').onclick=doRoll;}
 function doRoll(){const c=RL.c,r=R();const base0=rollTargetBase();if(base0==null)return;
+ const pr=oppPrepare();if(pr===null)return;const opp=pr.opp||null;
  const mods=rollModsList().filter(m=>m.on),sum=mods.reduce((a,m)=>a+m.v,0),T=Math.max(0,base0+sum);
  const d=d100();let ok=d<=T;if(d<=5)ok=true;if(d>=96)ok=false;let sl=tens(T)-tens(d===100?100:d);
- if(ok&&sl<0)sl=0;if(!ok&&sl>0)sl=0;const slAdj=rollModsList().filter(m=>m.on&&m.sl).reduce((a,m)=>a+m.sl,0);sl+=slAdj;
+ if(ok&&sl<0)sl=0;if(!ok&&sl>0)sl=0;const slAdj=mods.filter(m=>m.sl).reduce((a,m)=>a+m.sl,0);sl+=slAdj;
  const dbl=d%11===0||d===100;const attack=RL.kind==='attack',w=attack?c.weapons[RL.weapon]:null;
- const res={d,T,base:base0,sum,mods:mods.map(m=>[m.label,m.sl!=null?m.sl+' УУ':m.v]),ok,sl,dbl,attack,slAdj};
+ const res={d,T,base:base0,sum,mods:mods.map(m=>[m.label,m.sl!=null?m.sl+' УУ':m.v]),ok,rok:ok,sl,dbl,attack,slAdj};
  let what=RL.kind==='char'?r.chars[RL.sel][1]:RL.kind==='skill'?RL.sel:attack?(w.name+' · '+weaponSkill(w)):(RL.customN||'Свой бросок');
  res.what=(RL.action?RL.action+': ':'')+what;
+ if(opp){oppResolve(opp,sl,base0);res.opp=opp;}
+ const win=opp?opp.win===true:ok;
  const sname=RL.kind==='skill'?RL.sel:attack?weaponSkill(w):null;res.tal=sname&&ok?talentSL(c,sname):[];
- if(attack){if(ok){res.hit=hitZone(d);const dm=weaponDamage(c,w);res.dmg=dm!=null?dm+sl:null;res.crit=dbl;
+ if(attack){if(win){const eff=opp?Math.max(0,opp.diff):sl;res.hit=hitZone(d);const dm=weaponDamage(c,w);res.dmg=dm!=null?dm+eff:null;res.crit=dbl&&ok;
    const ts=RL.tsize||'A',big=heroSize(c)==='L',u=d%10;res.tsize=ts;
-   if(big&&ts!=='L'&&dm!=null){const add=Math.max(sl,u);res.dmg=dm+add;res.dmgNote='урон оружия + '+(u>sl?'единицы на кубике ('+u+')':'УУ')+' — «грозное» против меньшего';
+   if(big&&ts!=='L'&&dm!=null){const add=Math.max(eff,u);res.dmg=dm+add;res.dmgNote='урон оружия + '+(u>eff?'единицы на кубике ('+u+')':'УУ')+' — «грозное» против меньшего';
     if(ts==='S'){res.dmg=(dm+add+u)*2;res.dmgNote+=', + единицы ('+u+') — «сокрушающее», и всё ×2 против маленького';}
-    if(!isRanged(w))res.deathblow=Math.max(1,B(chVal(c,0)));}}else{res.fumble=dbl;res.boom=dbl&&d%2===0&&/пороход|инженер|взрыв/.test(lc(w.group||''));}
+    if(!isRanged(w))res.deathblow=Math.max(1,B(chVal(c,0)));}
+   if(opp&&!res.dmgNote)res.dmgNote='урон оружия + разница УУ ('+eff+')';}
+  else{res.fumble=dbl&&!ok;res.boom=res.fumble&&d%2===0&&/пороход|инженер|взрыв/.test(lc(w.group||''));}
   if(mods.some(m=>m.label==='Прицелился заранее'))c.aim=false;}
- res.out=attack?(ok?(res.crit?'Удачное попадание!':'Попадание'):(res.fumble?'Неудачный промах!':'Промах')):outcomeLabel(sl);
- RL.res=res;sendDiscord(c,res);(c.rolls=c.rolls||[]).unshift({t:Date.now(),w:res.what,d,T,sl,ok,o:res.out+(res.hit?' · '+res.hit.z:'')+(res.dmg!=null&&ok?' · урон '+res.dmg:'')});c.rolls=c.rolls.slice(0,40);save();
+ res.ok=win;
+ res.out=attack?(win?(res.crit?'Удачное попадание!':'Попадание'):(res.fumble?'Неудачный промах!':opp?(opp.win===null?'Ничья':'Удар отражён'):'Промах'))
+  :opp?(opp.win===true?'Победа во встречной проверке':opp.win===false?'Поражение во встречной проверке':'Ничья'):outcomeLabel(sl);
+ RL.res=res;sendDiscord(c,res);(c.rolls=c.rolls||[]).unshift({t:Date.now(),w:res.what,d,T,sl,ok:win,o:res.out+(opp?' (vs '+opp.name+')':'')+(res.hit?' · '+res.hit.z:'')+(res.dmg!=null&&win?' · урон '+res.dmg:'')});c.rolls=c.rolls.slice(0,40);save();
  drawRoll();}
 function rollResultHtml(){const x=RL.res;const slT=(x.sl>0?'+':'')+x.sl;
  let h='<button class="rm" id="rl-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><div class="mut" style="text-align:center">'+E(x.what)+'</div>';
  h+='<div class="rbig '+(x.ok?'ok':'fail')+' roll">'+String(x.d===100?'00':x.d).padStart(2,'0')+'</div>';
  h+='<div style="text-align:center" class="mut">порог '+x.T+' = '+x.base+(x.sum?(x.sum>0?' + ':' − ')+Math.abs(x.sum):'')+'</div>';
  h+='<div class="rverd '+(x.ok?'ok':'fail')+'">'+E(x.out)+'</div><div style="text-align:center;font-family:Kurale,serif;font-size:20px">Уровень успеха: <b>'+slT+'</b>'+(x.tal&&x.tal.length?' <span class="mut" title="'+E(x.tal.map(t=>t.t).join(', '))+'">(+ таланты: до +'+x.tal.reduce((a,t)=>a+t.n,0)+')</span>':'')+'</div>';
- if(x.d<=5&&x.ok&&x.T<x.d)h+='<p class="mut" style="text-align:center">01–05 — всегда успех.</p>';if(x.d>=96&&!x.ok)h+='<p class="mut" style="text-align:center">96–00 — всегда провал.</p>';
+ if(x.d<=5&&x.rok!==false&&x.T<x.d)h+='<p class="mut" style="text-align:center">01–05 — всегда успех.</p>';if(x.d>=96&&!x.rok)h+='<p class="mut" style="text-align:center">96–00 — всегда провал.</p>';
+ h+=oppResultHtml(x);
+ if(RL.condRm&&x.rok&&condN(RL.c,RL.condRm))h+='<div class="note" style="text-align:center"><button class="btn s" id="rl-crm">Снять '+(1+Math.max(0,x.sl))+' — '+E(CMAP[RL.condRm].n)+'</button></div>';
  if(x.attack&&x.ok){h+='<div class="note" style="text-align:center">Зона попадания: <b>'+x.hit.z+'</b> <span class="mut">(перевёрнуто '+String(x.d%100).padStart(2,'0')+' → '+String(x.hit.v===100?'00':x.hit.v).padStart(2,'0')+')</span>'+(x.dmg!=null?'<br>Урон: <b>'+x.dmg+'</b> <span class="mut">= '+(x.dmgNote||'урон оружия + УУ')+'; цель вычтет РВ и КБ</span>':'')+(x.deathblow?'<br><b>Смертельный удар:</b> можешь шагнуть на место цели и атаковать другого, меньшего противника — до '+x.deathblow+' раз за ход, каждого не больше раза.':'')+'</div>';
   if(x.crit)h+='<div class="note warnn" style="text-align:center"><b>Удачное попадание:</b> противник получает травму. <button class="btn s" id="rl-crit">🎲 Травма: '+x.hit.z+'</button><div id="rl-critr"></div></div>';
   h+='<p class="mut" style="text-align:center">Победа во встречной проверке даёт +1 преимущество. <button class="btn g s" id="rl-adv">+1 преимущество</button></p>';}
@@ -105,7 +118,8 @@ function bindResult(){const box=q('rollbox'),c=RL.c,r=R();q('rl-x').onclick=q('r
  if(q('rl-mac'))q('rl-mac').onclick=()=>{const n=prompt('Название макроса:',RL.res.what);if(!n)return;(c.macros=c.macros||[]).push({n,cfg:macroCfg()});save();toast('Макрос «'+n+'» сохранён — он в меню «Действия»');q('rl-mac').disabled=true;};
  if(q('rl-crit'))q('rl-crit').onclick=()=>{const z=RL.res.hit.z,v=d100(),T=r.injuries[z.includes('рук')?'Руки':z.includes('ног')?'Ноги':z],x=T.find(t=>v>=t[0]&&v<=t[1]);q('rl-critr').innerHTML='<p><b>'+v+': '+E(x[2])+'</b> (урон '+x[3]+') — '+E(x[4])+'</p>';q('rl-crit').disabled=true;};
  if(q('rl-fum'))q('rl-fum').onclick=()=>{const v=d100(),x=r.fumbles.find(t=>v>=t[0]&&v<=t[1]);q('rl-fumr').innerHTML='<p><b>'+v+':</b> '+E(x[2])+'</p>';q('rl-fum').disabled=true;};
- if(q('rl-adv'))q('rl-adv').onclick=()=>{c.advantage=(c.advantage||0)+1;save();q('rl-adv').disabled=true;toast('Преимущество: '+c.advantage);};}
+ if(q('rl-adv'))q('rl-adv').onclick=()=>{c.advantage=(c.advantage||0)+1;save();q('rl-adv').disabled=true;toast('Преимущество: '+c.advantage);};
+ if(q('rl-crm'))q('rl-crm').onclick=()=>{const k=RL.condRm,n=1+Math.max(0,RL.res.sl);condSet(c,k,condN(c,k)-n);save();q('rl-crm').disabled=true;q('rl-crm').textContent='Снято ✓';};}
 
 /* каталог действий (как у Кузи: кнопка сверху → перечень с условиями) */
 const AGROUPS=[['atk','Атаки'],['def','Защита — в ответ на атаку'],['prep','Подготовка и перемещение'],['test','Проверки и психика'],['magic','Магия и молитвы'],['luck','Удача и судьба']];
@@ -177,6 +191,7 @@ function bindActions(c){
 function dcURL(){try{return localStorage.getItem('rv_dc')||'';}catch(e){return '';}}
 function sendDiscord(c,x){const u=dcURL();if(!u)return;x.dc='wait';
  const f=[];if(x.attack&&x.ok){f.push({name:'Зона',value:x.hit.z,inline:true});if(x.dmg!=null)f.push({name:'Урон',value:String(x.dmg),inline:true});}
+ if(x.opp)f.push({name:'Встречная',value:'против '+x.opp.name+': его УУ '+x.opp.sl+' → '+(x.opp.win===true?'победа':x.opp.win===false?'поражение':'ничья')+' (разница '+x.opp.diff+')',inline:false});
  if(x.crit)f.push({name:'Удачное попадание',value:'противник получает травму',inline:false});if(x.fumble)f.push({name:'Неудачный промах',value:'бросок по таблице несчастий',inline:false});
  if(x.mods&&x.mods.length)f.push({name:'Модификаторы',value:x.mods.filter(m=>m[1]).map(m=>m[0]+' '+(m[1]>0?'+':'')+m[1]).join('\n')||'—',inline:false});
  const body={username:c.name||'Герой',embeds:[{title:x.what,color:x.ok?0x3f7a35:0x8e2116,
@@ -190,7 +205,7 @@ function discordDlg(){let box=q('rollbox');if(!box){box=document.createElement('
  q('dc-s').onclick=()=>{const v=q('dc-u').value.trim();if(!ok(v)){q('dc-m').textContent='Это не похоже на адрес вебхука Discord';return;}try{localStorage.setItem('rv_dc',v);}catch(e){}q('dc-m').textContent='Сохранено ✓';};
  q('dc-off').onclick=()=>{try{localStorage.removeItem('rv_dc');}catch(e){}q('dc-u').value='';q('dc-m').textContent='Отключено';};
  q('dc-t').onclick=()=>{const v=q('dc-u').value.trim();if(!ok(v)){q('dc-m').textContent='Это не похоже на адрес вебхука Discord';return;}q('dc-m').textContent='Отправляю…';fetch(v,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'Рубеж веков',content:'⚔ Книга героев подключена к этому каналу.'})}).then(r=>q('dc-m').textContent=r.ok?'Пришло? Если да — нажми «Сохранить» ✓':'Discord ответил ошибкой '+r.status).catch(()=>q('dc-m').textContent='Не удалось связаться с Discord');};}
-function macroCfg(){return JSON.parse(JSON.stringify({kind:RL.kind,sel:RL.sel,weapon:RL.weapon,diff:RL.diff,mods:RL.mods,custom:RL.custom,preset:RL.preset||[],adv:RL.adv,action:RL.action,combat:RL.combat,customN:RL.customN,customT:RL.customT,tsize:RL.tsize}));}
+function macroCfg(){return JSON.parse(JSON.stringify({kind:RL.kind,sel:RL.sel,weapon:RL.weapon,diff:RL.diff,mods:RL.mods,custom:RL.custom,preset:RL.preset||[],adv:RL.adv,action:RL.action,combat:RL.combat,customN:RL.customN,customT:RL.customT,tsize:RL.tsize,opp:RL.opp}));}
 function runMacro(c,i){const m=(c.macros||[])[i];if(!m)return;openRoll(c,Object.assign({},m.cfg,{macro:m.n}));if(rollTargetBase()==null){toast('Макрос устарел: нет навыка или оружия');return;}doRoll();}
 function macrosDlg(c){let box=q('rollbox');if(!box){box=document.createElement('div');box.id='rollbox';document.body.appendChild(box);}box.className='rollwrap';const M=c.macros||[];
  box.innerHTML='<div class="parch rolld"><button class="rm" id="mc-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:26px">Макросы</h2><p class="mut">Макрос — сохранённый бросок со всеми настройками: нажал — и сразу бросок (и карточка в Discord, если он подключён). Создать: сделай бросок как нужно и нажми «☆ В макросы».</p>'+(M.length?M.map((m,i)=>'<div class="rmod"><button class="btn s" data-mr="'+i+'">🎲</button><span class="rml"><b>'+E(m.n)+'</b> <span class="mut">'+E(macroDesc(c,m.cfg))+'</span></span><button class="rm" data-mu="'+i+'" title="Выше">↑</button><button class="rm" data-md="'+i+'" title="Удалить">✕</button></div>').join(''):'<p><i>Пока пусто.</i></p>')+'</div>';

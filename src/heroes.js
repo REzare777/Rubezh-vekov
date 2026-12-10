@@ -72,7 +72,7 @@ const isGM=()=>H.role==='gm'||(typeof GM!=='undefined'&&GM);
 
 async function refresh(soft){
  try{H.list=await Store().list();}catch(e){toast('Не удалось загрузить героев: '+(e.message||e));}
- if(H.view==='list')renderList();
+ if(H.view==='list')renderList();if(H.view==='gm')renderGM();
  else if(H.view==='sheet'&&H.cur&&soft){const n=H.list.find(x=>x.id===H.cur.id);if(n&&n._upd!==H.cur._upd){H.cur=n;renderSheet();}}}
 
 /* ---------- расчёты ---------- */
@@ -139,7 +139,7 @@ function bar(extra){
 /* ---------- список ---------- */
 function renderList(){
  H.view='list';const r=R();
- let h=bar('<button class="btn" id="h-new">✠ Новый герой</button>'+(H.mode==='cloud'?' <button class="btn g s" id="h-claim">Забрать героя по коду</button>':'')+' <button class="btn g s" id="h-imp">Загрузить из файла</button>');
+ let h=bar('<button class="btn" id="h-new">✠ Новый герой</button>'+(H.mode==='cloud'?' <button class="btn g s" id="h-claim">Забрать героя по коду</button>':'')+' <button class="btn g s" id="h-imp">Загрузить из файла</button>'+(H.mode!=='cloud'||isGM()?' <button class="btn g s" id="h-gm">🛡 Экран мастера</button>':'')+' <button class="btn g s" id="h-jr">📖 Журнал сессий</button>');
  const mine=H.list.filter(c=>H.mode!=='cloud'||c._owner===H.me),other=H.list.filter(c=>!mine.includes(c));
  const card=c=>{const k=r.cmap[c.careerId],l=k?k.levels[(c.level||1)-1]:null,race=(r.races[c.race]||{}).name||'';
   return '<div class="parch card" data-id="'+c.id+'"><div class="seal">'+(c.level||1)+'</div><div class="nm">'+E(c.name||'Безымянный')+'</div><div class="mut">'+E(race)+(l?' · '+E(l.name):'')+'</div>'+
@@ -151,7 +151,7 @@ function renderList(){
  q('hz').querySelectorAll('.card').forEach(el=>el.onclick=()=>{H.cur=H.list.find(c=>c.id===el.dataset.id);H.adv=false;renderSheet();});
  q('h-new').onclick=()=>startWizard();
  if(q('h-claim'))q('h-claim').onclick=claimDlg;
- q('h-imp').onclick=importFile;}
+ q('h-imp').onclick=importFile;if(q('h-gm'))q('h-gm').onclick=()=>renderGM();q('h-jr').onclick=()=>renderJournal();}
 async function claimDlg(){const id=prompt('Номер героя (из его листа, строка «Код переноса», первая часть):');if(!id)return;const code=prompt('Код переноса:');if(!code)return;
  const ok=await Cloud.claim(id.trim(),code.trim());toast(ok?'Герой теперь твой на этом устройстве':'Не подошло — проверь номер и код');await refresh();}
 function importFile(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const c=JSON.parse(await i.files[0].text());if(!c.ch||!c.race)throw 0;c.id=uuid();if(H.mode==='cloud')c._new=true;delete c._owner;await Store().save(c);toast('Герой загружен');await refresh();}catch(e){toast('Это не файл героя');}};i.click();}
@@ -355,7 +355,7 @@ function renderSheet(){
  const k=career(c),l=lvl(c),ed=canEdit(c),race=r.races[c.race]||r.races.human,mw=maxWounds(c),wv=c.wounds==null?mw:c.wounds;
  const inp=(f,v,ph,st,num)=>'<input data-f="'+f+'" value="'+E(v)+'" placeholder="'+E(ph||'')+'"'+(ed?'':' readonly')+(num===1?' class="num"':num===2?' class="numt"':'')+(st?' style="'+st+'"':'')+'>';
  const xpTot=(c.xp.cur||0)+(c.xp.spent||0);
- let h=bar('<button class="btn g s" id="s-back">← К списку</button><span class="hst" id="hsave" style="margin-left:8px"></span>');
+ let h=bar('<button class="btn g s" id="s-back">'+(H.back==='gm'?'← К экрану мастера':'← К списку')+'</button><span class="hst" id="hsave" style="margin-left:8px"></span>');
  h+='<div class="parch'+(ed?'':' ro')+'" id="sheet">';
  h+='<div class="shead"><div class="sart'+(ed?' ed':'')+'" id="s-art" title="'+(ed?'Нажми, чтобы выбрать портрет':'')+'">'+(c.art?'<img src="'+c.art+'" alt="">'+(ed?'<button class="rm artx" id="s-artx" title="Убрать портрет">✕</button>':''):'<span>'+(ed?'＋<br>портрет':'')+'</span>')+'</div><div class="sname"><input data-f="name" value="'+E(c.name)+'" class="nmin"'+(ed?'':' readonly')+' placeholder="Имя героя"><div class="tags"><span class="tag">'+E(race.name)+'</span>'+(k?'<span class="tag">'+E(k.cls)+'</span><span class="tag" title="Карьера">'+E(k.name)+' · '+E(l?l.name:'')+' ('+(c.level||1)+')</span><span class="tag">'+E(l?stat(l.status):'')+'</span>':'')+'</div></div>';
  h+='<div class="sxp'+(ed?' click':'')+'" id="s-xp" title="'+(ed?'Опыт: нажми — выдать, развитие, смена карьеры':'Опыт')+'"><div class="sxpt"><span>Опыт</span><b>'+(c.xp.cur||0)+'</b><small>свободно</small></div><div class="bar-track"><i style="width:'+(xpTot?Math.round((c.xp.spent||0)/xpTot*100):0)+'%"></i></div><div class="sxps">потрачено '+(c.xp.spent||0)+' · всего '+xpTot+(levelDone(c)?' · <b style="color:var(--rub)">ступень завершена</b>':'')+'</div><div class="actmenu hidden" id="s-xpmenu">'+((isGM()||H.mode!=='cloud')?'<button id="s-xpgive">＋ Выдать опыт</button><button id="s-xptake">－ Забрать опыт</button>':'')+'<button id="s-xplog">↶ Журнал и отмена трат</button>'+'<button id="s-adv">'+(H.adv?'✓ Выйти из развития':'✠ Развитие за опыт')+'</button><button id="s-car">⇄ Перемены в карьере…</button></div></div></div>';
@@ -369,6 +369,7 @@ function renderSheet(){
  h+='<div><h3><span>Судьба</span></h3><div class="grid g2"><div><label>Судьба</label>'+inp('fate',c.fate,'','',1)+'</div><div><label>Удача</label>'+inp('fortune',c.fortune,'','',1)+'</div></div></div>';
  h+='<div><h3><span>Упорство</span></h3><div class="grid g3"><div><label>Упорство</label>'+inp('resil',c.resil,'','',1)+'</div><div><label>Решимость</label>'+inp('resolve',c.resolve,'','',1)+'</div><div><label>Мотивация</label>'+inp('motivation',c.motivation,'','',2)+'</div></div></div>';
  h+='<div><h3><span>Здоровье</span></h3><div class="rowx"><button class="plus edonly" data-w="-1">−</button><span class="chv">'+wv+' / '+mw+'</span><button class="plus edonly" data-w="1">+</button></div><div class="wbar" style="margin-top:6px"><i style="width:'+Math.max(0,Math.min(100,wv/mw*100))+'%"></i></div><div class="mut" style="font-size:12px;margin-top:3px">'+(race.wounds==='noS'?'':(race.wounds==='x15'?'(РС + ':'РС + '))+'2×РВ + РСВ'+(race.wounds==='x15'?') × 1,5':'')+(talLvl(c,'Здоровяк')?' + здоровяк':'')+'</div>'+woundState(c,wv)+(ed?'<div class="edonly" style="margin-top:6px"><button class="btn s" id="s-dmg">⚔ Получить урон</button> <button class="btn g s" id="s-heal">✚ Лечение</button></div>':'')+'</div></div>';
+ h+=condPanel(c,ed);
  if(isOgre(c)){const vd=c.viceDays||0;h+='<div class="ogrebox"><h3><span>Огр</span></h3><div class="ogrerow"><div><label>Порок (еда): дней без обжорства</label><div class="rowx"><button class="plus edonly" data-vd="-1">−</button><span class="chv">'+vd+'</span><button class="plus edonly" data-vd="1">+</button><span class="mut">→ проверка порока '+(vd?'−'+(20*vd):'без штрафа')+'</span></div>'+(ed?'<button class="btn g s" id="s-vice" style="margin-top:6px">🍖 Проверка порока</button>':'')+'</div>'+
  '<ul class="ogrel"><li><b>Вечно голоден.</b> Нет двойного пайка за день — получает «Усталость». При виде еды — проверка порока; провал: ест до беспамятства, +1 «Усталость», свидетели −20 к Харизме к нему.</li><li><b>Чужак среди «тощих».</b> −10 к обаянию, сплетничеству, торговле и подкупу с теми, кто его не знает; +10 к запугиванию.</li><li><b>Не спрятаться.</b> −20 к скрытности и маскировке в городе и в толпе.</li><li><b>Размер.</b> По огру попадают с +10; от его ударов защищаются с −2 УУ; враждебный огр вызывает Страх.</li></ul></div></div>';}
  const TABS=[['sk','Навыки и таланты'],['cb','Бой и броня'],['gr','Снаряжение'],['mg','Магия и вера'],['me','Личное'],['nt','Записи']];H.tab=H.tab||'sk';
@@ -436,7 +437,8 @@ function skillTable(c,basic,ed){const r=R();let rows=[];
 function removable(s){if(!isBasic(s))return true;const b=base(s);return /\(/.test(s)&&!(b==='Рукопашный бой'&&/основн/.test(s));}
 function setPath(o,p,v){const a=p.split('.');let x=o;for(let i=0;i<a.length-1;i++)x=x[a[i]]=x[a[i]]||{};x[a[a.length-1]]=v;}
 function bindSheet(){const c=H.cur,r=R(),S=q('sheet');
- q('s-back').onclick=()=>{H.cur=null;renderList();};
+ q('s-back').onclick=()=>{H.cur=null;if(H.back==='gm'){H.back=null;renderGM();}else renderList();};
+ bindCond(c,S,renderSheet);
  q('s-more').onclick=e=>{e.stopPropagation();q('s-menu').classList.toggle('hidden');};
  ['s-adv','s-adv2'].forEach(id=>{if(q(id))q(id).onclick=()=>{H.adv=!H.adv;renderSheet();};});
  if(q('s-xp')&&canEdit(c))q('s-xp').onclick=e=>{if(e.target.closest('#s-xpmenu'))return;e.stopPropagation();q('s-xpmenu').classList.toggle('hidden');};

@@ -601,6 +601,42 @@ body>.parch{zoom:var(--z,1)}
 .ogrerow{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:16px;align-items:start}
 .ogrel{margin:0;padding-left:18px;font-size:14px;line-height:1.35}.ogrel li{margin:2px 0}
 @media(max-width:900px){.ogrerow{grid-template-columns:1fr}}
+
+/* состояния */
+.condbox{margin-top:12px;padding:8px 12px;border:1px solid rgba(110,80,40,.35);background:rgba(255,250,235,.35)}
+.condrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cchip{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border:1px solid rgba(142,33,22,.5);border-radius:14px;background:rgba(142,33,22,.07);font-size:14px;cursor:help;white-space:nowrap}
+.cchip b{color:var(--rub)}.cchip .plus{width:22px;height:22px;font-size:13px;line-height:1}
+.cic{font-size:15px}
+select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
+.eorl{margin:6px 0;padding-left:20px;line-height:1.45}.eorl li{margin:3px 0}
+/* встречная */
+.oppbox{margin-top:12px;padding:8px 10px;border:1px dashed rgba(110,80,40,.45);background:rgba(255,250,235,.4)}
+.oppbox .opt{font-size:14px}
+/* экран мастера */
+.gmbox{max-width:none}
+.gmhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gmhead .sp{flex:1}.gmrnd{font-family:Kurale,serif;font-size:20px;color:var(--rub)}
+.gmtab{display:flex;flex-direction:column;border-top:2px solid rgba(110,80,40,.45)}
+.gmr{display:grid;grid-template-columns:22px minmax(160px,1.3fr) 54px 140px 100px minmax(220px,2.2fr) 150px 30px;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid rgba(110,80,40,.25)}
+.gmr.gmh{font-family:Kurale,serif;color:var(--rub);font-size:14px;border-bottom:2px solid rgba(110,80,40,.45)}
+.gmr.cur{background:rgba(165,120,44,.18);box-shadow:inset 3px 0 0 var(--gild)}
+.gmr.down .gmn{opacity:.55;text-decoration:line-through}
+.gmr.foe{background:rgba(142,33,22,.04)}
+.gmm{color:var(--gild);font-size:18px;text-align:center}
+.gmn{display:flex;flex-direction:column;gap:2px}.gmn a{font-family:Kurale,serif;font-size:17px;color:#3b2a1a;text-decoration:none}.gmn a:hover{color:var(--rub)}
+.gmn input{font-size:15px;padding:2px 4px}.gmn small input{font-size:12px}
+.gmw{display:flex;align-items:center;gap:3px;white-space:nowrap}.gmw b{min-width:20px;text-align:center}.gmw input{padding:1px 3px}
+.gmc{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.gmc .cchip{font-size:13px;padding:2px 6px}
+@media(max-width:1100px){.gmr{grid-template-columns:18px 1fr 48px 120px 90px;}.gmr>span:nth-child(6){grid-column:2/-1}.gmr>span:nth-child(7),.gmr>span:nth-child(8){grid-column:auto}.gmr.gmh>span:nth-child(n+6){display:none}}
+/* журнал сессий */
+.jcard{max-width:900px;margin-bottom:12px;padding:14px 18px}
+.jhd{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.jhd .sp{flex:1}
+.jhd .seal{position:static;flex:none}
+.jtx{margin:8px 0 0;font-size:15px;opacity:.9}
+.jxp{display:flex;flex-direction:column;gap:4px}
+.jxr{display:grid;grid-template-columns:minmax(140px,220px) 80px 1fr;gap:8px;align-items:center}
+.grid.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 </style>
 <script id="heroes-js">
 /* ===== Книга героев: создание и листы персонажей WFRP 4e ===== */
@@ -676,7 +712,7 @@ const isGM=()=>H.role==='gm'||(typeof GM!=='undefined'&&GM);
 
 async function refresh(soft){
  try{H.list=await Store().list();}catch(e){toast('Не удалось загрузить героев: '+(e.message||e));}
- if(H.view==='list')renderList();
+ if(H.view==='list')renderList();if(H.view==='gm')renderGM();
  else if(H.view==='sheet'&&H.cur&&soft){const n=H.list.find(x=>x.id===H.cur.id);if(n&&n._upd!==H.cur._upd){H.cur=n;renderSheet();}}}
 
 /* ---------- расчёты ---------- */
@@ -743,7 +779,7 @@ function bar(extra){
 /* ---------- список ---------- */
 function renderList(){
  H.view='list';const r=R();
- let h=bar('<button class="btn" id="h-new">✠ Новый герой</button>'+(H.mode==='cloud'?' <button class="btn g s" id="h-claim">Забрать героя по коду</button>':'')+' <button class="btn g s" id="h-imp">Загрузить из файла</button>');
+ let h=bar('<button class="btn" id="h-new">✠ Новый герой</button>'+(H.mode==='cloud'?' <button class="btn g s" id="h-claim">Забрать героя по коду</button>':'')+' <button class="btn g s" id="h-imp">Загрузить из файла</button>'+(H.mode!=='cloud'||isGM()?' <button class="btn g s" id="h-gm">🛡 Экран мастера</button>':'')+' <button class="btn g s" id="h-jr">📖 Журнал сессий</button>');
  const mine=H.list.filter(c=>H.mode!=='cloud'||c._owner===H.me),other=H.list.filter(c=>!mine.includes(c));
  const card=c=>{const k=r.cmap[c.careerId],l=k?k.levels[(c.level||1)-1]:null,race=(r.races[c.race]||{}).name||'';
   return '<div class="parch card" data-id="'+c.id+'"><div class="seal">'+(c.level||1)+'</div><div class="nm">'+E(c.name||'Безымянный')+'</div><div class="mut">'+E(race)+(l?' · '+E(l.name):'')+'</div>'+
@@ -755,7 +791,7 @@ function renderList(){
  q('hz').querySelectorAll('.card').forEach(el=>el.onclick=()=>{H.cur=H.list.find(c=>c.id===el.dataset.id);H.adv=false;renderSheet();});
  q('h-new').onclick=()=>startWizard();
  if(q('h-claim'))q('h-claim').onclick=claimDlg;
- q('h-imp').onclick=importFile;}
+ q('h-imp').onclick=importFile;if(q('h-gm'))q('h-gm').onclick=()=>renderGM();q('h-jr').onclick=()=>renderJournal();}
 async function claimDlg(){const id=prompt('Номер героя (из его листа, строка «Код переноса», первая часть):');if(!id)return;const code=prompt('Код переноса:');if(!code)return;
  const ok=await Cloud.claim(id.trim(),code.trim());toast(ok?'Герой теперь твой на этом устройстве':'Не подошло — проверь номер и код');await refresh();}
 function importFile(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const c=JSON.parse(await i.files[0].text());if(!c.ch||!c.race)throw 0;c.id=uuid();if(H.mode==='cloud')c._new=true;delete c._owner;await Store().save(c);toast('Герой загружен');await refresh();}catch(e){toast('Это не файл героя');}};i.click();}
@@ -959,7 +995,7 @@ function renderSheet(){
  const k=career(c),l=lvl(c),ed=canEdit(c),race=r.races[c.race]||r.races.human,mw=maxWounds(c),wv=c.wounds==null?mw:c.wounds;
  const inp=(f,v,ph,st,num)=>'<input data-f="'+f+'" value="'+E(v)+'" placeholder="'+E(ph||'')+'"'+(ed?'':' readonly')+(num===1?' class="num"':num===2?' class="numt"':'')+(st?' style="'+st+'"':'')+'>';
  const xpTot=(c.xp.cur||0)+(c.xp.spent||0);
- let h=bar('<button class="btn g s" id="s-back">← К списку</button><span class="hst" id="hsave" style="margin-left:8px"></span>');
+ let h=bar('<button class="btn g s" id="s-back">'+(H.back==='gm'?'← К экрану мастера':'← К списку')+'</button><span class="hst" id="hsave" style="margin-left:8px"></span>');
  h+='<div class="parch'+(ed?'':' ro')+'" id="sheet">';
  h+='<div class="shead"><div class="sart'+(ed?' ed':'')+'" id="s-art" title="'+(ed?'Нажми, чтобы выбрать портрет':'')+'">'+(c.art?'<img src="'+c.art+'" alt="">'+(ed?'<button class="rm artx" id="s-artx" title="Убрать портрет">✕</button>':''):'<span>'+(ed?'＋<br>портрет':'')+'</span>')+'</div><div class="sname"><input data-f="name" value="'+E(c.name)+'" class="nmin"'+(ed?'':' readonly')+' placeholder="Имя героя"><div class="tags"><span class="tag">'+E(race.name)+'</span>'+(k?'<span class="tag">'+E(k.cls)+'</span><span class="tag" title="Карьера">'+E(k.name)+' · '+E(l?l.name:'')+' ('+(c.level||1)+')</span><span class="tag">'+E(l?stat(l.status):'')+'</span>':'')+'</div></div>';
  h+='<div class="sxp'+(ed?' click':'')+'" id="s-xp" title="'+(ed?'Опыт: нажми — выдать, развитие, смена карьеры':'Опыт')+'"><div class="sxpt"><span>Опыт</span><b>'+(c.xp.cur||0)+'</b><small>свободно</small></div><div class="bar-track"><i style="width:'+(xpTot?Math.round((c.xp.spent||0)/xpTot*100):0)+'%"></i></div><div class="sxps">потрачено '+(c.xp.spent||0)+' · всего '+xpTot+(levelDone(c)?' · <b style="color:var(--rub)">ступень завершена</b>':'')+'</div><div class="actmenu hidden" id="s-xpmenu">'+((isGM()||H.mode!=='cloud')?'<button id="s-xpgive">＋ Выдать опыт</button><button id="s-xptake">－ Забрать опыт</button>':'')+'<button id="s-xplog">↶ Журнал и отмена трат</button>'+'<button id="s-adv">'+(H.adv?'✓ Выйти из развития':'✠ Развитие за опыт')+'</button><button id="s-car">⇄ Перемены в карьере…</button></div></div></div>';
@@ -973,6 +1009,7 @@ function renderSheet(){
  h+='<div><h3><span>Судьба</span></h3><div class="grid g2"><div><label>Судьба</label>'+inp('fate',c.fate,'','',1)+'</div><div><label>Удача</label>'+inp('fortune',c.fortune,'','',1)+'</div></div></div>';
  h+='<div><h3><span>Упорство</span></h3><div class="grid g3"><div><label>Упорство</label>'+inp('resil',c.resil,'','',1)+'</div><div><label>Решимость</label>'+inp('resolve',c.resolve,'','',1)+'</div><div><label>Мотивация</label>'+inp('motivation',c.motivation,'','',2)+'</div></div></div>';
  h+='<div><h3><span>Здоровье</span></h3><div class="rowx"><button class="plus edonly" data-w="-1">−</button><span class="chv">'+wv+' / '+mw+'</span><button class="plus edonly" data-w="1">+</button></div><div class="wbar" style="margin-top:6px"><i style="width:'+Math.max(0,Math.min(100,wv/mw*100))+'%"></i></div><div class="mut" style="font-size:12px;margin-top:3px">'+(race.wounds==='noS'?'':(race.wounds==='x15'?'(РС + ':'РС + '))+'2×РВ + РСВ'+(race.wounds==='x15'?') × 1,5':'')+(talLvl(c,'Здоровяк')?' + здоровяк':'')+'</div>'+woundState(c,wv)+(ed?'<div class="edonly" style="margin-top:6px"><button class="btn s" id="s-dmg">⚔ Получить урон</button> <button class="btn g s" id="s-heal">✚ Лечение</button></div>':'')+'</div></div>';
+ h+=condPanel(c,ed);
  if(isOgre(c)){const vd=c.viceDays||0;h+='<div class="ogrebox"><h3><span>Огр</span></h3><div class="ogrerow"><div><label>Порок (еда): дней без обжорства</label><div class="rowx"><button class="plus edonly" data-vd="-1">−</button><span class="chv">'+vd+'</span><button class="plus edonly" data-vd="1">+</button><span class="mut">→ проверка порока '+(vd?'−'+(20*vd):'без штрафа')+'</span></div>'+(ed?'<button class="btn g s" id="s-vice" style="margin-top:6px">🍖 Проверка порока</button>':'')+'</div>'+
  '<ul class="ogrel"><li><b>Вечно голоден.</b> Нет двойного пайка за день — получает «Усталость». При виде еды — проверка порока; провал: ест до беспамятства, +1 «Усталость», свидетели −20 к Харизме к нему.</li><li><b>Чужак среди «тощих».</b> −10 к обаянию, сплетничеству, торговле и подкупу с теми, кто его не знает; +10 к запугиванию.</li><li><b>Не спрятаться.</b> −20 к скрытности и маскировке в городе и в толпе.</li><li><b>Размер.</b> По огру попадают с +10; от его ударов защищаются с −2 УУ; враждебный огр вызывает Страх.</li></ul></div></div>';}
  const TABS=[['sk','Навыки и таланты'],['cb','Бой и броня'],['gr','Снаряжение'],['mg','Магия и вера'],['me','Личное'],['nt','Записи']];H.tab=H.tab||'sk';
@@ -1040,7 +1077,8 @@ function skillTable(c,basic,ed){const r=R();let rows=[];
 function removable(s){if(!isBasic(s))return true;const b=base(s);return /\(/.test(s)&&!(b==='Рукопашный бой'&&/основн/.test(s));}
 function setPath(o,p,v){const a=p.split('.');let x=o;for(let i=0;i<a.length-1;i++)x=x[a[i]]=x[a[i]]||{};x[a[a.length-1]]=v;}
 function bindSheet(){const c=H.cur,r=R(),S=q('sheet');
- q('s-back').onclick=()=>{H.cur=null;renderList();};
+ q('s-back').onclick=()=>{H.cur=null;if(H.back==='gm'){H.back=null;renderGM();}else renderList();};
+ bindCond(c,S,renderSheet);
  q('s-more').onclick=e=>{e.stopPropagation();q('s-menu').classList.toggle('hidden');};
  ['s-adv','s-adv2'].forEach(id=>{if(q(id))q(id).onclick=()=>{H.adv=!H.adv;renderSheet();};});
  if(q('s-xp')&&canEdit(c))q('s-xp').onclick=e=>{if(e.target.closest('#s-xpmenu'))return;e.stopPropagation();q('s-xpmenu').classList.toggle('hidden');};
@@ -1134,7 +1172,7 @@ function weaponSkill(w){const g=lc(w.group||'');if(w.ranged||/луки|арба�
 function weaponDamage(c,w){const s=String(w.dmg||'').replace(/\s/g,'');const SB=B(chVal(c,2));let m=s.match(/^\+?РС\+?(-?\d+)?$/i);if(/РС/i.test(s)){const n=parseInt((s.match(/[+-]\d+$/)||['0'])[0]);return SB+n;}m=s.match(/^\+?(\d+)$/);return m?+m[1]:null;}
 function talentSL(c,skillName){const out=[];for(const t in c.talents||{}){const ti=talInfo(t);if(!ti||!ti.tests)continue;const tt=lc(ti.tests),b=lc(base(skillName));if(b&&tt.includes(b.split(' ')[0]))out.push({t,n:c.talents[t]||1});}return out;}
 
-function openRoll(c,opts){Object.assign(RL,{c,kind:'skill',sel:null,diff:0,mods:{},custom:[],adv:true,weapon:null,action:null,res:null,label:'',tsize:'A',preset:[]},opts||{});drawRoll();}
+function openRoll(c,opts){Object.assign(RL,{c,kind:'skill',sel:null,diff:0,mods:{},custom:[],adv:true,weapon:null,action:null,res:null,label:'',tsize:'A',preset:[],condRm:null,opp:null},opts||{});drawRoll();}
 function rollTargetBase(){const c=RL.c;if((RL.kind==='char'||RL.kind==='skill')&&(RL.sel==null||RL.sel===''))return null;if(RL.kind==='char')return chVal(c,RL.sel);if(RL.kind==='skill'){const s=skillVal(c,RL.sel);return s.v;}if(RL.kind==='attack'){const w=(c.weapons||[])[RL.weapon];if(!w)return null;const s=skillVal(c,weaponSkill(w));return s.v!=null?s.v:chVal(c,s.ci);}return +RL.customT||0;}
 const heroSize=c=>((R().races[c.race]||{}).size)||(c.race==='halfling'?'S':'A');
 const SIZE_N={A:'обычная',L:'крупная (огр, тролль)',S:'маленькая (полурослик)'};
@@ -1148,6 +1186,7 @@ function rollModsList(){const c=RL.c,r=R(),out=[];
    if(/^Запугивание/.test(sn))out.push({k:'o2',label:'Огр пугает одним видом',v:10,on:RL.mods.o2!==false});
    if(/^Скрытность/.test(sn))out.push({k:'o3',label:'Огру не спрятаться (город, толпа)',v:-20,on:RL.mods.o3!==false});}
   if(/^Рукопашный бой/.test(sn)&&heroSize(c)!=='L')out.push({k:'dL',label:'Защищаюсь от огра (крупного)',v:0,sl:heroSize(c)==='S'?-4:-2,on:!!RL.mods.dL});}
+ condMods(c,out);
  r.combatMods.forEach((m,i)=>{if(RL.mods['c'+i])out.push({k:'c'+i,label:m[1],v:m[0],on:true});});
  (RL.preset||[]).forEach((m,i)=>out.push({k:'p'+i,label:m.l,v:m.v,on:m.on!==false,preset:true}));
  RL.custom.forEach((m,i)=>out.push({k:'u'+i,label:m.l||'Свой модификатор',v:m.v,on:m.on!==false,custom:i}));
@@ -1158,6 +1197,7 @@ function drawRoll(){const c=RL.c,r=R();let box=q('rollbox');if(!box){box=documen
  if(RL.res){box.innerHTML='<div class="parch rolld">'+rollResultHtml()+'</div>';bindResult();return;}
  const tabs=[['char','Характеристика'],['skill','Навык'],['attack','Атака оружием'],['custom','Свой бросок']];
  let h='<div class="parch rolld"><button class="rm" id="rl-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:26px">'+(RL.action?E(RL.action):'Бросок')+'</h2>';
+ {const na=CONDS.filter(d=>d.noact&&condN(c,d.k));if(na.length)h+='<div class="note warnn" style="margin:4px 0 8px">'+na.map(d=>d.ic+' <b>'+E(d.n)+':</b> '+E(d.noact)).join('<br>')+'</div>';}
  h+='<div class="rtabs">'+tabs.map(t=>'<span class="opt'+(RL.kind===t[0]?' on':'')+'" data-rk="'+t[0]+'">'+t[1]+'</span>').join('')+'</div>';
  if(RL.kind==='char')h+='<div class="rpick">'+CK.map((k,i)=>'<span class="opt'+(RL.sel===i?' on':'')+'" data-rs="'+i+'">'+r.chars[i][1]+' <b>'+chVal(c,i)+'</b></span>').join('')+'</div>';
  if(RL.kind==='skill'){const rows=[...new Set([...r.basic.filter(b=>!r.groups.includes(b)||b==='Рукопашный бой').map(b=>b==='Рукопашный бой'?'Рукопашный бой (основное)':b),...Object.keys(c.skills||{})])].sort((a,b)=>a.localeCompare(b,'ru'));
@@ -1171,17 +1211,19 @@ function drawRoll(){const c=RL.c,r=R();let box=q('rollbox');if(!box){box=documen
  const combat=RL.kind==='attack'||RL.combat;
  const nC=r.combatMods.filter((m,i)=>RL.mods['c'+i]).length;
  h+='<details class="cmods"'+(RL.cOpen?' open':'')+'><summary class="mut" style="cursor:pointer;margin-top:10px">Боевые модификаторы из книги'+(nC?' (выбрано: '+nC+')':'')+' ▸</summary><div style="columns:2;column-gap:18px;margin-top:6px">'+r.combatMods.map((m,i)=>'<label class="cml"><input type="checkbox" data-cm="'+i+'"'+(RL.mods['c'+i]?' checked':'')+'> <b>'+(m[0]>0?'+':'')+m[0]+'</b> '+E(m[1])+'</label>').join('')+'</div></details>';
+ h+=oppHtml();
  const base0=rollTargetBase(),sum=rollModsList().filter(m=>m.on).reduce((a,m)=>a+m.v,0);
  h+='<div class="rfoot"><div>'+(base0==null?'<span class="mut">Выбери, что проверяешь</span>':'Порог: <b class="chv" style="font-size:26px">'+Math.max(0,base0+sum)+'</b> <span class="mut">= '+base0+(sum?(sum>0?' + ':' − ')+Math.abs(sum):'')+'</span>')+'</div><button class="btn" id="rl-go"'+(base0==null?' disabled':'')+'>🎲 Бросить!</button></div></div>';
  box.innerHTML=h;bindRoll();}
 function bindRoll(){const box=q('rollbox'),c=RL.c;
  q('rl-x').onclick=()=>box.remove();box.onclick=e=>{if(e.target===box)box.remove();};
- box.querySelectorAll('[data-rk]').forEach(e=>e.onclick=()=>{RL.kind=e.dataset.rk;RL.sel=null;if(RL.kind==='attack'&&RL.weapon==null&&(c.weapons||[]).length)RL.weapon=0;drawRoll();});
+ bindOpp();
+ box.querySelectorAll('[data-rk]').forEach(e=>e.onclick=()=>{RL.kind=e.dataset.rk;RL.sel=null;RL.opp=null;if(RL.kind==='attack'&&RL.weapon==null&&(c.weapons||[]).length)RL.weapon=0;drawRoll();});
  box.querySelectorAll('[data-rs]').forEach(e=>e.onclick=()=>{RL.sel=RL.kind==='char'?+e.dataset.rs:e.dataset.rs;drawRoll();});
- box.querySelectorAll('[data-rw]').forEach(e=>e.onclick=()=>{RL.weapon=+e.dataset.rw;drawRoll();});
+ box.querySelectorAll('[data-rw]').forEach(e=>e.onclick=()=>{RL.weapon=+e.dataset.rw;RL.opp=null;drawRoll();});
  box.querySelectorAll('[data-tz]').forEach(e=>e.onclick=()=>{RL.tsize=e.dataset.tz;drawRoll();});
  box.querySelectorAll('[data-rd]').forEach(e=>e.onclick=()=>{RL.diff=+e.dataset.rd;drawRoll();});
- box.querySelectorAll('[data-rm]').forEach(e=>e.onchange=()=>{const k=e.dataset.rm;if(k==='adv')RL.adv=e.checked;else if(k==='aim')RL.mods.aim=e.checked;else if(k[0]==='c'||k[0]==='o'||k==='dL')RL.mods[k]=e.checked;else if(k[0]==='u')RL.custom[+k.slice(1)].on=e.checked;else if(k[0]==='p')RL.preset[+k.slice(1)].on=e.checked;drawRoll();});
+ box.querySelectorAll('[data-rm]').forEach(e=>e.onchange=()=>{const k=e.dataset.rm;if(k==='adv')RL.adv=e.checked;else if(k==='aim')RL.mods.aim=e.checked;else if(k[0]==='c'||k[0]==='o'||k==='dL'||k.startsWith('k_')||k.startsWith('tc_'))RL.mods[k]=e.checked;else if(k[0]==='u')RL.custom[+k.slice(1)].on=e.checked;else if(k[0]==='p')RL.preset[+k.slice(1)].on=e.checked;drawRoll();});
  box.querySelectorAll('[data-rmd]').forEach(e=>e.onclick=()=>{RL.custom.splice(+e.dataset.rmd,1);drawRoll();});
  box.querySelectorAll('[data-cm]').forEach(e=>e.onchange=()=>{RL.mods['c'+e.dataset.cm]=e.checked;drawRoll();});
  box.querySelectorAll('[data-mv]').forEach(e=>e.onclick=()=>{RL.mv=(RL.mv||0)+(+e.dataset.mv);RL.ml=q('rl-ml').value;drawRoll();q('rl-ml').value=RL.ml||'';});
@@ -1192,29 +1234,38 @@ function bindRoll(){const box=q('rollbox'),c=RL.c;
  box.querySelectorAll('.cmods').forEach(e=>e.ontoggle=()=>RL.cOpen=e.open);
  q('rl-go').onclick=doRoll;}
 function doRoll(){const c=RL.c,r=R();const base0=rollTargetBase();if(base0==null)return;
+ const pr=oppPrepare();if(pr===null)return;const opp=pr.opp||null;
  const mods=rollModsList().filter(m=>m.on),sum=mods.reduce((a,m)=>a+m.v,0),T=Math.max(0,base0+sum);
  const d=d100();let ok=d<=T;if(d<=5)ok=true;if(d>=96)ok=false;let sl=tens(T)-tens(d===100?100:d);
- if(ok&&sl<0)sl=0;if(!ok&&sl>0)sl=0;const slAdj=rollModsList().filter(m=>m.on&&m.sl).reduce((a,m)=>a+m.sl,0);sl+=slAdj;
+ if(ok&&sl<0)sl=0;if(!ok&&sl>0)sl=0;const slAdj=mods.filter(m=>m.sl).reduce((a,m)=>a+m.sl,0);sl+=slAdj;
  const dbl=d%11===0||d===100;const attack=RL.kind==='attack',w=attack?c.weapons[RL.weapon]:null;
- const res={d,T,base:base0,sum,mods:mods.map(m=>[m.label,m.sl!=null?m.sl+' УУ':m.v]),ok,sl,dbl,attack,slAdj};
+ const res={d,T,base:base0,sum,mods:mods.map(m=>[m.label,m.sl!=null?m.sl+' УУ':m.v]),ok,rok:ok,sl,dbl,attack,slAdj};
  let what=RL.kind==='char'?r.chars[RL.sel][1]:RL.kind==='skill'?RL.sel:attack?(w.name+' · '+weaponSkill(w)):(RL.customN||'Свой бросок');
  res.what=(RL.action?RL.action+': ':'')+what;
+ if(opp){oppResolve(opp,sl,base0);res.opp=opp;}
+ const win=opp?opp.win===true:ok;
  const sname=RL.kind==='skill'?RL.sel:attack?weaponSkill(w):null;res.tal=sname&&ok?talentSL(c,sname):[];
- if(attack){if(ok){res.hit=hitZone(d);const dm=weaponDamage(c,w);res.dmg=dm!=null?dm+sl:null;res.crit=dbl;
+ if(attack){if(win){const eff=opp?Math.max(0,opp.diff):sl;res.hit=hitZone(d);const dm=weaponDamage(c,w);res.dmg=dm!=null?dm+eff:null;res.crit=dbl&&ok;
    const ts=RL.tsize||'A',big=heroSize(c)==='L',u=d%10;res.tsize=ts;
-   if(big&&ts!=='L'&&dm!=null){const add=Math.max(sl,u);res.dmg=dm+add;res.dmgNote='урон оружия + '+(u>sl?'единицы на кубике ('+u+')':'УУ')+' — «грозное» против меньшего';
+   if(big&&ts!=='L'&&dm!=null){const add=Math.max(eff,u);res.dmg=dm+add;res.dmgNote='урон оружия + '+(u>eff?'единицы на кубике ('+u+')':'УУ')+' — «грозное» против меньшего';
     if(ts==='S'){res.dmg=(dm+add+u)*2;res.dmgNote+=', + единицы ('+u+') — «сокрушающее», и всё ×2 против маленького';}
-    if(!isRanged(w))res.deathblow=Math.max(1,B(chVal(c,0)));}}else{res.fumble=dbl;res.boom=dbl&&d%2===0&&/пороход|инженер|взрыв/.test(lc(w.group||''));}
+    if(!isRanged(w))res.deathblow=Math.max(1,B(chVal(c,0)));}
+   if(opp&&!res.dmgNote)res.dmgNote='урон оружия + разница УУ ('+eff+')';}
+  else{res.fumble=dbl&&!ok;res.boom=res.fumble&&d%2===0&&/пороход|инженер|взрыв/.test(lc(w.group||''));}
   if(mods.some(m=>m.label==='Прицелился заранее'))c.aim=false;}
- res.out=attack?(ok?(res.crit?'Удачное попадание!':'Попадание'):(res.fumble?'Неудачный промах!':'Промах')):outcomeLabel(sl);
- RL.res=res;sendDiscord(c,res);(c.rolls=c.rolls||[]).unshift({t:Date.now(),w:res.what,d,T,sl,ok,o:res.out+(res.hit?' · '+res.hit.z:'')+(res.dmg!=null&&ok?' · урон '+res.dmg:'')});c.rolls=c.rolls.slice(0,40);save();
+ res.ok=win;
+ res.out=attack?(win?(res.crit?'Удачное попадание!':'Попадание'):(res.fumble?'Неудачный промах!':opp?(opp.win===null?'Ничья':'Удар отражён'):'Промах'))
+  :opp?(opp.win===true?'Победа во встречной проверке':opp.win===false?'Поражение во встречной проверке':'Ничья'):outcomeLabel(sl);
+ RL.res=res;sendDiscord(c,res);(c.rolls=c.rolls||[]).unshift({t:Date.now(),w:res.what,d,T,sl,ok:win,o:res.out+(opp?' (vs '+opp.name+')':'')+(res.hit?' · '+res.hit.z:'')+(res.dmg!=null&&win?' · урон '+res.dmg:'')});c.rolls=c.rolls.slice(0,40);save();
  drawRoll();}
 function rollResultHtml(){const x=RL.res;const slT=(x.sl>0?'+':'')+x.sl;
  let h='<button class="rm" id="rl-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><div class="mut" style="text-align:center">'+E(x.what)+'</div>';
  h+='<div class="rbig '+(x.ok?'ok':'fail')+' roll">'+String(x.d===100?'00':x.d).padStart(2,'0')+'</div>';
  h+='<div style="text-align:center" class="mut">порог '+x.T+' = '+x.base+(x.sum?(x.sum>0?' + ':' − ')+Math.abs(x.sum):'')+'</div>';
  h+='<div class="rverd '+(x.ok?'ok':'fail')+'">'+E(x.out)+'</div><div style="text-align:center;font-family:Kurale,serif;font-size:20px">Уровень успеха: <b>'+slT+'</b>'+(x.tal&&x.tal.length?' <span class="mut" title="'+E(x.tal.map(t=>t.t).join(', '))+'">(+ таланты: до +'+x.tal.reduce((a,t)=>a+t.n,0)+')</span>':'')+'</div>';
- if(x.d<=5&&x.ok&&x.T<x.d)h+='<p class="mut" style="text-align:center">01–05 — всегда успех.</p>';if(x.d>=96&&!x.ok)h+='<p class="mut" style="text-align:center">96–00 — всегда провал.</p>';
+ if(x.d<=5&&x.rok!==false&&x.T<x.d)h+='<p class="mut" style="text-align:center">01–05 — всегда успех.</p>';if(x.d>=96&&!x.rok)h+='<p class="mut" style="text-align:center">96–00 — всегда провал.</p>';
+ h+=oppResultHtml(x);
+ if(RL.condRm&&x.rok&&condN(RL.c,RL.condRm))h+='<div class="note" style="text-align:center"><button class="btn s" id="rl-crm">Снять '+(1+Math.max(0,x.sl))+' — '+E(CMAP[RL.condRm].n)+'</button></div>';
  if(x.attack&&x.ok){h+='<div class="note" style="text-align:center">Зона попадания: <b>'+x.hit.z+'</b> <span class="mut">(перевёрнуто '+String(x.d%100).padStart(2,'0')+' → '+String(x.hit.v===100?'00':x.hit.v).padStart(2,'0')+')</span>'+(x.dmg!=null?'<br>Урон: <b>'+x.dmg+'</b> <span class="mut">= '+(x.dmgNote||'урон оружия + УУ')+'; цель вычтет РВ и КБ</span>':'')+(x.deathblow?'<br><b>Смертельный удар:</b> можешь шагнуть на место цели и атаковать другого, меньшего противника — до '+x.deathblow+' раз за ход, каждого не больше раза.':'')+'</div>';
   if(x.crit)h+='<div class="note warnn" style="text-align:center"><b>Удачное попадание:</b> противник получает травму. <button class="btn s" id="rl-crit">🎲 Травма: '+x.hit.z+'</button><div id="rl-critr"></div></div>';
   h+='<p class="mut" style="text-align:center">Победа во встречной проверке даёт +1 преимущество. <button class="btn g s" id="rl-adv">+1 преимущество</button></p>';}
@@ -1227,7 +1278,8 @@ function bindResult(){const box=q('rollbox'),c=RL.c,r=R();q('rl-x').onclick=q('r
  if(q('rl-mac'))q('rl-mac').onclick=()=>{const n=prompt('Название макроса:',RL.res.what);if(!n)return;(c.macros=c.macros||[]).push({n,cfg:macroCfg()});save();toast('Макрос «'+n+'» сохранён — он в меню «Действия»');q('rl-mac').disabled=true;};
  if(q('rl-crit'))q('rl-crit').onclick=()=>{const z=RL.res.hit.z,v=d100(),T=r.injuries[z.includes('рук')?'Руки':z.includes('ног')?'Ноги':z],x=T.find(t=>v>=t[0]&&v<=t[1]);q('rl-critr').innerHTML='<p><b>'+v+': '+E(x[2])+'</b> (урон '+x[3]+') — '+E(x[4])+'</p>';q('rl-crit').disabled=true;};
  if(q('rl-fum'))q('rl-fum').onclick=()=>{const v=d100(),x=r.fumbles.find(t=>v>=t[0]&&v<=t[1]);q('rl-fumr').innerHTML='<p><b>'+v+':</b> '+E(x[2])+'</p>';q('rl-fum').disabled=true;};
- if(q('rl-adv'))q('rl-adv').onclick=()=>{c.advantage=(c.advantage||0)+1;save();q('rl-adv').disabled=true;toast('Преимущество: '+c.advantage);};}
+ if(q('rl-adv'))q('rl-adv').onclick=()=>{c.advantage=(c.advantage||0)+1;save();q('rl-adv').disabled=true;toast('Преимущество: '+c.advantage);};
+ if(q('rl-crm'))q('rl-crm').onclick=()=>{const k=RL.condRm,n=1+Math.max(0,RL.res.sl);condSet(c,k,condN(c,k)-n);save();q('rl-crm').disabled=true;q('rl-crm').textContent='Снято ✓';};}
 
 /* каталог действий (как у Кузи: кнопка сверху → перечень с условиями) */
 const AGROUPS=[['atk','Атаки'],['def','Защита — в ответ на атаку'],['prep','Подготовка и перемещение'],['test','Проверки и психика'],['magic','Магия и молитвы'],['luck','Удача и судьба']];
@@ -1299,6 +1351,7 @@ function bindActions(c){
 function dcURL(){try{return localStorage.getItem('rv_dc')||'';}catch(e){return '';}}
 function sendDiscord(c,x){const u=dcURL();if(!u)return;x.dc='wait';
  const f=[];if(x.attack&&x.ok){f.push({name:'Зона',value:x.hit.z,inline:true});if(x.dmg!=null)f.push({name:'Урон',value:String(x.dmg),inline:true});}
+ if(x.opp)f.push({name:'Встречная',value:'против '+x.opp.name+': его УУ '+x.opp.sl+' → '+(x.opp.win===true?'победа':x.opp.win===false?'поражение':'ничья')+' (разница '+x.opp.diff+')',inline:false});
  if(x.crit)f.push({name:'Удачное попадание',value:'противник получает травму',inline:false});if(x.fumble)f.push({name:'Неудачный промах',value:'бросок по таблице несчастий',inline:false});
  if(x.mods&&x.mods.length)f.push({name:'Модификаторы',value:x.mods.filter(m=>m[1]).map(m=>m[0]+' '+(m[1]>0?'+':'')+m[1]).join('\n')||'—',inline:false});
  const body={username:c.name||'Герой',embeds:[{title:x.what,color:x.ok?0x3f7a35:0x8e2116,
@@ -1312,7 +1365,7 @@ function discordDlg(){let box=q('rollbox');if(!box){box=document.createElement('
  q('dc-s').onclick=()=>{const v=q('dc-u').value.trim();if(!ok(v)){q('dc-m').textContent='Это не похоже на адрес вебхука Discord';return;}try{localStorage.setItem('rv_dc',v);}catch(e){}q('dc-m').textContent='Сохранено ✓';};
  q('dc-off').onclick=()=>{try{localStorage.removeItem('rv_dc');}catch(e){}q('dc-u').value='';q('dc-m').textContent='Отключено';};
  q('dc-t').onclick=()=>{const v=q('dc-u').value.trim();if(!ok(v)){q('dc-m').textContent='Это не похоже на адрес вебхука Discord';return;}q('dc-m').textContent='Отправляю…';fetch(v,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'Рубеж веков',content:'⚔ Книга героев подключена к этому каналу.'})}).then(r=>q('dc-m').textContent=r.ok?'Пришло? Если да — нажми «Сохранить» ✓':'Discord ответил ошибкой '+r.status).catch(()=>q('dc-m').textContent='Не удалось связаться с Discord');};}
-function macroCfg(){return JSON.parse(JSON.stringify({kind:RL.kind,sel:RL.sel,weapon:RL.weapon,diff:RL.diff,mods:RL.mods,custom:RL.custom,preset:RL.preset||[],adv:RL.adv,action:RL.action,combat:RL.combat,customN:RL.customN,customT:RL.customT,tsize:RL.tsize}));}
+function macroCfg(){return JSON.parse(JSON.stringify({kind:RL.kind,sel:RL.sel,weapon:RL.weapon,diff:RL.diff,mods:RL.mods,custom:RL.custom,preset:RL.preset||[],adv:RL.adv,action:RL.action,combat:RL.combat,customN:RL.customN,customT:RL.customT,tsize:RL.tsize,opp:RL.opp}));}
 function runMacro(c,i){const m=(c.macros||[])[i];if(!m)return;openRoll(c,Object.assign({},m.cfg,{macro:m.n}));if(rollTargetBase()==null){toast('Макрос устарел: нет навыка или оружия');return;}doRoll();}
 function macrosDlg(c){let box=q('rollbox');if(!box){box=document.createElement('div');box.id='rollbox';document.body.appendChild(box);}box.className='rollwrap';const M=c.macros||[];
  box.innerHTML='<div class="parch rolld"><button class="rm" id="mc-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:26px">Макросы</h2><p class="mut">Макрос — сохранённый бросок со всеми настройками: нажал — и сразу бросок (и карточка в Discord, если он подключён). Создать: сделай бросок как нужно и нажми «☆ В макросы».</p>'+(M.length?M.map((m,i)=>'<div class="rmod"><button class="btn s" data-mr="'+i+'">🎲</button><span class="rml"><b>'+E(m.n)+'</b> <span class="mut">'+E(macroDesc(c,m.cfg))+'</span></span><button class="rm" data-mu="'+i+'" title="Выше">↑</button><button class="rm" data-md="'+i+'" title="Удалить">✕</button></div>').join(''):'<p><i>Пока пусто.</i></p>')+'</div>';
@@ -1321,6 +1374,208 @@ function macrosDlg(c){let box=q('rollbox');if(!box){box=document.createElement('
  box.querySelectorAll('[data-md]').forEach(e=>e.onclick=()=>{if(!confirm('Удалить макрос?'))return;c.macros.splice(+e.dataset.md,1);save();macrosDlg(c);});
  box.querySelectorAll('[data-mu]').forEach(e=>e.onclick=()=>{const i=+e.dataset.mu;if(!i)return;const a=c.macros;[a[i-1],a[i]]=[a[i],a[i-1]];save();macrosDlg(c);});}
 function macroDesc(c,g){const r=R();const what=g.kind==='char'?r.chars[g.sel]?.[1]:g.kind==='skill'?g.sel:g.kind==='attack'?((c.weapons||[])[g.weapon]||{}).name:g.customN;const d=r.difficulty.find(x=>x[1]===g.diff);return [what,d?d[0]:'',(g.custom||[]).length+(g.preset||[]).length?'модиф.: '+((g.custom||[]).length+(g.preset||[]).length):''].filter(Boolean).join(' · ');}
+
+/* ===================== СОСТОЯНИЯ (книга правил, стр. 167–169) ===================== */
+const CONDS=[
+ {k:'bleed',n:'Истекает кровью',ic:'🩸',st:1,eor:'В конце раунда −1 рана за каждое (РВ и КБ не защищают). При 0 ран — без сознания, и каждое кровотечение даёт 10% умереть в конце раунда; дубль на этом броске снимает одно.',rm:'Проверка лечения снимает 1+УУ; лечащие заклинания и молитвы — по одному за каждую восстановленную рану. Сняв все — устаёт.',fat:1},
+ {k:'poison',n:'Отравлен',ic:'☠',st:1,all:-10,eor:'В конце раунда −1 рана за каждое (РВ и КБ не защищают). Без сознания — через [РВ] раундов проверка стойкости, провал — смерть.',rm:'В конце раунда проверка стойкости (или лечения) снимает 1+УУ. Сняв все — устаёт.',test:{sk:'Стойкость'},fat:1},
+ {k:'fire',n:'Охвачен огнём',ic:'🔥',st:1,eor:'В конце раунда 1d10 урона, +1 за каждое сверх первого, минус РВ и КБ самой слабой зоны (не меньше 1).',rm:'Проверка атлетики снимает 1+УУ; сложность — по обстановке.',test:{sk:'Атлетика'}},
+ {k:'stun',n:'Ошеломлён',ic:'💫',st:1,all:-10,noact:'не может предпринимать действие, ходит вполовину скорости; защищаться может',eor:'Противник, атакующий его в ближнем бою, сначала получает +1 преимущество.',rm:'В конце раунда проверка стойкости снимает 1+УУ. Сняв все — устаёт (если ещё не устал).',test:{sk:'Стойкость'},fat:2},
+ {k:'fatig',n:'Устал',ic:'😩',st:1,all:-10,rm:'Отдых, заклинание или молитва; если причина — перегруз, достаточно её убрать.'},
+ {k:'broken',n:'В панике',ic:'😱',st:1,all:-10,allx:'кроме бегства и укрытия',noact:'тратит ход на бегство и попытку спрятаться',rm:'Вне ближнего боя — проверка хладнокровия снимает 1+УУ; целый раунд в укрытии без врагов в поле зрения — снимается одно. Сняв все — устаёт.',test:{sk:'Хладнокровие'},fat:1},
+ {k:'prone',n:'Сбит с ног',ic:'⤵',st:0,move:-20,eor:'Атакующие его в ближнем бою получают +20.',rm:'Встать — его перемещение (при 0 ран может только ползти).'},
+ {k:'ent',n:'Обездвижен',ic:'⛓',st:1,move:-10,noact:'не может перемещаться',rm:'Действие: встречная проверка силы против причины — победа снимает 1+УУ.',test:{ch:2}},
+ {k:'blind',n:'Ослеплён',ic:'🙈',st:1,sight:-10,eor:'Атакующие его получают +10. В конце каждого второго раунда одно снимается само.'},
+ {k:'deaf',n:'Оглушён',ic:'🔇',st:1,hear:-10,eor:'Атакующие его получают +10. В конце каждого второго раунда одно снимается само.'},
+ {k:'surpr',n:'Застигнут врасплох',ic:'❗',st:0,noact:'не действует, не перемещается и не защищается',eor:'Первый атакующий его в ближнем бою получает +20. Снимается в конце раунда или после первой атаки по нему.'},
+ {k:'uncon',n:'Без сознания',ic:'💤',st:0,noact:'полностью беспомощен',eor:'Атакующий может применить «Я не подведу!» без траты упорства — или, по решению мастера, просто убить.',rm:'Зависит от причины (см. «Ранения», стр. 172). Придя в себя — сбит с ног и устал.'}];
+const CMAP=Object.fromEntries(CONDS.map(x=>[x.k,x]));
+const condN=(o,k)=>((o&&o.cond)||{})[k]||0;
+const curW=c=>c.wounds==null?maxWounds(c):c.wounds;
+function condSet(o,k,n,quiet){const d=CMAP[k];o.cond=o.cond||{};const was=condN(o,k);n=Math.max(0,d.st?n:Math.min(1,n));
+ if(n>was&&(o.advantage||0)>0){o.advantage=0;if(!quiet)toast('Получив состояние, персонаж теряет всё преимущество');}
+ if(n)o.cond[k]=n;else delete o.cond[k];
+ if(was>0&&n===0){let note='';
+  if(d.fat===1){o.cond.fatig=condN(o,'fatig')+1;note='теперь устал';}
+  if(d.fat===2&&!condN(o,'fatig')){o.cond.fatig=1;note='теперь устал';}
+  if(k==='uncon'){o.cond.prone=1;o.cond.fatig=condN(o,'fatig')+1;note='приходит в себя сбитым с ног и усталым';}
+  if(note&&!quiet)toast(d.n+' — снято, '+note);}}
+function condTip(d){return d.n+'\n'+[d.all?('Ко всем проверкам '+d.all+(d.st?' за каждое':'')+(d.allx?' ('+d.allx+')':'')):'',d.move?('К проверкам с движением '+d.move+(d.st?' за каждое':'')):'',d.sight?'К проверкам зрения −10 за каждое':'',d.hear?'К проверкам слуха −10 за каждое':'',d.noact?('Не может: '+d.noact):'',d.eor||'',d.rm?('Как снять: '+d.rm):''].filter(Boolean).join('\n');}
+function condWorst(o){let best=null;CONDS.forEach(d=>{const n=condN(o,d.k);if(n&&d.all){const v=d.all*n;if(!best||v<best.v)best={v,n:d.n+(d.st?' ('+n+')':'')+(d.allx?', '+d.allx:'')};}});return best;}
+function minAP(c){const A=apByLoc(c);return Math.min(...['Голова','Левая рука','Правая рука','Торс','Левая нога','Правая нога'].map(z=>A[z]||0));}
+/* эффекты конца раунда: o — герой или противник; X={TB,AP,maxW,rnd} */
+function endRound(o,X){const m=[];let w=o.wounds==null?X.maxW:o.wounds;
+ const b=condN(o,'bleed'),p=condN(o,'poison'),f=condN(o,'fire');
+ if(f){const r=roll(1,10),dmg=Math.max(1,r+f-1-X.TB-X.AP);w=Math.max(0,w-dmg);m.push('🔥 Огонь: 1d10 = '+r+(f>1?' +'+(f-1):'')+' − РВ '+X.TB+' − КБ '+X.AP+' → −'+dmg+' ран');}
+ if(p){if(w>0){w=Math.max(0,w-p);m.push('☠ Яд: −'+p+' ран');}else m.push('☠ Яд при 0 ран: раны не восстанавливаются, пока яд не снят'+(condN(o,'uncon')?'; через [РВ] раундов — проверка стойкости, провал — смерть':''));}
+ if(b){if(w>0){w=Math.max(0,w-b);m.push('🩸 Кровотечение: −'+b+' ран');}
+  else{const r=d100(),dbl=r%11===0||r===100;if(r<=b*10)m.push('🩸 Кровотечение при 0 ран: d100 = '+r+' ≤ '+b*10+' — персонаж умирает.');
+   else{m.push('🩸 Кровотечение при 0 ран: d100 = '+r+' > '+b*10+' — жив'+(dbl?'; дубль — одно кровотечение снято':''));if(dbl)condSet(o,'bleed',b-1,true);}}}
+ o.wounds=w;
+ if(w===0&&(b||p||f)&&!condN(o,'uncon')){condSet(o,'uncon',1,true);condSet(o,'prone',1,true);m.push('💤 Здоровье упало до 0 — без сознания и сбит с ног.');}
+ if(condN(o,'surpr')){condSet(o,'surpr',0,true);m.push('❗ «Застигнут врасплох» снято.');}
+ if(X.rnd%2===0)['blind','deaf'].forEach(k=>{if(condN(o,k)){condSet(o,k,condN(o,k)-1,true);m.push(CMAP[k].ic+' '+CMAP[k].n+': одно снято (каждый второй раунд).');}});
+ ['poison','stun'].forEach(k=>{if(condN(o,k))m.push(CMAP[k].ic+' '+CMAP[k].n+': можно пройти проверку стойкости, чтобы снять 1+УУ.');});
+ if(condN(o,'broken'))m.push('😱 В панике: вне ближнего боя — проверка хладнокровия.');
+ if(condN(o,'fire'))m.push('🔥 Охвачен огнём: проверка атлетики, чтобы сбить пламя.');
+ return m;}
+function heroX(c,rnd){return {TB:B(chVal(c,3)),AP:minAP(c),maxW:maxWounds(c),rnd};}
+H.st=H.st||new Map();
+function heroSave(c){if(!canEdit(c))return;if(c===H.cur)return save();clearTimeout(H.st.get(c.id));H.st.set(c.id,setTimeout(()=>Store().save(c).catch(e=>toast('Не сохранилось: '+(e.message||e))),500));}
+function msgDlg(title,lines){let box=q('rollbox');if(!box){box=document.createElement('div');box.id='rollbox';document.body.appendChild(box);}box.className='rollwrap';
+ box.innerHTML='<div class="parch rolld"><button class="rm" id="mg-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:24px">'+E(title)+'</h2>'+(Array.isArray(lines)?'<ul class="eorl">'+lines.map(l=>'<li>'+E(l)+'</li>').join('')+'</ul>':lines)+'<div class="rowx" style="justify-content:center;margin-top:12px"><button class="btn" id="mg-ok">Понятно</button></div></div>';
+ const cl=()=>box.remove();q('mg-x').onclick=q('mg-ok').onclick=cl;box.onclick=e=>{if(e.target===box)cl();};}
+
+/* блок состояний на листе героя */
+function condChips(o,ed,pre){const act=CONDS.filter(d=>condN(o,d.k));
+ return act.length?act.map(d=>{const n=condN(o,d.k);return '<span class="cchip" title="'+E(condTip(d))+'"><span class="cic">'+d.ic+'</span> '+E(d.n)+(d.st?' <b>('+n+')</b>':'')+(ed?' <button class="plus" data-cd="'+pre+d.k+':-1" title="Снять одно">−</button>'+(d.st?'<button class="plus" data-cd="'+pre+d.k+':1" title="Добавить">+</button>':''):'')+'</span>';}).join(''):'<span class="mut">нет</span>';}
+function condSelect(id,pre){return '<select class="cadd" '+(id?'id="'+id+'"':'')+' data-ca2="'+pre+'"><option value="">+ состояние…</option>'+CONDS.map(d=>'<option value="'+d.k+'">'+d.ic+' '+E(d.n)+'</option>').join('')+'</select>';}
+function condPanel(c,ed){const act=CONDS.filter(d=>condN(c,d.k));
+ let h='<div class="condbox"><h3><span>Состояния</span></h3><div class="condrow">';
+ h+=act.length?act.map(d=>{const n=condN(c,d.k);return '<span class="cchip" title="'+E(condTip(d))+'"><span class="cic">'+d.ic+'</span> '+E(d.n)+(d.st?' <b>('+n+')</b>':'')+(ed?'<span class="edonly"> <button class="plus" data-cd="'+d.k+':-1" title="Снять одно">−</button>'+(d.st?'<button class="plus" data-cd="'+d.k+':1" title="Добавить">+</button>':'')+(d.test?'<button class="plus" data-ct="'+d.k+'" title="Проверка, чтобы снять">🎲</button>':'')+((c.resolve||0)>0?'<button class="plus" data-cr="'+d.k+'" title="Потратить 1 решимость и снять одно">✦</button>':'')+'</span>':'')+'</span>';}).join(''):'<span class="mut">Нет — герой в порядке. Наведи на состояние, чтобы увидеть правила.</span>';
+ h+='</div>';
+ if(ed)h+='<div class="rowx edonly" style="margin-top:8px;flex-wrap:wrap">'+condSelect('s-cadd','')+'<button class="btn g s" id="s-eor" title="Кровотечение, яд, огонь и прочее — то, что срабатывает в конце раунда">⏳ Конец раунда</button>'+(c.rnd?'<span class="mut">раунд '+c.rnd+' <button class="plus" id="s-rnd0" title="Новый бой: сбросить счёт раундов">↺</button></span>':'')+'</div>';
+ const pen=condWorst(c);if(pen)h+='<div class="mut" style="margin-top:6px">Ко всем проверкам <b>'+pen.v+'</b> — '+E(pen.n)+'. Подставляется в бросок само; разные состояния не складываются, действует худшее.</div>';
+ const na=act.filter(d=>d.noact);if(na.length)h+='<div class="note warnn" style="margin-top:6px">'+na.map(d=>'<b>'+E(d.n)+':</b> '+E(d.noact)).join('<br>')+'</div>';
+ return h+'</div>';}
+function bindCond(c,root,after){
+ root.querySelectorAll('.condbox [data-cd]').forEach(e=>e.onclick=()=>{const [k,d]=e.dataset.cd.split(':');condSet(c,k,condN(c,k)+(+d));heroSave(c);after();});
+ root.querySelectorAll('[data-cr]').forEach(e=>e.onclick=()=>{const k=e.dataset.cr;if(!confirm('Потратить 1 решимость, чтобы снять «'+CMAP[k].n+'»?'+(k==='prone'?' Герой вскочит на ноги и восстановит 1 рану.':'')))return;c.resolve=(c.resolve||0)-1;condSet(c,k,condN(c,k)-1);if(k==='prone')c.wounds=Math.min(maxWounds(c),curW(c)+1);heroSave(c);after();});
+ root.querySelectorAll('[data-ct]').forEach(e=>e.onclick=()=>{const k=e.dataset.ct,t=CMAP[k].test;openRoll(c,t.sk?{kind:'skill',sel:t.sk,action:'Снять: '+CMAP[k].n,condRm:k}:{kind:'char',sel:t.ch,action:'Снять: '+CMAP[k].n,condRm:k});});
+ const ad=q('s-cadd');if(ad)ad.onchange=()=>{const k=ad.value;if(!k)return;condSet(c,k,condN(c,k)+1);heroSave(c);after();};
+ if(q('s-eor'))q('s-eor').onclick=()=>{c.rnd=(c.rnd||0)+1;const m=endRound(c,heroX(c,c.rnd));heroSave(c);after();msgDlg('Конец раунда '+c.rnd+' — '+(c.name||'герой'),m.length?m:['Состояния в конце раунда ничего не сделали.']);};
+ if(q('s-rnd0'))q('s-rnd0').onclick=()=>{c.rnd=0;heroSave(c);after();};}
+
+/* модификаторы от состояний для окна броска */
+const MOVE_SK=/^(Атлетика|Уклонение|Лазание|Плавание|Акробатика|Верховая езда|Рукопашный бой|Скрытность)/,SIGHT_SK=/^(Наблюдательность|Стрельба|Выслеживание)/;
+function condMods(c,out){const w=RL.kind==='attack'?(c.weapons||[])[RL.weapon]:null;
+ const sn=RL.kind==='skill'?String(RL.sel||''):w?weaponSkill(w):(RL.kind==='char'&&RL.sel===5?'Атлетика':'');
+ const L=[];CONDS.forEach(d=>{const n=condN(c,d.k);if(!n)return;const key='k_'+d.k;
+  const mk=(v,lbl,auto)=>L.push({k:key,label:d.ic+' '+d.n+(d.st&&n>1?' ('+n+')':'')+': '+lbl,v,on:RL.mods[key]!=null?RL.mods[key]:auto});
+  if(d.all)mk(d.all*n,d.allx?'все проверки, '+d.allx:'все проверки',!(d.k==='broken'&&/^(Скрытность|Атлетика)/.test(sn)));
+  else if(d.move)mk(d.move*(d.st?n:1),'проверка с движением',MOVE_SK.test(sn));
+  else if(d.sight)mk(-10*n,'проверка зрения',SIGHT_SK.test(sn));
+  else if(d.hear)mk(-10*n,'проверка слуха',false);});
+ const on=L.filter(m=>m.on);if(on.length>1){const wst=on.reduce((a,m)=>m.v<a.v?m:a);on.forEach(m=>{if(m!==wst){m.label+=' — не складывается, действует худшее';m.v=0;}});}
+ L.forEach(m=>out.push(m));
+ if(RL.kind==='attack'){[['tc_surpr','Цель застигнута врасплох (первая атака)',20],['tc_bd','Цель ослеплена или оглушена',10],['tc_stun','Цель ошеломлена: +1 преимущество перед ударом',10]].forEach(([k,l,v])=>out.push({k,label:l,v,on:!!RL.mods[k]}));}}
+
+/* ===================== ВСТРЕЧНЫЕ ПРОВЕРКИ ===================== */
+function oppDefault(){const c=RL.c,w=RL.kind==='attack'?(c.weapons||[])[RL.weapon]:null;return !!(w&&!isRanged(w));}
+function oppHtml(){if(!RL.opp)RL.opp={on:oppDefault(),mode:'roll',sl:'',T:'',base:'',name:''};const o=RL.opp,def=oppDefault();
+ let h='<div class="oppbox"><label class="rowx" style="gap:8px;cursor:pointer;align-items:center"><input type="checkbox" id="op-on"'+(o.on?' checked':'')+'> <b>Встречная проверка</b> <span class="mut">'+(def?'удар в ближнем бою — по правилам встречный':'против противника: побеждает больший УУ')+'</span></label>';
+ if(o.on)h+='<div class="rowx" style="flex-wrap:wrap;margin-top:6px;gap:6px;align-items:center"><input id="op-n" placeholder="Противник" value="'+E(o.name)+'" style="width:150px"><span class="opt'+(o.mode==='roll'?' on':'')+'" data-om="roll">Брошу за него</span><span class="opt'+(o.mode==='sl'?' on':'')+'" data-om="sl">Он бросил сам</span>'+
+  (o.mode==='roll'?'<span class="mut">его порог</span><input id="op-t" type="number" class="num" style="width:72px" value="'+E(o.T)+'">':'<span class="mut">его УУ</span><input id="op-sl" type="number" class="num" style="width:64px" value="'+E(o.sl)+'"><span class="mut" title="Нужно, только если УУ окажутся равны">его навык</span><input id="op-b" type="number" class="num" style="width:64px" value="'+E(o.base)+'">')+'</div>';
+ return h+'</div>';}
+function bindOpp(){const o=RL.opp;if(!o)return;
+ if(q('op-on'))q('op-on').onchange=e=>{o.on=e.target.checked;drawRoll();};
+ document.querySelectorAll('[data-om]').forEach(e=>e.onclick=()=>{o.mode=e.dataset.om;drawRoll();});
+ [['op-n','name'],['op-t','T'],['op-sl','sl'],['op-b','base']].forEach(([id,f])=>{if(q(id))q(id).oninput=e=>o[f]=e.target.value;});}
+function oppPrepare(){const o=RL.opp;if(!o||!o.on)return {};const opp={name:(o.name||'').trim()||'Противник'};
+ if(o.mode==='roll'){const OT=parseInt(o.T);if(isNaN(OT)){toast('Впиши порог противника — или переключи на «Он бросил сам»');return null;}
+  const od=d100();let ook=od<=OT;if(od<=5)ook=true;if(od>=96)ook=false;let osl=tens(OT)-tens(od===100?100:od);if(ook&&osl<0)osl=0;if(!ook&&osl>0)osl=0;Object.assign(opp,{d:od,T:OT,ok:ook,sl:osl,base:OT});}
+ else{const s=parseInt(o.sl);if(isNaN(s)){toast('Впиши УУ противника');return null;}Object.assign(opp,{sl:s,base:parseInt(o.base)});}
+ return {opp};}
+function oppResolve(opp,sl,base0){const diff=sl-opp.sl;opp.diff=diff;opp.win=diff!==0?diff>0:(!isNaN(opp.base)&&opp.base!==base0?base0>opp.base:null);opp.byBase=diff===0&&opp.win!=null;}
+function oppResultHtml(x){const o=x.opp;if(!o)return '';const f=v=>(v>0?'+':'')+v;
+ let h='<div class="note" style="text-align:center">Встречная против <b>'+E(o.name)+'</b>: '+(o.d!=null?'бросок '+String(o.d===100?'00':o.d).padStart(2,'0')+' при пороге '+o.T+', ':'')+'его УУ <b>'+f(o.sl)+'</b>, твой <b>'+f(x.sl)+'</b>.<br>'+
+  (o.win===true?'<b>Победа</b> на '+o.diff+' УУ':o.win===false?'<b>Поражение</b> на '+(-o.diff)+' УУ':'<b>Ничья</b> — сравните навыки без модификаторов или перебросьте')+(o.byBase?' (УУ равны — решил более высокий навык)':'')+'.</div>';
+ if(o.win===false&&x.attack)h+='<p class="mut" style="text-align:center">Противник отразил удар и получает +1 преимущество.</p>';
+ return h;}
+
+/* ===================== ЭКРАН МАСТЕРА ===================== */
+function encLoad(){try{return JSON.parse(localStorage.getItem('rv_enc')||'null')||{rnd:0,turn:0,foes:[],out:[]};}catch(e){return {rnd:0,turn:0,foes:[],out:[]};}}
+function encSave(){try{localStorage.setItem('rv_enc',JSON.stringify(H.enc));}catch(e){}}
+function encList(){const e=H.enc,out=new Set(e.out||[]);
+ const hs=H.list.filter(c=>!out.has(c.id)).map(c=>({t:'h',id:c.id,o:c,name:c.name||'Безымянный',I:chVal(c,4),Ag:chVal(c,5),w:curW(c),wm:maxWounds(c)}));
+ const fs=e.foes.map(f=>({t:'f',id:f.id,o:f,name:f.name||'Противник',I:+f.I||0,Ag:+f.Ag||0,w:f.wounds==null?+f.wm||0:f.wounds,wm:+f.wm||0}));
+ return hs.concat(fs).sort((a,b)=>b.I-a.I||b.Ag-a.Ag||a.name.localeCompare(b.name,'ru'));}
+function renderGM(){H.view='gm';H.enc=H.enc||encLoad();const e=H.enc,L=encList();if(e.turn>=L.length)e.turn=0;
+ let h=bar('<button class="btn g s" id="gm-back">← К списку</button> <button class="btn g s" id="gm-j">📖 Журнал сессий</button>');
+ h+='<div class="parch gmbox"><div class="gmhead"><h2 style="margin:0">Экран мастера</h2><span class="gmrnd">'+(e.rnd?'Раунд <b>'+e.rnd+'</b>':'Бой не начат')+'</span><span class="sp"></span>'+
+  '<button class="btn" id="gm-new">⚔ Новый бой</button><button class="btn g" id="gm-next"'+(e.rnd?'':' disabled')+'>Следующий ход ▶</button><button class="btn g" id="gm-eor"'+(e.rnd?'':' disabled')+' title="Кровотечение, яд, огонь у всех; затем раунд +1">⏳ Конец раунда</button></div>';
+ h+='<p class="mut" style="margin:4px 0 10px">Порядок — по Инициативе (при равенстве — по Ловкости). Раны, преимущество и состояния героев сохраняются в их листах. Противники хранятся на этом устройстве.</p>';
+ h+='<div class="gmtab"><div class="gmr gmh"><span></span><span>Участник</span><span>И</span><span>Раны</span><span>Преим.</span><span>Состояния</span><span>Ресурсы</span><span></span></div>';
+ L.forEach((x,i)=>{const o=x.o,pre=x.t+':'+x.id+':',cur=e.rnd&&i===e.turn,pen=condWorst(o);
+  h+='<div class="gmr'+(cur?' cur':'')+(x.w<=0?' down':'')+(x.t==='f'?' foe':'')+'"><span class="gmm">'+(cur?'▶':'')+'</span>'+
+  '<span class="gmn">'+(x.t==='h'?'<a href="#" data-gh="'+x.id+'">'+E(x.name)+'</a><small class="mut">'+E(((R().races[o.race]||{}).name||'')+(career(o)?' · '+career(o).name:''))+'</small>':'<input data-gf="'+x.id+':name" value="'+E(o.name)+'" placeholder="Противник"><small><input data-gf="'+x.id+':note" value="'+E(o.note||'')+'" placeholder="заметка: РВ, КБ, оружие…"></small>')+'</span>'+
+  '<span>'+(x.t==='h'?'<b>'+x.I+'</b>':'<input class="num" data-gf="'+x.id+':I" value="'+E(o.I||'')+'" style="width:44px">')+'</span>'+
+  '<span class="gmw"><button class="plus" data-gw="'+pre+'-1">−</button><b>'+x.w+'</b>/'+(x.t==='h'?x.wm:'<input class="num" data-gf="'+x.id+':wm" value="'+E(o.wm||'')+'" style="width:40px">')+'<button class="plus" data-gw="'+pre+'1">+</button></span>'+
+  '<span class="gmw"><button class="plus" data-ga="'+pre+'-1">−</button><b>'+(o.advantage||0)+'</b><button class="plus" data-ga="'+pre+'1">+</button></span>'+
+  '<span class="gmc">'+condChips(o,true,pre)+condSelect('',pre)+(pen?'<small class="mut">к проверкам '+pen.v+'</small>':'')+'</span>'+
+  '<span class="mut" style="font-size:13px">'+(x.t==='h'?'Судьба '+(o.fate||0)+' · Удача '+(o.fortune||0)+'<br>Упорство '+(o.resil||0)+' · Решимость '+(o.resolve||0):'ЛВ '+(o.Ag||'—'))+'</span>'+
+  '<span>'+(x.t==='h'?'<button class="rm" data-gout="'+x.id+'" title="Убрать из боя">✕</button>':'<button class="rm" data-gdel="'+x.id+'" title="Удалить противника">✕</button>')+'</span></div>';});
+ if(!L.length)h+='<p class="mut">Пусто. Добавь противников ниже или создай героев.</p>';
+ h+='</div><div class="rowx" style="margin-top:10px;flex-wrap:wrap;gap:6px"><input id="gm-fn" placeholder="Имя противника" style="width:180px"><input id="gm-fi" type="number" class="num" placeholder="И" style="width:60px"><input id="gm-fw" type="number" class="num" placeholder="Раны" style="width:70px"><input id="gm-fx" type="number" class="num" placeholder="Сколько" value="1" style="width:70px"><button class="btn g" id="gm-fadd">+ Противник</button>'+
+  ((e.out||[]).length?'<span class="sp"></span><span class="mut">Вне боя: '+(e.out||[]).map(id=>{const c=H.list.find(x=>x.id===id);return c?'<a href="#" data-gin="'+id+'">'+E(c.name||'—')+'</a>':'';}).join(', ')+'</span>':'')+'</div>';
+ if(e.log&&e.log.length)h+='<details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Журнал боя ('+e.log.length+')</summary><ul class="eorl">'+e.log.slice(-40).reverse().map(l=>'<li>'+E(l)+'</li>').join('')+'</ul></details>';
+ h+='</div>';
+ q('hz').innerHTML=h;bindGM();}
+function gmFind(t,id){return t==='h'?H.list.find(c=>c.id===id):H.enc.foes.find(f=>f.id===id);}
+function gmTouch(t,o){if(t==='h')heroSave(o);else encSave();}
+function bindGM(){const e=H.enc,Z=q('hz');
+ q('gm-back').onclick=()=>renderList();q('gm-j').onclick=()=>renderJournal();
+ q('gm-new').onclick=()=>{if(e.rnd&&!confirm('Начать новый бой? Счёт раундов и журнал боя сбросятся.'))return;const keep=e.foes.length&&confirm('Оставить текущих противников?');e.rnd=1;e.turn=0;e.log=[];if(!keep)e.foes=[];encSave();renderGM();};
+ q('gm-next').onclick=()=>{const L=encList();e.turn++;if(e.turn>=L.length){e.turn=0;toast('Все походили — нажми «Конец раунда»');}encSave();renderGM();};
+ q('gm-eor').onclick=()=>{const L=encList(),all=[];L.forEach(x=>{const X=x.t==='h'?heroX(x.o,e.rnd):{TB:0,AP:0,maxW:x.wm,rnd:e.rnd};const m=endRound(x.o,X);if(m.length){all.push('— '+x.name+' —');m.forEach(s=>all.push(s));}gmTouch(x.t,x.o);});
+  (e.log=e.log||[]).push('Раунд '+e.rnd+' окончен');all.forEach(s=>e.log.push(s));e.rnd++;e.turn=0;encSave();renderGM();msgDlg('Конец раунда '+(e.rnd-1),all.length?all:['Ни у кого состояния в конце раунда ничего не сделали.']);};
+ Z.querySelectorAll('[data-gh]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.cur=H.list.find(c=>c.id===a.dataset.gh);H.adv=false;H.back='gm';renderSheet();});
+ Z.querySelectorAll('[data-gw]').forEach(b=>b.onclick=()=>{const [t,id,d]=b.dataset.gw.split(':'),o=gmFind(t,id);if(!o)return;const wm=t==='h'?maxWounds(o):+o.wm||0,w=o.wounds==null?wm:o.wounds;o.wounds=Math.max(0,Math.min(wm||999,w+(+d)));gmTouch(t,o);renderGM();});
+ Z.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{const [t,id,d]=b.dataset.ga.split(':'),o=gmFind(t,id);if(!o)return;o.advantage=Math.max(0,(o.advantage||0)+(+d));gmTouch(t,o);renderGM();});
+ Z.querySelectorAll('.gmc [data-cd]').forEach(b=>b.onclick=()=>{const [t,id,k,d]=b.dataset.cd.split(':'),o=gmFind(t,id);if(!o)return;condSet(o,k,condN(o,k)+(+d));gmTouch(t,o);renderGM();});
+ Z.querySelectorAll('[data-ca2]').forEach(s=>s.onchange=()=>{const [t,id]=s.dataset.ca2.split(':'),o=gmFind(t,id),k=s.value;if(!o||!k)return;condSet(o,k,condN(o,k)+1);gmTouch(t,o);renderGM();});
+ Z.querySelectorAll('[data-gf]').forEach(i=>i.onchange=()=>{const [id,f]=i.dataset.gf.split(':'),o=gmFind('f',id);if(!o)return;o[f]=i.value;if(f==='wm'&&o.wounds==null)o.wounds=+i.value||0;encSave();if(f==='I'||f==='wm')renderGM();});
+ Z.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=()=>{e.foes=e.foes.filter(f=>f.id!==b.dataset.gdel);encSave();renderGM();});
+ Z.querySelectorAll('[data-gout]').forEach(b=>b.onclick=()=>{(e.out=e.out||[]).push(b.dataset.gout);encSave();renderGM();});
+ Z.querySelectorAll('[data-gin]').forEach(a=>a.onclick=ev=>{ev.preventDefault();e.out=(e.out||[]).filter(x=>x!==a.dataset.gin);encSave();renderGM();});
+ q('gm-fadd').onclick=()=>{const n=q('gm-fn').value.trim()||'Противник',I=q('gm-fi').value,w=q('gm-fw').value,k=Math.max(1,Math.min(20,+q('gm-fx').value||1));
+  for(let i=1;i<=k;i++)e.foes.push({id:'f'+Date.now().toString(36)+i,name:k>1?n+' '+i:n,I,wm:w,wounds:w===''?null:+w,advantage:0,cond:{}});encSave();renderGM();};}
+
+/* ===================== ЖУРНАЛ СЕССИЙ ===================== */
+function jLoad(){try{return JSON.parse(localStorage.getItem('rv_sess')||'[]');}catch(e){return[];}}
+function jSave(L){try{localStorage.setItem('rv_sess',JSON.stringify(L));}catch(e){toast('Не удалось сохранить журнал');}}
+const canAward=()=>H.mode!=='cloud'||H.role==='gm';
+function renderJournal(){H.view='journal';const L=jLoad(),ed=canAward();
+ let h=bar('<button class="btn g s" id="j-back">← К списку</button>'+(ed?' <button class="btn" id="j-new">✠ Новая сессия</button>':'')+' <button class="btn g s" id="j-exp">⬇ Весь журнал (.json)</button> <button class="btn g s" id="j-imp">⬆ Загрузить</button>');
+ if(!L.length)h+='<div class="parch" style="max-width:720px"><h2>Журнал пуст</h2><p>После игры нажми «Новая сессия»: запиши, что случилось, и раздай опыт — он сам ляжет в листы героев, а в журнале опыта у каждого появится строка «Сессия N». Каждую запись можно скачать заметкой для Obsidian.</p><p class="mut">Журнал хранится на этом устройстве; перенести можно кнопками «Весь журнал» и «Загрузить».</p></div>';
+ L.slice().sort((a,b)=>b.n-a.n).forEach(s=>{const tot=Object.values(s.xp||{}).reduce((a,x)=>a+(+x.v||0),0);
+  h+='<div class="parch jcard" data-sid="'+s.id+'"><div class="jhd"><span class="seal">'+s.n+'</span><div><div class="nm">'+E(s.title||'Сессия '+s.n)+'</div><div class="mut">'+E(s.date||'')+(s.ig?' · в мире: '+E(s.ig):'')+(tot?' · опыт: '+tot+' на всех':'')+(s.applied?' · <span style="color:#3d6b2a">опыт начислен ✓</span>':'')+'</div></div><span class="sp"></span><button class="btn g s" data-jopen="'+s.id+'">Открыть</button><button class="btn g s" data-jmd="'+s.id+'">⬇ .md</button></div>'+
+   (s.text?'<p class="jtx">'+E(s.text).slice(0,400).replace(/\n/g,'<br>')+(s.text.length>400?'…':'')+'</p>':'')+'</div>';});
+ q('hz').innerHTML=h;
+ q('j-back').onclick=()=>renderList();
+ if(q('j-new'))q('j-new').onclick=()=>{const L2=jLoad(),n=L2.reduce((a,s)=>Math.max(a,s.n),0)+1;const s={id:'s'+Date.now().toString(36),n,date:new Date().toISOString().slice(0,10),ig:'',title:'',text:'',xp:{},why:'',applied:false};L2.push(s);jSave(L2);jEdit(s.id);};
+ q('j-exp').onclick=()=>dl('Журнал сессий.json',JSON.stringify(jLoad(),null,1),'application/json');
+ q('j-imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const A=JSON.parse(await i.files[0].text());if(!Array.isArray(A))throw 0;const cur=jLoad(),ids=new Set(cur.map(s=>s.id));A.forEach(s=>{if(!ids.has(s.id))cur.push(s);});jSave(cur);renderJournal();toast('Загружено');}catch(e){toast('Это не файл журнала');}};i.click();};
+ document.querySelectorAll('[data-jopen]').forEach(b=>b.onclick=()=>jEdit(b.dataset.jopen));
+ document.querySelectorAll('[data-jmd]').forEach(b=>b.onclick=()=>{const s=jLoad().find(x=>x.id===b.dataset.jmd);if(s)dl('Сессия '+s.n+'.md',jMD(s),'text/markdown');});}
+function jEdit(id){H.view='journal';const L=jLoad(),s=L.find(x=>x.id===id);if(!s)return renderJournal();const ed=canAward(),lock=s.applied||!ed;
+ let h=bar('<button class="btn g s" id="j-back">← К журналу</button>');
+ h+='<div class="parch" style="max-width:900px"><div class="grid g3"><div><label>Номер</label><input id="j-n" type="number" class="num" value="'+s.n+'"'+(ed?'':' readonly')+'></div><div><label>Дата игры</label><input id="j-d" type="date" value="'+E(s.date)+'"'+(ed?'':' readonly')+'></div><div><label>Дата в мире</label><input id="j-ig" value="'+E(s.ig)+'" placeholder="например: 12 Нахексен 2399"'+(ed?'':' readonly')+'></div></div>'+
+  '<label>Название</label><input id="j-t" value="'+E(s.title)+'" placeholder="Сессия '+s.n+'"'+(ed?'':' readonly')+'><label>Что произошло</label><textarea id="j-x" rows="9"'+(ed?'':' readonly')+'>'+E(s.text)+'</textarea>';
+ h+='<h3><span>Опыт за сессию</span></h3><p class="mut">Обычно 20–100 за сессию; общий размер и причину можно раздать всем одной кнопкой, потом поправить по героям.</p>';
+ if(!lock)h+='<div class="rowx" style="flex-wrap:wrap;gap:6px;margin-bottom:8px"><input id="j-all" type="number" class="num" placeholder="Всем" style="width:80px"><input id="j-why" value="'+E(s.why||'')+'" placeholder="за что (общая причина)" style="flex:1;min-width:200px"><button class="btn g s" id="j-fill">Раздать всем</button></div>';
+ h+='<div class="jxp">'+H.list.map(c=>{const x=(s.xp||{})[c.id]||{};return '<div class="jxr"><span>'+E(c.name||'Безымянный')+'</span><input type="number" class="num" data-jv="'+c.id+'" value="'+E(x.v||'')+'" placeholder="0"'+(lock?' readonly':'')+'><input data-jw="'+c.id+'" value="'+E(x.why||'')+'" placeholder="своя причина (необязательно)"'+(lock?' readonly':'')+'></div>';}).join('')+'</div>';
+ h+='<div class="rowx" style="margin-top:12px;flex-wrap:wrap;gap:6px">'+(ed&&!s.applied?'<button class="btn" id="j-apply">✓ Начислить опыт героям</button>':'')+(ed&&s.applied?'<button class="btn g" id="j-undo">↶ Отменить начисление</button>':'')+'<span class="sp"></span><button class="btn g" id="j-md">⬇ Заметка для Obsidian</button>'+(ed?'<button class="btn g" id="j-del">Удалить запись</button>':'')+'</div>';
+ if(s.applied)h+='<p class="mut">Опыт начислен — чтобы поправить суммы, сначала отмени начисление.</p>';
+ h+='</div>';q('hz').innerHTML=h;
+ const grab=()=>{const L2=jLoad(),t=L2.find(x=>x.id===id);if(!t)return null;if(ed){t.n=+q('j-n').value||t.n;t.date=q('j-d').value;t.ig=q('j-ig').value;t.title=q('j-t').value;t.text=q('j-x').value;if(q('j-why'))t.why=q('j-why').value;
+   if(!t.applied){t.xp={};H.list.forEach(c=>{const v=+(document.querySelector('[data-jv="'+c.id+'"]')||{}).value||0,w=(document.querySelector('[data-jw="'+c.id+'"]')||{}).value||'';if(v||w)t.xp[c.id]={v,why:w,name:c.name||''};});}}jSave(L2);return t;};
+ q('hz').querySelectorAll('input,textarea').forEach(i=>i.onchange=grab);
+ q('j-back').onclick=()=>{grab();renderJournal();};
+ if(q('j-fill'))q('j-fill').onclick=()=>{const v=q('j-all').value;document.querySelectorAll('[data-jv]').forEach(i=>i.value=v);grab();};
+ if(q('j-apply'))q('j-apply').onclick=()=>{const t=grab();const ent=Object.entries(t.xp||{}).filter(([,x])=>+x.v);if(!ent.length){toast('Впиши опыт хотя бы одному герою');return;}
+  if(!confirm('Начислить опыт: '+ent.map(([cid,x])=>((H.list.find(c=>c.id===cid)||{}).name||x.name)+' +'+x.v).join(', ')+'?'))return;
+  ent.forEach(([cid,x])=>{const c=H.list.find(h=>h.id===cid);if(!c)return;c.xp=c.xp||{cur:0,spent:0};c.xp.cur=(c.xp.cur||0)+(+x.v);(c.log=c.log||[]).push({t:Date.now(),x:+x.v,w:'Сессия '+t.n+((x.why||t.why)?': '+(x.why||t.why):''),g:1,ses:t.id});heroSave(c);});
+  const L2=jLoad(),u=L2.find(z=>z.id===id);u.applied=true;jSave(L2);toast('Опыт начислен');jEdit(id);};
+ if(q('j-undo'))q('j-undo').onclick=()=>{const t=jLoad().find(z=>z.id===id);if(!confirm('Забрать начисленный за эту сессию опыт обратно?'))return;let short=[];
+  Object.entries(t.xp||{}).forEach(([cid,x])=>{const c=H.list.find(h=>h.id===cid);if(!c||!+x.v)return;if((c.xp.cur||0)<+x.v)short.push(c.name);c.xp.cur=Math.max(0,(c.xp.cur||0)-(+x.v));(c.log=c.log||[]).push({t:Date.now(),x:-(+x.v),w:'отмена: Сессия '+t.n,g:1});heroSave(c);});
+  const L2=jLoad(),u=L2.find(z=>z.id===id);u.applied=false;jSave(L2);if(short.length)toast('У '+short.join(', ')+' часть опыта уже потрачена — свободный опыт обнулён');jEdit(id);};
+ q('j-md').onclick=()=>{const t=grab();dl('Сессия '+t.n+'.md',jMD(t),'text/markdown');};
+ if(q('j-del'))q('j-del').onclick=()=>{if(!confirm('Удалить запись о сессии? Начисленный опыт останется у героев.'))return;jSave(jLoad().filter(z=>z.id!==id));renderJournal();};}
+function jMD(s){const xp=Object.entries(s.xp||{}).filter(([,x])=>+x.v);
+ return '---\nтип: сессия\nномер: '+s.n+'\nдата: '+(s.date||'')+'\nдата_в_мире: "'+String(s.ig||'').replace(/"/g,"'")+'"\ntags: [сессия]\n---\n\n# Сессия '+s.n+(s.title?' — '+s.title:'')+'\n\n'+
+  '**Дата игры:** '+(s.date||'—')+(s.ig?'  \n**В мире:** '+s.ig:'')+'\n\n## Что произошло\n\n'+(s.text||'_пусто_')+'\n\n## Опыт\n\n'+(xp.length?xp.map(([cid,x])=>'- '+(((H.list.find(c=>c.id===cid)||{}).name)||x.name||'герой')+': +'+x.v+((x.why||s.why)?' — '+(x.why||s.why):'')).join('\n'):'_не начислялся_')+'\n';}
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
 
 /* ---------- запуск ---------- */
 shell();setTimeout(()=>{try{map.invalidateSize();}catch(e){}},100);
