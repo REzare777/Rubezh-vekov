@@ -81,6 +81,9 @@ function hasTal(c,name){const k=lc(name);return Object.keys(c.talents||{}).some(
 function talLvl(c,name){const k=lc(name);let n=0;for(const t in c.talents||{})if(lc(base(t))===k)n+=c.talents[t]||0;return n;}
 function chVal(c,i){const x=c.ch[CK[i]]||{};return (x.init||0)+(x.adv||0)+chBonusTal(c,i);}
 const B=v=>Math.floor(v/10);
+function raceOf(c){const r=R(),x=r.races[c.race];if(!x||!x.clans||!c.clan||c.clan==='none')return x;const cl=x.clans.find(k=>k.id===c.clan);if(!cl)return x;
+ return Object.assign({},x,{skills:x.clanBase.skills.concat(cl.sk),talents:x.clanBase.talents.concat([cl.t]),rand:x.clanBase.rand,clanName:cl.n});}
+function raceName(c){const x=R().races[c.race];if(!x)return '';const cl=x.clans&&c.clan&&x.clans.find(k=>k.id===c.clan);return x.name+(cl?' · клан '+cl.n:'');}
 function maxWounds(c){const r=R(),race=r.races[c.race]||r.races.human;const SB=B(chVal(c,2)),TB=B(chVal(c,3)),WPB=B(chVal(c,8));
  let w=(race.wounds==='noS'?0:SB)+2*TB+WPB;if(race.wounds==='x15')w=Math.floor(w*1.5);w+=talLvl(c,'Здоровяк')*TB;return w+(c.woundsMod||0);}
 function moveV(c){const r=R();return ((r.races[c.race]||{}).move||4)+talLvl(c,'Быстрые ноги');}
@@ -142,7 +145,7 @@ function renderList(){
  H.view='list';const r=R();
  let h=bar('<button class="btn" id="h-new">✠ Новый герой</button>'+(H.mode==='cloud'?' <button class="btn g s" id="h-claim">Забрать героя по коду</button>':'')+' <button class="btn g s" id="h-imp">Загрузить из файла</button>'+(H.mode!=='cloud'||isGM()?' <button class="btn g s" id="h-gm">🛡 Экран мастера</button>':'')+' <button class="btn g s" id="h-jr">📖 Журнал сессий</button>'+(isGM()||H.mode!=='cloud'?' <button class="btn g s" id="h-bak" title="Сохранить или загрузить данные этого устройства">💾 Копия</button>':''));
  const mine=H.list.filter(c=>H.mode!=='cloud'||c._owner===H.me),other=H.list.filter(c=>!mine.includes(c));
- const card=c=>{const k=r.cmap[c.careerId],l=k?k.levels[(c.level||1)-1]:null,race=(r.races[c.race]||{}).name||'';
+ const card=c=>{const k=r.cmap[c.careerId],l=k?k.levels[(c.level||1)-1]:null,race=raceName(c);
   return '<div class="parch card" data-id="'+c.id+'"><div class="seal">'+(c.level||1)+'</div><div class="nm">'+E(c.name||'Безымянный')+'</div><div class="mut">'+E(race)+(l?' · '+E(l.name):'')+'</div>'+
   '<div class="mut">'+(k?E(k.name)+' · '+stat(l.status):'')+'</div><div class="who">Опыт: '+((c.xp||{}).cur||0)+' · <span class="hp">❤ '+(c.wounds==null?maxWounds(c):c.wounds)+'/'+maxWounds(c)+'</span></div></div>';};
  const gmT=isGM(),NP=gmT?npcLoad():[];if(!gmT)H.ltab='h';const tab=H.ltab||'h';
@@ -184,11 +187,12 @@ function renderWiz(){
 const bonusXP=()=>{const b=H.wiz.bonus;return b.race+b.career+b.ch;};
 function canNext(){const w=H.wiz,c=w.c,r=R();
  if(w.step===0&&!c.race)return 'Выбери народ';
+ if(w.step===0&&r.races[c.race].clans&&!c.clan)return 'Выбери клан (или «без клана»)';
  if(w.step===1&&!c.careerId)return 'Выбери карьеру';
  if(w.step===2){if(!w.chMode)return 'Определи характеристики';const used=Object.values(w.startAdv).reduce((a,b)=>a+b,0);if(used!==5)return 'Распредели 5 шагов развития характеристик карьеры (сейчас '+used+')';
   if(w.extra.fate+w.extra.resil!==r.races[c.race].extra)return 'Распредели дополнительные пункты между Судьбой и Упорством';}
  if(w.step===3){const v=Object.values(w.rsk);if(v.filter(x=>x===5).length!==3||v.filter(x=>x===3).length!==3)return 'Отметь навыки народа: три по +5 и три по +3';
-  const race=r.races[c.race];for(let i=0;i<race.talents.length;i++)if(race.talents[i].includes('|')&&!w.rtal[i])return 'Выбери таланты народа, где есть «или»';
+  const race=raceOf(c);for(let i=0;i<race.talents.length;i++)if(race.talents[i].includes('|')&&!w.rtal[i])return 'Выбери таланты народа, где есть «или»';
   if(w.randT.length<race.rand)return 'Брось случайные таланты ('+w.randT.length+' из '+race.rand+')';
   const cs=Object.values(w.csk).reduce((a,b)=>a+b,0);if(cs!==40)return 'Распредели 40 шагов между навыками карьеры (сейчас '+cs+')';
   if(!w.ctal)return 'Выбери один талант карьеры';}
@@ -197,13 +201,18 @@ function canNext(){const w=H.wiz,c=w.c,r=R();
 function wRace(){const w=H.wiz,r=R();
  let h='<h2>Народ</h2><p class="mut">Выбери, к какому народу принадлежит герой, — или доверься кубу: если примешь выпавшее, получишь 20 пунктов опыта.</p><div style="margin:14px 0">';
  for(const k in r.races)h+='<span class="opt'+(w.c.race===k?' on':'')+'" data-race="'+k+'"'+(r.races[k].gm?' title="По согласию мастера"':'')+'>'+E(r.races[k].name)+(r.races[k].gm?' <span class="mut" style="font-size:12px">· с согласия мастера</span>':'')+'</span>';
- h+='</div><div class="rowx"><button class="btn" id="rr">🎲 Бросить d100</button>'+(w.raceRolled?'<span class="die roll">'+w.raceRolled.v+'</span><span>Выпало: <b>'+E(r.races[w.raceRolled.k].name)+'</b>'+(w.c.race===w.raceRolled.k?' — принято, +20 опыта':'')+'</span>':'')+'</div>';
- if(w.c.race){const x=r.races[w.c.race];h+='<h3><span>'+E(x.plural)+'</span></h3><div class="grid g4"><div><label>Судьба</label>'+x.fate+'</div><div><label>Упорство</label>'+x.resil+'</div><div><label>Доп. пункты</label>'+x.extra+'</div><div><label>Скорость</label>'+x.move+'</div></div>'+
+ h+='</div><p class="mut" style="font-size:13px">Таблица стола (d100): '+r.raceRoll.map(x=>String(x[0]).padStart(2,'0')+'–'+(x[1]===100?'00':String(x[1]).padStart(2,'0'))+' '+r.races[x[2]].name).join(' · ')+'</p><div class="rowx"><button class="btn" id="rr">🎲 Бросить d100</button>'+(w.raceRolled?'<span class="die roll">'+w.raceRolled.v+'</span><span>Выпало: <b>'+E(r.races[w.raceRolled.k].name)+'</b>'+(r.races[w.raceRolled.k].gm?' <span class="mut" style="color:var(--rub)">— только с согласия мастера</span>':'')+(w.c.race===w.raceRolled.k?' — принято, +20 опыта':'')+'</span>':'')+'</div>';
+ if(w.c.race){const x=raceOf(w.c);h+='<h3><span>'+E(x.plural)+'</span></h3><div class="grid g4"><div><label>Судьба</label>'+x.fate+'</div><div><label>Упорство</label>'+x.resil+'</div><div><label>Доп. пункты</label>'+x.extra+'</div><div><label>Скорость</label>'+x.move+'</div></div>'+
   '<p><b>Навыки народа:</b> '+E(x.skills.join(', '))+'</p><p><b>Таланты:</b> '+E(x.talents.map(t=>t.replace('|',' или ')).join(', '))+(x.rand?', случайных талантов: '+x.rand:'')+'</p>'+(x.note?'<p class="mut" style="border-left:3px solid var(--gild);padding-left:10px">'+E(x.note)+'</p>':'');}
+ if(w.c.race&&r.races[w.c.race].clans){const x=r.races[w.c.race];
+  h+='<h3><span>Клан</span></h3><p class="mut">Правило из «Архивов Империи I» (стр. 32). Если выбрать клан, навыки народа станут такими: '+E(x.clanBase.skills.join(', '))+' + 4 навыка клана; таланты: '+E(x.clanBase.talents.join(', '))+' + талант клана на выбор и 1 случайный (вместо 2).</p><div class="clans">';
+  x.clans.forEach(k=>{h+='<div class="clan'+(w.c.clan===k.id?' on':'')+'" data-clan="'+k.id+'"><b>'+E(k.n)+'</b><div class="mut">'+E(k.d)+'</div><div><span class="cl">Навыки:</span> '+E(k.sk.join(', '))+'</div><div><span class="cl">Талант:</span> '+E(k.t.split('|').join(' или '))+'</div></div>';});
+  h+='<div class="clan'+(w.c.clan==='none'?' on':'')+'" data-clan="none"><b>Без клана</b><div class="mut">Как в книге правил: обычные навыки и таланты полурослика, 2 случайных таланта.</div></div></div>';}
  return h;}
 function bindRace(){const w=H.wiz,r=R();
- q('wbody').querySelectorAll('[data-race]').forEach(e=>e.onclick=()=>{w.c.race=e.dataset.race;w.bonus.race=(w.raceRolled&&w.raceRolled.k===w.c.race)?20:0;resetAfterRace();renderWiz();});
- q('rr').onclick=()=>{if(w.raceRolled&&!confirm('Перебросить народ? Опыт за бросок даётся только за первый.'))return;const v=d100();const k=r.raceRoll.find(x=>v>=x[0]&&v<=x[1])[2];const first=!w.raceRolled;w.raceRolled={v,k};w.c.race=k;w.bonus.race=first?20:0;resetAfterRace();renderWiz();};}
+ q('wbody').querySelectorAll('[data-clan]').forEach(e=>e.onclick=()=>{w.c.clan=e.dataset.clan;w.rsk={};w.rtal={};w.randT=[];renderWiz();});
+ q('wbody').querySelectorAll('[data-race]').forEach(e=>e.onclick=()=>{w.c.race=e.dataset.race;w.c.clan=null;w.bonus.race=(w.raceRolled&&w.raceRolled.k===w.c.race)?20:0;resetAfterRace();renderWiz();});
+ q('rr').onclick=()=>{if(w.raceRolled&&!confirm('Перебросить народ? Опыт за бросок даётся только за первый.'))return;const v=d100();const k=r.raceRoll.find(x=>v>=x[0]&&v<=x[1])[2];const first=!w.raceRolled;w.raceRolled={v,k};w.c.race=k;w.c.clan=null;w.bonus.race=first?20:0;resetAfterRace();renderWiz();};}
 function resetAfterRace(){const w=H.wiz;w.c.careerId=null;w.careerRolls=[];w.bonus.career=0;w.rsk={};w.rtal={};w.randT=[];w.csk={};w.ctal=null;w.chMode=null;w.chRolls=null;w.startAdv={};w.extra={fate:0,resil:0};w.bonus.ch=0;}
 
 function rollCareer(){const r=R(),race=H.wiz.c.race;for(let i=0;i<50;i++){const v=d100();const k=r.careers.find(c=>c.roll[race]&&v>=c.roll[race][0]&&v<=c.roll[race][1]);if(k)return{v,id:k.id};}return null;}
@@ -258,7 +267,7 @@ function applyCh(){const w=H.wiz,c=w.c,race=R().races[c.race];const vals=w.chMod
 
 function specInput(key,label){const w=H.wiz;return '<input class="spec" data-spec="'+E(key)+'" value="'+E(w.spec[key]||'')+'" placeholder="'+E(label)+'" style="width:150px;display:inline-block;margin-left:6px">';}
 function needsSpec(s){return /\((люб|.*\sили\s)/.test(s);}
-function wSkills(){const w=H.wiz,c=w.c,r=R(),race=r.races[c.race],k=r.cmap[c.careerId];
+function wSkills(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c),k=r.cmap[c.careerId];
  let h='<h2>Навыки и таланты</h2><h3><span>Наследие народа</span></h3><p class="mut">Отметь три навыка народа, в которых герой получит по 5 шагов развития, и три — по 3. Нажимай на навык: +5 → +3 → снять.</p><div>';
  race.skills.forEach(s=>{const v=w.rsk[s]||0;h+='<span class="opt'+(v===5?' b5':v===3?' b3':'')+'" data-rs="'+E(s)+'">'+E(s)+(v?' +'+v:'')+'</span>'+(v&&needsSpec(s)?specInput('r:'+s,'уточни'):'');});
  h+='</div><p class="mut" style="margin-top:12px"><b>Таланты народа:</b></p><div>';
@@ -270,7 +279,7 @@ function wSkills(){const w=H.wiz,c=w.c,r=R(),race=r.races[c.race],k=r.cmap[c.car
   l.skills.forEach(s=>{const v=w.csk[s]||0;h+='<tr><td>'+E(s)+(needsSpec(s)?specInput('c:'+s,'какой именно'):'')+'</td><td class="n">'+skillChar(s)+'</td><td class="n"><b>'+v+'</b></td><td><button class="plus" data-cs="'+E(s)+'" data-d="-1">−</button> <button class="plus" data-cs="'+E(s)+'" data-d="1">+</button> <button class="btn g s" data-cs5="'+E(s)+'">5</button></td></tr>';});
   h+='</table><p class="mut" style="margin-top:12px"><b>Один талант карьеры</b> (первый шаг развития):</p><div>'+l.talents.map(t=>'<span class="opt'+(w.ctal===t?' on':'')+'" data-ct="'+E(t)+'" title="'+E((talInfo(t)||{}).desc||'')+'">'+E(t)+'</span>').join('')+(w.ctal&&needsSpec(w.ctal)?specInput('ct:'+w.ctal,'уточни'):'')+'</div>';}
  return h;}
-function bindSkills(){const w=H.wiz,c=w.c,r=R(),race=r.races[c.race];
+function bindSkills(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c);
  q('wbody').querySelectorAll('[data-rs]').forEach(e=>e.onclick=()=>{const s=e.dataset.rs,v=w.rsk[s]||0;const n5=Object.values(w.rsk).filter(x=>x===5).length,n3=Object.values(w.rsk).filter(x=>x===3).length;
   let nv=v===0?(n5<3?5:n3<3?3:0):v===5?(n3<3?3:0):0;if(nv)w.rsk[s]=nv;else delete w.rsk[s];renderWiz();});
  q('wbody').querySelectorAll('[data-rt]').forEach(e=>e.onclick=()=>{w.rtal[+e.dataset.rt]=e.dataset.v;renderWiz();});
@@ -314,7 +323,7 @@ function wSummary(){const w=H.wiz,c=w.c;buildFinal();const r=R(),k=r.cmap[c.care
  h+='<table class="ht ch"><tr><th></th>'+CK.map(x=>'<th>'+x+'</th>').join('')+'</tr><tr><td>Текущее</td>'+CK.map((x,i)=>'<td class="chv">'+chVal(c,i)+'</td>').join('')+'</tr></table>';
  h+='<p><b>Навыки:</b> '+E(Object.entries(c.skills).map(([s,v])=>s+' +'+v).join(', '))+'</p><p><b>Таланты:</b> '+E(Object.keys(c.talents).join(', '))+'</p><p><b>Здоровье:</b> '+maxWounds(c)+' · <b>Скорость:</b> '+moveV(c)+' · <b>Судьба/Удача:</b> '+c.fate+'/'+c.fortune+' · <b>Упорство/Решимость:</b> '+c.resil+'/'+c.resolve+'</p>';
  return h;}
-function buildFinal(){const w=H.wiz,c=w.c,r=R(),race=r.races[c.race],k=r.cmap[c.careerId];
+function buildFinal(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c),k=r.cmap[c.careerId];
  applyCh();c.skills={};const add=(s,v)=>{c.skills[s]=(c.skills[s]||0)+v;};
  for(const s in w.rsk)add(specName(s,'r:'+s),w.rsk[s]);
  for(const s in w.csk)if(w.csk[s])add(specName(s,'c:'+s),w.csk[s]);

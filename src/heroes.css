@@ -313,4 +313,5 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
 .bst .hpc{color:#a3241a;background:rgba(163,36,26,.1)}
 .hpblk{margin:6px 0 4px;max-width:300px}.hpblk h3{margin:6px 0 4px}.bcard .hpblk{margin:4px auto 10px}.ncard .hpblk h3{display:none}.ncard .hpblk .rowx{justify-content:flex-start!important}
 .dmgcalc{margin-top:10px;font-size:17px;text-align:center;background:rgba(165,120,44,.12);border-radius:6px;padding:8px}.dmgb{font-size:13px}
+.clans{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:8px}.clan{border:1px solid rgba(165,120,44,.5);border-radius:6px;padding:8px 10px;cursor:pointer;font-size:14px;background:rgba(255,250,235,.3)}.clan:hover{border-color:var(--rub)}.clan.on{border-color:var(--rub);box-shadow:0 0 0 2px rgba(142,33,22,.35) inset;background:rgba(142,33,22,.06)}.clan b{font-family:Kurale,serif;font-size:17px;color:var(--rub)}.clan .mut{font-size:12.5px;margin:2px 0 4px}.clan .cl{color:var(--ink2);font-size:12.5px}
 </style>
