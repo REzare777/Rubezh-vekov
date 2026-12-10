@@ -153,9 +153,9 @@ function navCur(){if(!document.body.classList.contains('heroes'))return {pg:'map
  if(v==='journal')return H.jid?{pg:'jedit',id:H.jid}:{pg:'journal'};
  if(v==='best'||v==='bestlock')return {pg:'best',bg:H.bg||'',bq:H.bq||'',bsel:H.bsel||null,bopen:!!H.bopen};
  if(v==='wiz')return {pg:'wiz'};
- if(v==='magic')return {pg:'magic',mg:H.mg||'',mq:H.mq||'',msel:H.msel||null,mopen:!!H.mopen};
+ if(v==='magic')return {pg:'magic',mtab:H.mtab||'s',mg:H.mg||'',mq:H.mq||'',msel:H.msel||null,mopen:!!H.mopen};
  return null;}
-function navKey(s){return s.pg==='map'?'map:'+s.map:s.pg==='list'?'list:'+s.ltab:s.pg==='sheet'?'sheet:'+s.id:s.pg==='jedit'?'jedit:'+s.id:s.pg==='best'?'best:'+(s.bopen?'o:'+s.bsel:s.bq?'q':'g:'+s.bg):s.pg==='magic'?'magic:'+(s.mopen?'o:'+s.msel:s.mq?'q':'g:'+s.mg):s.pg;}
+function navKey(s){return s.pg==='map'?'map:'+s.map:s.pg==='list'?'list:'+s.ltab:s.pg==='sheet'?'sheet:'+s.id:s.pg==='jedit'?'jedit:'+s.id:s.pg==='best'?'best:'+(s.bopen?'o:'+s.bsel:s.bq?'q':'g:'+s.bg):s.pg==='magic'?'magic:'+s.mtab+(s.mopen?'o:'+s.msel:s.mq?'q':'g:'+s.mg):s.pg;}
 function navMark(){if(NAV.busy)return;const s=navCur();if(!s)return;const k=navKey(s);
  if(s.pg==='map'&&window.map&&map.getCenter){try{s.c=map.getCenter();s.z=map.getZoom();}catch(e){}}
  try{if(!NAV.init||k===NAV.key)history.replaceState({rv:s},'');else{const o=history.state&&history.state.rv;if(o&&o.pg==='map'&&window.map){o.c=map.getCenter();o.z=map.getZoom();history.replaceState({rv:o},'');}history.pushState({rv:s},'');}}catch(e){}
@@ -171,7 +171,7 @@ async function navApply(s){NAV.busy=true;try{const box=q('rollbox');if(box)box.r
  else if(s.pg==='journal'){H.jid=null;renderJournal();}
  else if(s.pg==='jedit')jEdit(s.id);
  else if(s.pg==='best'){H.bg=s.bg;H.bq=s.bq;H.bsel=s.bsel;H.bopen=s.bopen;if(isGM())renderBest();else{NAV.busy=false;await showBest();}}
- else if(s.pg==='magic'){H.mg=s.mg;H.mq=s.mq;H.msel=s.msel;H.mopen=s.mopen;renderMagic();}
+ else if(s.pg==='magic'){H.mtab=s.mtab||'s';H.mg=s.mg;H.mq=s.mq;H.msel=s.msel;H.mopen=s.mopen;renderMagic();}
  else if(s.pg==='wiz'){if(H.wiz)renderWiz();else renderList();}
  }finally{NAV.busy=false;const c=navCur();if(c){NAV.key=navKey(c);try{history.replaceState({rv:c},'');}catch(e){}}}}
 window.addEventListener('popstate',e=>{const s=e.state&&e.state.rv;if(s)navApply(s);});

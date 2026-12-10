@@ -723,7 +723,7 @@ async function loadRules(){
  if(H.rules)return H.rules;
  const k=window.GKEY_GET?window.GKEY_GET():null;
  if(!k)throw new Error('nokey');
- const buf=new Uint8Array(await (await fetch('maps/rules-19ba61e81f.bin')).arrayBuffer());
+ const buf=new Uint8Array(await (await fetch('maps/rules-1038e11f00.bin')).arrayBuffer());
  const key=await crypto.subtle.importKey('raw',ub64u(k),'AES-GCM',false,['decrypt']);
  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
  H.rules=JSON.parse(new TextDecoder().decode(pt));
@@ -1260,7 +1260,7 @@ function talentSL(c,skillName){const out=[];for(const t in c.talents||{}){const 
 function openRoll(c,opts){Object.assign(RL,{c,kind:'skill',sel:null,diff:0,mods:{},custom:[],adv:true,weapon:null,action:null,res:null,label:'',tsize:'A',preset:[],condRm:null,opp:null},opts||{});drawRoll();}
 function rollTargetBase(){const c=RL.c;if((RL.kind==='char'||RL.kind==='skill')&&(RL.sel==null||RL.sel===''))return null;if(RL.kind==='char')return chVal(c,RL.sel);if(RL.kind==='skill'){const s=skillVal(c,RL.sel);return s.v;}if(RL.kind==='attack'){const w=(c.weapons||[])[RL.weapon];if(!w)return null;const s=skillVal(c,weaponSkill(w));return s.v!=null?s.v:chVal(c,s.ci);}return +RL.customT||0;}
 const svc=c=>c.beast?bAfter(c):save();
-/* стол: преимущество не выше рейтинга инициативы (Книга правил, стр. 161) */
+/* стол: преимущество не выше рейтинга инициативы (Книга правил, стр. 164) */
 function advCap(o){if(!o)return 99;if(o.beast)return B(chVal(o,4));if(o.ch&&o.ch[CK[4]])return B(chVal(o,4));if(o.bid&&typeof bGet==='function'){const b=bGet(o.bid);if(b)return B(b.ch[5]||0);}const I=parseInt(o.I);return isNaN(I)?99:B(I);}
 function advSet(o,v){const cap=advCap(o),n=Math.max(0,Math.min(cap,v));if(v>cap&&typeof toast==='function')toast('Преимущество не выше рейтинга инициативы ('+cap+')');o.advantage=n;return n;}
 const heroSize=c=>c.size||((R().races[c.race]||{}).size)||(c.race==='halfling'?'S':'A');
@@ -1328,7 +1328,7 @@ function doRoll(){const c=RL.c,r=R();const base0=rollTargetBase();if(base0==null
  const d=d100();let ok=d<=T;if(d<=5)ok=true;if(d>=96)ok=false;let sl=tens(T)-tens(d===100?100:d);
  if(ok&&sl<0)sl=0;if(!ok&&sl>0)sl=0;const slAdj=mods.filter(m=>m.sl).reduce((a,m)=>a+m.sl,0);sl+=slAdj;const over100=ok&&base0>100?Math.floor((base0-100)/10):0;sl+=over100;
  const dbl=d%11===0||d===100;const attack=RL.kind==='attack',w=attack?c.weapons[RL.weapon]:null;
- const res={d,T,base:base0,sum,mods:mods.map(m=>[m.label,m.sl!=null?m.sl+' УУ':m.v]).concat(over100?[['Навык выше 100 (стр. 148)','+'+over100+' УУ']]:[]),ok,rok:ok,sl,dbl,attack,slAdj,over100};
+ const res={d,T,base:base0,sum,mods:mods.map(m=>[m.label,m.sl!=null?m.sl+' УУ':m.v]).concat(over100?[['Навык выше 100 (стр. 151)','+'+over100+' УУ']]:[]),ok,rok:ok,sl,dbl,attack,slAdj,over100};
  let what=RL.kind==='char'?r.chars[RL.sel][1]:RL.kind==='skill'?RL.sel:attack?(w.name+' · '+weaponSkill(w)):(RL.customN||'Свой бросок');
  res.what=(RL.action?RL.action+': ':'')+what;
  if(opp){oppResolve(opp,sl,base0);res.opp=opp;}
@@ -1352,7 +1352,7 @@ function rollResultHtml(){const x=RL.res;const slT=(x.sl>0?'+':'')+x.sl;
  h+='<div class="rbig '+(x.ok?'ok':'fail')+' roll">'+String(x.d===100?'00':x.d).padStart(2,'0')+'</div>';
  h+='<div style="text-align:center" class="mut">порог '+x.T+' = '+x.base+(x.sum?(x.sum>0?' + ':' − ')+Math.abs(x.sum):'')+'</div>';
  h+='<div class="rverd '+(x.ok?'ok':'fail')+'">'+E(x.out)+'</div><div style="text-align:center;font-family:Kurale,serif;font-size:20px">Уровень успеха: <b>'+slT+'</b>'+(x.tal&&x.tal.length?' <span class="mut" title="'+E(x.tal.map(t=>t.t).join(', '))+'">(+ таланты: до +'+x.tal.reduce((a,t)=>a+t.n,0)+')</span>':'')+'</div>';
- if(x.over100)h+='<p class="mut" style="text-align:center">Значение выше 100: +'+x.over100+' УУ (стр. 148).</p>';if(x.d<=5&&x.rok!==false&&x.T<x.d)h+='<p class="mut" style="text-align:center">01–05 — всегда успех.</p>';if(x.d>=96&&!x.rok)h+='<p class="mut" style="text-align:center">96–00 — всегда провал.</p>';
+ if(x.over100)h+='<p class="mut" style="text-align:center">Значение выше 100: +'+x.over100+' УУ (стр. 151).</p>';if(x.d<=5&&x.rok!==false&&x.T<x.d)h+='<p class="mut" style="text-align:center">01–05 — всегда успех.</p>';if(x.d>=96&&!x.rok)h+='<p class="mut" style="text-align:center">96–00 — всегда провал.</p>';
  h+=oppResultHtml(x);
  if(RL.condRm&&x.rok&&condN(RL.c,RL.condRm))h+='<div class="note" style="text-align:center"><button class="btn s" id="rl-crm">Снять '+(1+Math.max(0,x.sl))+' — '+E(CMAP[RL.condRm].n)+'</button></div>';
  if(x.attack&&x.ok){h+='<div class="note" style="text-align:center">Зона попадания: <b>'+x.hit.z+'</b> <span class="mut">(перевёрнуто '+String(x.d%100).padStart(2,'0')+' → '+String(x.hit.v===100?'00':x.hit.v).padStart(2,'0')+')</span>'+(x.dmg!=null?'<br>Урон: <b>'+x.dmg+'</b> <span class="mut">= '+(x.dmgNote||'урон оружия + УУ')+'; цель вычтет РВ и КБ</span>':'')+(x.deathblow?'<br><b>Смертельный удар:</b> можешь шагнуть на место цели и атаковать другого, меньшего противника — до '+x.deathblow+' раз за ход, каждого не больше раза.':'')+'</div>';
@@ -1870,9 +1870,9 @@ function navCur(){if(!document.body.classList.contains('heroes'))return {pg:'map
  if(v==='journal')return H.jid?{pg:'jedit',id:H.jid}:{pg:'journal'};
  if(v==='best'||v==='bestlock')return {pg:'best',bg:H.bg||'',bq:H.bq||'',bsel:H.bsel||null,bopen:!!H.bopen};
  if(v==='wiz')return {pg:'wiz'};
- if(v==='magic')return {pg:'magic',mg:H.mg||'',mq:H.mq||'',msel:H.msel||null,mopen:!!H.mopen};
+ if(v==='magic')return {pg:'magic',mtab:H.mtab||'s',mg:H.mg||'',mq:H.mq||'',msel:H.msel||null,mopen:!!H.mopen};
  return null;}
-function navKey(s){return s.pg==='map'?'map:'+s.map:s.pg==='list'?'list:'+s.ltab:s.pg==='sheet'?'sheet:'+s.id:s.pg==='jedit'?'jedit:'+s.id:s.pg==='best'?'best:'+(s.bopen?'o:'+s.bsel:s.bq?'q':'g:'+s.bg):s.pg==='magic'?'magic:'+(s.mopen?'o:'+s.msel:s.mq?'q':'g:'+s.mg):s.pg;}
+function navKey(s){return s.pg==='map'?'map:'+s.map:s.pg==='list'?'list:'+s.ltab:s.pg==='sheet'?'sheet:'+s.id:s.pg==='jedit'?'jedit:'+s.id:s.pg==='best'?'best:'+(s.bopen?'o:'+s.bsel:s.bq?'q':'g:'+s.bg):s.pg==='magic'?'magic:'+s.mtab+(s.mopen?'o:'+s.msel:s.mq?'q':'g:'+s.mg):s.pg;}
 function navMark(){if(NAV.busy)return;const s=navCur();if(!s)return;const k=navKey(s);
  if(s.pg==='map'&&window.map&&map.getCenter){try{s.c=map.getCenter();s.z=map.getZoom();}catch(e){}}
  try{if(!NAV.init||k===NAV.key)history.replaceState({rv:s},'');else{const o=history.state&&history.state.rv;if(o&&o.pg==='map'&&window.map){o.c=map.getCenter();o.z=map.getZoom();history.replaceState({rv:o},'');}history.pushState({rv:s},'');}}catch(e){}
@@ -1888,7 +1888,7 @@ async function navApply(s){NAV.busy=true;try{const box=q('rollbox');if(box)box.r
  else if(s.pg==='journal'){H.jid=null;renderJournal();}
  else if(s.pg==='jedit')jEdit(s.id);
  else if(s.pg==='best'){H.bg=s.bg;H.bq=s.bq;H.bsel=s.bsel;H.bopen=s.bopen;if(isGM())renderBest();else{NAV.busy=false;await showBest();}}
- else if(s.pg==='magic'){H.mg=s.mg;H.mq=s.mq;H.msel=s.msel;H.mopen=s.mopen;renderMagic();}
+ else if(s.pg==='magic'){H.mtab=s.mtab||'s';H.mg=s.mg;H.mq=s.mq;H.msel=s.msel;H.mopen=s.mopen;renderMagic();}
  else if(s.pg==='wiz'){if(H.wiz)renderWiz();else renderList();}
  }finally{NAV.busy=false;const c=navCur();if(c){NAV.key=navKey(c);try{history.replaceState({rv:c},'');}catch(e){}}}}
 window.addEventListener('popstate',e=>{const s=e.state&&e.state.rv;if(s)navApply(s);});
@@ -1940,10 +1940,12 @@ function mgDetail(x){const heroes=(H.list||[]).filter(c=>canEdit(c));
  return h+'</div>';}
 function mgToRow(x){return {sid:x.id,name:x.n,cn:x.t==='s'?x.cn:(x.t==='b'?'благ.':'чудо'),range:x.rg||'',target:x.tg||'',dur:x.dur||'',eff:x.d.length>140?x.d.slice(0,140)+'…':x.d};}
 function mgAddTo(c,x){c.spells=c.spells||[];if(c.spells.find(s=>s.sid===x.id)){toast('«'+x.n+'» уже есть в листе');return false;}c.spells.push(mgToRow(x));return true;}
-function renderMagic(){H.view='magic';const all=mgAll(),Mq=H.mq||'',Mg=H.mg||'',x=H.mopen?mgGet(H.msel):null;if(!x)H.mopen=false;
+function renderMagic(){H.view='magic';const tab=H.mtab||'s',ALL=mgAll(),all=ALL.filter(o=>tab==='s'?o.t==='s':o.t!=='s'),Mq=H.mq||'',Mg=H.mg||'',x=H.mopen?mgGet(H.msel):null;if(!x)H.mopen=false;
  const back=x?(Mq?'← К результатам поиска':'← Назад к «'+E(Mg||x.cat)+'»'):Mq?'✕ Сбросить поиск':Mg?'← Все разделы':'';
- let h='<div class="hbar"><h1>Книга магии</h1><span class="hst">'+(R().spells||[]).length+' заклинаний · '+(R().blessings||[]).length+' благословений · '+(R().miracles||[]).length+' чудес</span><span class="sp"></span><input id="mg-q" placeholder="🔍 Найти: название, эффект…" value="'+E(Mq)+'" style="width:260px"></div>';
- h+='<div class="bcrumb">'+(back?'<button class="btn bback" id="mg-up">'+back+'</button>':'')+'<a href="#" data-mgc="">Разделы</a>'+(Mg?' › <a href="#" data-mgc="'+E(Mg)+'">'+E(Mg)+'</a>':'')+(x?' › '+E(x.n):'')+'</div>';
+ const nS=ALL.filter(o=>o.t==='s').length,nP=ALL.length-nS;
+ let h='<div class="hbar"><h1>Книга магии</h1><span class="sp"></span><input id="mg-q" placeholder="🔍 Найти '+(tab==='s'?'заклинание':'молитву')+'…" value="'+E(Mq)+'" style="width:260px"></div>';
+ h+='<div class="htabs"><span class="htab'+(tab==='s'?' on':'')+'" data-mtab="s">✨ Заклинания <small>'+nS+'</small></span><span class="htab'+(tab==='p'?' on':'')+'" data-mtab="p">🙏 Молитвы <small>'+nP+'</small></span></div>';
+ h+='<div class="bcrumb">'+(back?'<button class="btn bback" id="mg-up">'+back+'</button>':'')+'<a href="#" data-mgc="">'+(tab==='s'?'Школы магии':'Боги и благословения')+'</a>'+(Mg?' › <a href="#" data-mgc="'+E(Mg)+'">'+E(Mg)+'</a>':'')+(x?' › '+E(x.n):'')+'</div>';
  if(x)h+=mgDetail(x);
  else if(Mq){const ql=lc(Mq),L=all.filter(s=>lc(s.n+' '+s.en+' '+s.cat+' '+s.d).includes(ql));h+=L.length?'<div class="mggrid">'+L.slice(0,120).map(mgCardMini).join('')+'</div>'+(L.length>120?'<p class="mut" style="color:#cbb58a">Показаны первые 120 из '+L.length+' — уточни поиск.</p>':''):'<p class="mut" style="color:#cbb58a">Ничего не нашлось.</p>';}
  else if(Mg){const L=all.filter(s=>s.cat===Mg);const src=[...new Set(L.map(s=>s.src))];const fs=H.msrc&&src.includes(H.msrc)?H.msrc:'';
@@ -1953,16 +1955,16 @@ function renderMagic(){H.view='magic';const all=mgAll(),Mq=H.mq||'',Mg=H.mg||'',
   h+='<div class="mggrid">'+L.filter(s=>!fs||s.src===fs).map(mgCardMini).join('')+'</div>';}
  else{const C=mgCats();const grp=(t)=>C.filter(c=>c.t===t);
   const tiles=L=>'<div class="bcats">'+L.map(c=>'<a href="#" class="parch bcat mgcat" data-mgc="'+E(c.n)+'"><div class="bcn">'+E(c.n)+'</div><div class="mut bcs">'+c.k+'</div></a>').join('')+'</div>';
-  h+='<h2 class="mgh">Заклинания</h2>'+tiles(grp('s'));
-  if(grp('b').length||grp('m').length)h+='<h2 class="mgh">Молитвы</h2>'+tiles(grp('b').concat(grp('m')));
-  else h+='<p class="mut" style="color:#cbb58a">Молитвы и чудеса появятся, когда их файл будет добавлен.</p>';}
+  if(tab==='s')h+=tiles(grp('s'));
+  else h+=tiles(grp('b'))+'<h2 class="mgh">Чудеса</h2>'+tiles(grp('m'));}
  q('hz').innerHTML=h;bindMagic(x);}
 function bindMagic(x){const Z=q('hz');
+ Z.querySelectorAll('[data-mtab]').forEach(t=>t.onclick=()=>{H.mtab=t.dataset.mtab;H.mg='';H.mq='';H.mopen=false;renderMagic();});
  q('mg-q').oninput=e=>{H.mq=e.target.value;H.mopen=false;renderMagic();const i=q('mg-q');i.focus();i.setSelectionRange(i.value.length,i.value.length);};
  if(q('mg-up'))q('mg-up').onclick=()=>{if(H.mopen)H.mopen=false;else if(H.mq)H.mq='';else H.mg='';renderMagic();};
  Z.querySelectorAll('[data-mgc]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.mg=a.dataset.mgc;H.mq='';H.mopen=false;H.msrc='';renderMagic();});
  Z.querySelectorAll('[data-msrc]').forEach(a=>a.onclick=()=>{H.msrc=a.dataset.msrc;renderMagic();});
- Z.querySelectorAll('[data-mg]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.msel=a.dataset.mg;H.mopen=true;const s=mgGet(H.msel);if(s&&!H.mq)H.mg=s.cat;renderMagic();Z.scrollTop=0;});
+ Z.querySelectorAll('[data-mg]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.msel=a.dataset.mg;H.mopen=true;const s=mgGet(H.msel);if(s){H.mtab=s.t==='s'?'s':'p';if(!H.mq)H.mg=s.cat;}renderMagic();Z.scrollTop=0;});
  if(x&&q('mg-take'))q('mg-take').onclick=async()=>{const c=H.list.find(h=>h.id===q('mg-hero').value);if(!c)return;if(mgAddTo(c,x)){try{if(typeof heroSave==='function')heroSave(c);}catch(e){}toast('«'+x.n+'» → '+(c.name||'герой'));}};}
 async function showMagic(){await show(true,'magic');if(!H.rulesOK)return;renderMagic();}
 

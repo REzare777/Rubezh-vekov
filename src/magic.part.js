@@ -16,10 +16,12 @@ function mgDetail(x){const heroes=(H.list||[]).filter(c=>canEdit(c));
  return h+'</div>';}
 function mgToRow(x){return {sid:x.id,name:x.n,cn:x.t==='s'?x.cn:(x.t==='b'?'благ.':'чудо'),range:x.rg||'',target:x.tg||'',dur:x.dur||'',eff:x.d.length>140?x.d.slice(0,140)+'…':x.d};}
 function mgAddTo(c,x){c.spells=c.spells||[];if(c.spells.find(s=>s.sid===x.id)){toast('«'+x.n+'» уже есть в листе');return false;}c.spells.push(mgToRow(x));return true;}
-function renderMagic(){H.view='magic';const all=mgAll(),Mq=H.mq||'',Mg=H.mg||'',x=H.mopen?mgGet(H.msel):null;if(!x)H.mopen=false;
+function renderMagic(){H.view='magic';const tab=H.mtab||'s',ALL=mgAll(),all=ALL.filter(o=>tab==='s'?o.t==='s':o.t!=='s'),Mq=H.mq||'',Mg=H.mg||'',x=H.mopen?mgGet(H.msel):null;if(!x)H.mopen=false;
  const back=x?(Mq?'← К результатам поиска':'← Назад к «'+E(Mg||x.cat)+'»'):Mq?'✕ Сбросить поиск':Mg?'← Все разделы':'';
- let h='<div class="hbar"><h1>Книга магии</h1><span class="hst">'+(R().spells||[]).length+' заклинаний · '+(R().blessings||[]).length+' благословений · '+(R().miracles||[]).length+' чудес</span><span class="sp"></span><input id="mg-q" placeholder="🔍 Найти: название, эффект…" value="'+E(Mq)+'" style="width:260px"></div>';
- h+='<div class="bcrumb">'+(back?'<button class="btn bback" id="mg-up">'+back+'</button>':'')+'<a href="#" data-mgc="">Разделы</a>'+(Mg?' › <a href="#" data-mgc="'+E(Mg)+'">'+E(Mg)+'</a>':'')+(x?' › '+E(x.n):'')+'</div>';
+ const nS=ALL.filter(o=>o.t==='s').length,nP=ALL.length-nS;
+ let h='<div class="hbar"><h1>Книга магии</h1><span class="sp"></span><input id="mg-q" placeholder="🔍 Найти '+(tab==='s'?'заклинание':'молитву')+'…" value="'+E(Mq)+'" style="width:260px"></div>';
+ h+='<div class="htabs"><span class="htab'+(tab==='s'?' on':'')+'" data-mtab="s">✨ Заклинания <small>'+nS+'</small></span><span class="htab'+(tab==='p'?' on':'')+'" data-mtab="p">🙏 Молитвы <small>'+nP+'</small></span></div>';
+ h+='<div class="bcrumb">'+(back?'<button class="btn bback" id="mg-up">'+back+'</button>':'')+'<a href="#" data-mgc="">'+(tab==='s'?'Школы магии':'Боги и благословения')+'</a>'+(Mg?' › <a href="#" data-mgc="'+E(Mg)+'">'+E(Mg)+'</a>':'')+(x?' › '+E(x.n):'')+'</div>';
  if(x)h+=mgDetail(x);
  else if(Mq){const ql=lc(Mq),L=all.filter(s=>lc(s.n+' '+s.en+' '+s.cat+' '+s.d).includes(ql));h+=L.length?'<div class="mggrid">'+L.slice(0,120).map(mgCardMini).join('')+'</div>'+(L.length>120?'<p class="mut" style="color:#cbb58a">Показаны первые 120 из '+L.length+' — уточни поиск.</p>':''):'<p class="mut" style="color:#cbb58a">Ничего не нашлось.</p>';}
  else if(Mg){const L=all.filter(s=>s.cat===Mg);const src=[...new Set(L.map(s=>s.src))];const fs=H.msrc&&src.includes(H.msrc)?H.msrc:'';
@@ -29,16 +31,16 @@ function renderMagic(){H.view='magic';const all=mgAll(),Mq=H.mq||'',Mg=H.mg||'',
   h+='<div class="mggrid">'+L.filter(s=>!fs||s.src===fs).map(mgCardMini).join('')+'</div>';}
  else{const C=mgCats();const grp=(t)=>C.filter(c=>c.t===t);
   const tiles=L=>'<div class="bcats">'+L.map(c=>'<a href="#" class="parch bcat mgcat" data-mgc="'+E(c.n)+'"><div class="bcn">'+E(c.n)+'</div><div class="mut bcs">'+c.k+'</div></a>').join('')+'</div>';
-  h+='<h2 class="mgh">Заклинания</h2>'+tiles(grp('s'));
-  if(grp('b').length||grp('m').length)h+='<h2 class="mgh">Молитвы</h2>'+tiles(grp('b').concat(grp('m')));
-  else h+='<p class="mut" style="color:#cbb58a">Молитвы и чудеса появятся, когда их файл будет добавлен.</p>';}
+  if(tab==='s')h+=tiles(grp('s'));
+  else h+=tiles(grp('b'))+'<h2 class="mgh">Чудеса</h2>'+tiles(grp('m'));}
  q('hz').innerHTML=h;bindMagic(x);}
 function bindMagic(x){const Z=q('hz');
+ Z.querySelectorAll('[data-mtab]').forEach(t=>t.onclick=()=>{H.mtab=t.dataset.mtab;H.mg='';H.mq='';H.mopen=false;renderMagic();});
  q('mg-q').oninput=e=>{H.mq=e.target.value;H.mopen=false;renderMagic();const i=q('mg-q');i.focus();i.setSelectionRange(i.value.length,i.value.length);};
  if(q('mg-up'))q('mg-up').onclick=()=>{if(H.mopen)H.mopen=false;else if(H.mq)H.mq='';else H.mg='';renderMagic();};
  Z.querySelectorAll('[data-mgc]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.mg=a.dataset.mgc;H.mq='';H.mopen=false;H.msrc='';renderMagic();});
  Z.querySelectorAll('[data-msrc]').forEach(a=>a.onclick=()=>{H.msrc=a.dataset.msrc;renderMagic();});
- Z.querySelectorAll('[data-mg]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.msel=a.dataset.mg;H.mopen=true;const s=mgGet(H.msel);if(s&&!H.mq)H.mg=s.cat;renderMagic();Z.scrollTop=0;});
+ Z.querySelectorAll('[data-mg]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.msel=a.dataset.mg;H.mopen=true;const s=mgGet(H.msel);if(s){H.mtab=s.t==='s'?'s':'p';if(!H.mq)H.mg=s.cat;}renderMagic();Z.scrollTop=0;});
  if(x&&q('mg-take'))q('mg-take').onclick=async()=>{const c=H.list.find(h=>h.id===q('mg-hero').value);if(!c)return;if(mgAddTo(c,x)){try{if(typeof heroSave==='function')heroSave(c);}catch(e){}toast('«'+x.n+'» → '+(c.name||'герой'));}};}
 async function showMagic(){await show(true,'magic');if(!H.rulesOK)return;renderMagic();}
 

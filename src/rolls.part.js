@@ -15,7 +15,7 @@ function talentSL(c,skillName){const out=[];for(const t in c.talents||{}){const 
 function openRoll(c,opts){Object.assign(RL,{c,kind:'skill',sel:null,diff:0,mods:{},custom:[],adv:true,weapon:null,action:null,res:null,label:'',tsize:'A',preset:[],condRm:null,opp:null},opts||{});drawRoll();}
 function rollTargetBase(){const c=RL.c;if((RL.kind==='char'||RL.kind==='skill')&&(RL.sel==null||RL.sel===''))return null;if(RL.kind==='char')return chVal(c,RL.sel);if(RL.kind==='skill'){const s=skillVal(c,RL.sel);return s.v;}if(RL.kind==='attack'){const w=(c.weapons||[])[RL.weapon];if(!w)return null;const s=skillVal(c,weaponSkill(w));return s.v!=null?s.v:chVal(c,s.ci);}return +RL.customT||0;}
 const svc=c=>c.beast?bAfter(c):save();
-/* стол: преимущество не выше рейтинга инициативы (Книга правил, стр. 161) */
+/* стол: преимущество не выше рейтинга инициативы (Книга правил, стр. 164) */
 function advCap(o){if(!o)return 99;if(o.beast)return B(chVal(o,4));if(o.ch&&o.ch[CK[4]])return B(chVal(o,4));if(o.bid&&typeof bGet==='function'){const b=bGet(o.bid);if(b)return B(b.ch[5]||0);}const I=parseInt(o.I);return isNaN(I)?99:B(I);}
 function advSet(o,v){const cap=advCap(o),n=Math.max(0,Math.min(cap,v));if(v>cap&&typeof toast==='function')toast('Преимущество не выше рейтинга инициативы ('+cap+')');o.advantage=n;return n;}
 const heroSize=c=>c.size||((R().races[c.race]||{}).size)||(c.race==='halfling'?'S':'A');
@@ -83,7 +83,7 @@ function doRoll(){const c=RL.c,r=R();const base0=rollTargetBase();if(base0==null
  const d=d100();let ok=d<=T;if(d<=5)ok=true;if(d>=96)ok=false;let sl=tens(T)-tens(d===100?100:d);
  if(ok&&sl<0)sl=0;if(!ok&&sl>0)sl=0;const slAdj=mods.filter(m=>m.sl).reduce((a,m)=>a+m.sl,0);sl+=slAdj;const over100=ok&&base0>100?Math.floor((base0-100)/10):0;sl+=over100;
  const dbl=d%11===0||d===100;const attack=RL.kind==='attack',w=attack?c.weapons[RL.weapon]:null;
- const res={d,T,base:base0,sum,mods:mods.map(m=>[m.label,m.sl!=null?m.sl+' УУ':m.v]).concat(over100?[['Навык выше 100 (стр. 148)','+'+over100+' УУ']]:[]),ok,rok:ok,sl,dbl,attack,slAdj,over100};
+ const res={d,T,base:base0,sum,mods:mods.map(m=>[m.label,m.sl!=null?m.sl+' УУ':m.v]).concat(over100?[['Навык выше 100 (стр. 151)','+'+over100+' УУ']]:[]),ok,rok:ok,sl,dbl,attack,slAdj,over100};
  let what=RL.kind==='char'?r.chars[RL.sel][1]:RL.kind==='skill'?RL.sel:attack?(w.name+' · '+weaponSkill(w)):(RL.customN||'Свой бросок');
  res.what=(RL.action?RL.action+': ':'')+what;
  if(opp){oppResolve(opp,sl,base0);res.opp=opp;}
@@ -107,7 +107,7 @@ function rollResultHtml(){const x=RL.res;const slT=(x.sl>0?'+':'')+x.sl;
  h+='<div class="rbig '+(x.ok?'ok':'fail')+' roll">'+String(x.d===100?'00':x.d).padStart(2,'0')+'</div>';
  h+='<div style="text-align:center" class="mut">порог '+x.T+' = '+x.base+(x.sum?(x.sum>0?' + ':' − ')+Math.abs(x.sum):'')+'</div>';
  h+='<div class="rverd '+(x.ok?'ok':'fail')+'">'+E(x.out)+'</div><div style="text-align:center;font-family:Kurale,serif;font-size:20px">Уровень успеха: <b>'+slT+'</b>'+(x.tal&&x.tal.length?' <span class="mut" title="'+E(x.tal.map(t=>t.t).join(', '))+'">(+ таланты: до +'+x.tal.reduce((a,t)=>a+t.n,0)+')</span>':'')+'</div>';
- if(x.over100)h+='<p class="mut" style="text-align:center">Значение выше 100: +'+x.over100+' УУ (стр. 148).</p>';if(x.d<=5&&x.rok!==false&&x.T<x.d)h+='<p class="mut" style="text-align:center">01–05 — всегда успех.</p>';if(x.d>=96&&!x.rok)h+='<p class="mut" style="text-align:center">96–00 — всегда провал.</p>';
+ if(x.over100)h+='<p class="mut" style="text-align:center">Значение выше 100: +'+x.over100+' УУ (стр. 151).</p>';if(x.d<=5&&x.rok!==false&&x.T<x.d)h+='<p class="mut" style="text-align:center">01–05 — всегда успех.</p>';if(x.d>=96&&!x.rok)h+='<p class="mut" style="text-align:center">96–00 — всегда провал.</p>';
  h+=oppResultHtml(x);
  if(RL.condRm&&x.rok&&condN(RL.c,RL.condRm))h+='<div class="note" style="text-align:center"><button class="btn s" id="rl-crm">Снять '+(1+Math.max(0,x.sl))+' — '+E(CMAP[RL.condRm].n)+'</button></div>';
  if(x.attack&&x.ok){h+='<div class="note" style="text-align:center">Зона попадания: <b>'+x.hit.z+'</b> <span class="mut">(перевёрнуто '+String(x.d%100).padStart(2,'0')+' → '+String(x.hit.v===100?'00':x.hit.v).padStart(2,'0')+')</span>'+(x.dmg!=null?'<br>Урон: <b>'+x.dmg+'</b> <span class="mut">= '+(x.dmgNote||'урон оружия + УУ')+'; цель вычтет РВ и КБ</span>':'')+(x.deathblow?'<br><b>Смертельный удар:</b> можешь шагнуть на место цели и атаковать другого, меньшего противника — до '+x.deathblow+' раз за ход, каждого не больше раза.':'')+'</div>';
