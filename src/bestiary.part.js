@@ -121,12 +121,13 @@ function npcAdd(b,tab,k){const L=npcLoad(),base=b.n.split(' — ')[0].split(',')
 function npcCard(n){const b=bGet(n.bid),A=bArt(),art=A[n.bid],w=n.wounds==null?+n.wm||0:n.wounds;
  return '<div class="parch ncard'+(n.fight?' fight':'')+(w<=0?' down':'')+'" data-nid="'+n.id+'">'+(art?'<img class="nart" src="'+art+'">':'<div class="nart none">'+E((n.name||'?')[0])+'</div>')+
   '<div class="nb"><input class="nnm" data-nf="'+n.id+':name" value="'+E(n.name)+'"><div class="mut" style="font-size:12.5px">'+E(b?b.g+' · '+b.n:'существо удалено из бестиария')+'</div>'+
-  hpBlock(w,+n.wm||0,'n'+n.id).replace(/data-hp="n([^:]+):/g,'data-nw="$1:')+(n.fight?'<div class="nrow"><span class="ntag">⚔ в бою</span></div>':'')+
+  hpBlock(w,+n.wm||0,'n'+n.id).replace(/data-hp="n([^:]+):/g,'data-nw="$1:')+'<div class="nrow"><button class="btn g s" data-ndm="'+n.id+'">💥 Урон</button>'+(n.fight?'<span class="ntag">⚔ в бою</span>':'')+'</div>'+
   '<input class="nnote" data-nf="'+n.id+':note" value="'+E(n.note||'')+'" placeholder="заметка: кто он, где встречен…">'+
   '<div class="nrow">'+(b?'<button class="btn s" data-nr="'+n.id+'" title="Бросок">🎲</button><button class="btn g s" data-nb="'+n.id+'" title="Открыть в бестиарии">📜</button>':'')+'<button class="btn g s" data-nfi="'+n.id+'">'+(n.fight?'Из боя':'⚔ В бой')+'</button><button class="btn g s" data-nt="'+n.id+'" title="Перенести в другую вкладку">⇄ '+(n.tab==='h'?'к врагам':'к героям')+'</button><button class="rm" data-nx="'+n.id+'" title="Удалить">✕</button></div></div></div>';}
 function npcBind(Z,after){const L=npcLoad(),f=id=>L.find(x=>x.id===id);
  Z.querySelectorAll('[data-nf]').forEach(i=>i.onchange=()=>{const [id,k]=i.dataset.nf.split(':'),n=f(id);if(n){n[k]=i.value;npcSave();}});
  Z.querySelectorAll('[data-nw]').forEach(b=>b.onclick=()=>{const [id,d]=b.dataset.nw.split(':'),n=f(id);if(!n)return;const wm=+n.wm||0,w=n.wounds==null?wm:n.wounds;n.wounds=Math.max(0,Math.min(wm||999,w+(+d)));npcSave();after();});
+ Z.querySelectorAll('[data-ndm]').forEach(b=>b.onclick=()=>{const n=f(b.dataset.ndm);if(n)hitDlg(n,'f',after);});
  Z.querySelectorAll('[data-nr]').forEach(b=>b.onclick=()=>{const n=f(b.dataset.nr),bb=n&&bGet(n.bid);if(bb)bRoll(bb,n);});
  Z.querySelectorAll('[data-nb]').forEach(b=>b.onclick=()=>{const n=f(b.dataset.nb);H.bsel=n.bid;H.bopen=true;showBest();});
  Z.querySelectorAll('[data-nfi]').forEach(b=>b.onclick=()=>{const n=f(b.dataset.nfi);n.fight=!n.fight;npcSave();toast(n.fight?n.name+' — на экране мастера':n.name+' убран из боя');after();});
@@ -179,3 +180,25 @@ window.addEventListener('popstate',e=>{const s=e.state&&e.state.rv;if(s)navApply
  try{eval(n+'=w');}catch(e){}});
 {const _show=show;show=async function(on,which){const r=await _show(on,which);if(!on)navMark();return r;};}
 navMark();
+
+/* ===================== РЕЗЕРВНАЯ КОПИЯ ДАННЫХ МАСТЕРА ===================== */
+const BAK_KEYS=[['rv_heroes','Герои (если книга хранится на этом устройстве)'],['rv_npc','Враги, НПС и спутники'],['rv_bcust','Свои существа'],['rv_bart','Арты существ'],['rv_bhp','Раны в бестиарии'],['rv_enc','Текущий бой'],['rv_sess','Журнал сессий']];
+function bakDlg(){let box=q('rollbox');if(!box){box=document.createElement('div');box.id='rollbox';document.body.appendChild(box);}box.className='rollwrap';
+ const sz=k=>{try{return (localStorage.getItem(k)||'').length;}catch(e){return 0;}};let last=0;try{last=+localStorage.getItem('rv_bak_t')||0;}catch(e){}
+ const days=last?Math.floor((Date.now()-last)/864e5):null;
+ box.innerHTML='<div class="parch rolld" style="max-width:560px"><button class="rm" id="bk-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:26px">💾 Резервная копия</h2>'+
+ '<p>Всё ниже хранится только в этом браузере. Сохрани файл — и при очистке кэша, переустановке или переезде на другой компьютер его можно будет загрузить обратно. Удобно класть в Obsidian.</p>'+
+ '<ul class="crules">'+BAK_KEYS.map(([k,n])=>'<li>'+n+(sz(k)?' <span class="mut">· '+(sz(k)>1e5?Math.round(sz(k)/1024)+' КБ':'есть')+'</span>':' <span class="mut">· пусто</span>')+'</li>').join('')+'</ul>'+
+ '<p class="mut" style="font-size:13px">Адрес Discord-вебхука в копию не попадает — его вводят заново.</p>'+
+ '<p class="mut">'+(last?'Последняя копия: '+new Date(last).toLocaleDateString('ru')+(days>=7?' — <b style="color:var(--rub)">давно, сохрани свежую</b>':''):'Копий ещё не было.')+'</p>'+
+ '<div class="rowx" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn g" id="bk-in">📂 Загрузить из файла</button><button class="btn" id="bk-out">💾 Сохранить в файл</button></div><p id="bk-m" class="mut"></p></div>';
+ const cl=()=>box.remove();q('bk-x').onclick=cl;box.onclick=e=>{if(e.target===box)cl();};
+ q('bk-out').onclick=()=>{const data={};BAK_KEYS.forEach(([k])=>{try{const v=localStorage.getItem(k);if(v!=null)data[k]=v;}catch(e){}});
+  const d=new Date(),f='Рубеж веков — копия '+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json';
+  const blob=new Blob([JSON.stringify({app:'rubezh-vekov',v:1,t:Date.now(),data})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+  try{localStorage.setItem('rv_bak_t',Date.now());}catch(e){}q('bk-m').textContent='Готово: «'+f+'» в загрузках.';};
+ q('bk-in').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let o;try{o=JSON.parse(r.result);}catch(e){q('bk-m').textContent='Это не файл копии.';return;}
+   if(!o||o.app!=='rubezh-vekov'||!o.data){q('bk-m').textContent='Это не файл копии «Рубежа веков».';return;}
+   if(!confirm('Заменить данные на этом устройстве копией от '+new Date(o.t).toLocaleString('ru')+'? Текущие данные этого браузера будут перезаписаны.'))return;
+   try{BAK_KEYS.forEach(([k])=>{if(k in o.data)localStorage.setItem(k,o.data[k]);else localStorage.removeItem(k);});}catch(e){q('bk-m').textContent='Не хватило памяти браузера: '+e.message;return;}
+   toast('Копия загружена — перезагружаю');setTimeout(()=>location.reload(),700);};r.readAsText(f);};i.click();};}
