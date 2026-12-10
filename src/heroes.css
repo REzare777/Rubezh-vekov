@@ -221,4 +221,10 @@ body>.parch{zoom:var(--z,1)}
 #uipop b{min-width:52px;text-align:center;font-size:17px}
 #uipop input{width:150px}
 #uipop small{opacity:.7;display:block;margin-top:6px}
+
+/* огр */
+.ogrebox{margin-top:10px;padding:8px 12px;border:1px dashed rgba(142,33,22,.45);background:rgba(142,33,22,.04)}
+.ogrerow{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:16px;align-items:start}
+.ogrel{margin:0;padding-left:18px;font-size:14px;line-height:1.35}.ogrel li{margin:2px 0}
+@media(max-width:900px){.ogrerow{grid-template-columns:1fr}}
 </style>
