@@ -72,7 +72,7 @@ const isGM=()=>H.role==='gm'||(typeof GM!=='undefined'&&GM);
 
 async function refresh(soft){
  try{H.list=await Store().list();}catch(e){toast('Не удалось загрузить героев: '+(e.message||e));}
- if(H.view==='list')renderList();if(H.view==='gm')renderGM();if(H.view==='best')renderBest();
+ if(H.view==='list')renderList();if(H.view==='gm')renderGM();
  else if(H.view==='sheet'&&H.cur&&soft){const n=H.list.find(x=>x.id===H.cur.id);if(n&&n._upd!==H.cur._upd){H.cur=n;renderSheet();}}}
 
 /* ---------- расчёты ---------- */
@@ -113,11 +113,11 @@ function levelDone(c){const k=career(c);if(!k)return false;const L=c.level||1,ne
 function shell(){
  if(q('heroes'))return;
  const rail=document.createElement('div');rail.id='rail';
- rail.innerHTML='<button id="r-map" class="on" title="Карта мира">🗺<small>Карта</small></button><button id="r-her" title="Книга героев">⚔<small>Герои</small></button><span class="rsp"></span><button id="r-ui" title="Масштаб интерфейса">Aa<small>Масштаб</small></button>';
+ rail.innerHTML='<button id="r-map" class="on" title="Карта мира">🗺<small>Карта</small></button><button id="r-her" title="Книга героев">⚔<small>Герои</small></button><button id="r-best" title="Бестиарий (пароль мастера)">🐺<small>Бестиарий</small></button><span class="rsp"></span><button id="r-ui" title="Масштаб интерфейса">Aa<small>Масштаб</small></button>';
  const app=q('app');app.insertBefore(rail,app.firstChild);
  const h=document.createElement('div');h.id='heroes';h.innerHTML='<div class="hz" id="hz"></div>';document.body.appendChild(h);
  const t=document.createElement('div');t.id='htoast';document.body.appendChild(t);
- q('r-map').onclick=()=>show(false);q('r-her').onclick=()=>show(true);
+ q('r-map').onclick=()=>show(false);q('r-her').onclick=()=>{if(H.view==='best'||H.view==='bestlock')H.view='list';show(true);};q('r-best').onclick=()=>showBest();
  const pop=document.createElement('div');pop.id='uipop';document.body.appendChild(pop);pop.addEventListener('click',e=>e.stopPropagation());
  const cur=()=>{try{return +localStorage.getItem('rv_ui')||1;}catch(e){return 1;}};
  const setZ=z=>{z=Math.round(Math.min(1.6,Math.max(.7,z))*20)/20;document.documentElement.style.setProperty('--z',z);try{localStorage.setItem('rv_ui',z);}catch(e){}draw();clearTimeout(setZ.t);setZ.t=setTimeout(()=>window.dispatchEvent(new Event('resize')),60);};
@@ -125,12 +125,13 @@ function shell(){
   q('ui-m').onclick=()=>setZ(cur()-.1);q('ui-p').onclick=()=>setZ(cur()+.1);q('ui-r').onclick=()=>setZ(1);q('ui-s').onchange=e=>setZ(e.target.value/100);};
  q('r-ui').onclick=e=>{e.stopPropagation();draw();pop.classList.toggle('on');};
  document.addEventListener('click',e=>{if(!pop.contains(e.target)&&e.target.id!=='r-ui')pop.classList.remove('on');});}
-async function show(on){
- document.body.classList.toggle('heroes',on);q('r-map').classList.toggle('on',!on);q('r-her').classList.toggle('on',on);
+function railOn(id){['r-map','r-her','r-best'].forEach(k=>q(k)&&q(k).classList.toggle('on',k===id));}
+async function show(on,which){
+ document.body.classList.toggle('heroes',on);railOn(!on?'r-map':which==='best'?'r-best':'r-her');H.rulesOK=false;
  if(!on){setTimeout(()=>{try{map.invalidateSize();}catch(e){}},50);return;}
  q('hz').innerHTML='<div class="hbar"><h1>Книга героев</h1></div><p class="hst">Открываю книгу…</p>';
- try{await loadRules();}catch(e){q('hz').innerHTML='<div class="hbar"><h1>Книга героев</h1></div><div class="parch">Сначала войди паролем группы — правила и листы закрыты так же, как карты.</div>';return;}
- await cloudInit();H.view=(H.view==='sheet'&&H.cur)||H.view==='gm'||H.view==='best'?H.view:'list';await refresh();if(H.view==='sheet')renderSheet();
+ try{await loadRules();H.rulesOK=true;}catch(e){q('hz').innerHTML='<div class="hbar"><h1>Книга героев</h1></div><div class="parch">Сначала войди паролем группы — правила и листы закрыты так же, как карты.</div>';return;}
+ await cloudInit();H.view=which==='best'?'bestwait':(H.view==='sheet'&&H.cur)||H.view==='gm'?H.view:'list';await refresh();if(H.view==='sheet')renderSheet();
  clearInterval(H.poll);H.poll=setInterval(()=>{if(document.body.classList.contains('heroes')&&H.mode==='cloud')remoteChanged();},25000);}
 function bar(extra){
  const st=H.mode==='cloud'?('☁ Общая книга'+(H.role==='gm'?' · мастер':'')):'💾 На этом устройстве';
@@ -139,19 +140,25 @@ function bar(extra){
 /* ---------- список ---------- */
 function renderList(){
  H.view='list';const r=R();
- let h=bar('<button class="btn" id="h-new">✠ Новый герой</button>'+(H.mode==='cloud'?' <button class="btn g s" id="h-claim">Забрать героя по коду</button>':'')+' <button class="btn g s" id="h-imp">Загрузить из файла</button>'+(H.mode!=='cloud'||isGM()?' <button class="btn g s" id="h-gm">🛡 Экран мастера</button>':'')+(H.mode!=='cloud'||isGM()?' <button class="btn g s" id="h-bs">🐺 Бестиарий</button>':'')+' <button class="btn g s" id="h-jr">📖 Журнал сессий</button>');
+ let h=bar('<button class="btn" id="h-new">✠ Новый герой</button>'+(H.mode==='cloud'?' <button class="btn g s" id="h-claim">Забрать героя по коду</button>':'')+' <button class="btn g s" id="h-imp">Загрузить из файла</button>'+(H.mode!=='cloud'||isGM()?' <button class="btn g s" id="h-gm">🛡 Экран мастера</button>':'')+' <button class="btn g s" id="h-jr">📖 Журнал сессий</button>');
  const mine=H.list.filter(c=>H.mode!=='cloud'||c._owner===H.me),other=H.list.filter(c=>!mine.includes(c));
  const card=c=>{const k=r.cmap[c.careerId],l=k?k.levels[(c.level||1)-1]:null,race=(r.races[c.race]||{}).name||'';
   return '<div class="parch card" data-id="'+c.id+'"><div class="seal">'+(c.level||1)+'</div><div class="nm">'+E(c.name||'Безымянный')+'</div><div class="mut">'+E(race)+(l?' · '+E(l.name):'')+'</div>'+
   '<div class="mut">'+(k?E(k.name)+' · '+stat(l.status):'')+'</div><div class="who">Опыт: '+((c.xp||{}).cur||0)+' · Раны: '+(c.wounds==null?maxWounds(c):c.wounds)+'/'+maxWounds(c)+'</div></div>';};
+ const gmT=isGM(),NP=gmT?npcLoad():[];if(!gmT)H.tab='h';const tab=H.tab||'h';
+ if(gmT)h+='<div class="htabs"><span class="htab'+(tab==='h'?' on':'')+'" data-ht="h">⚔ Герои <small>'+(H.list.length+NP.filter(n=>n.tab==='h').length)+'</small></span><span class="htab'+(tab==='n'?' on':'')+'" data-ht="n">👹 Враги и НПС <small>'+NP.filter(n=>n.tab!=='h').length+'</small></span></div>';
+ if(tab==='n'){const L=NP.filter(n=>n.tab!=='h');h+=L.length?'<div class="ncards">'+L.map(npcCard).join('')+'</div>':'<div class="parch" style="max-width:640px"><h2>Пока никого</h2><p>Открой бестиарий (🐺 слева), выбери существо и нажми «➜ В Книгу героев → во вкладку «Враги и НПС»». Здесь они живут между сессиями: раны, состояния, заметки. Кнопка «⚔ В бой» ставит их на экран мастера.</p></div>';}
+ else{
  if(!H.list.length)h+='<div class="parch" style="max-width:640px"><h2>Страницы пусты</h2><p>В этой книге пока нет ни одного героя. Нажми «Новый герой» — создание идёт по шагам из книги правил: народ, класс и карьера, характеристики, навыки и таланты, имущество и последние штрихи. За доверие к броскам кубов полагается опыт.</p><div class="orn">❦ ✠ ❦</div></div>';
  if(mine.length)h+=(other.length?'<h3 style="color:#e2c27c;font-family:Kurale">Мои герои</h3>':'')+'<div class="cards">'+mine.map(card).join('')+'</div>';
  if(other.length)h+='<h3 style="color:#e2c27c;font-family:Kurale;margin-top:28px">'+(isGM()?'Герои игроков':'Спутники')+'</h3><div class="cards">'+other.map(card).join('')+'</div>';
+ const al=NP.filter(n=>n.tab==='h');if(al.length)h+='<h3 style="color:#e2c27c;font-family:Kurale;margin-top:28px">Спутники и союзники</h3><div class="ncards">'+al.map(npcCard).join('')+'</div>';}
  q('hz').innerHTML=h;
+ q('hz').querySelectorAll('[data-ht]').forEach(t=>t.onclick=()=>{H.tab=t.dataset.ht;renderList();});npcBind(q('hz'),renderList);
  q('hz').querySelectorAll('.card').forEach(el=>el.onclick=()=>{H.cur=H.list.find(c=>c.id===el.dataset.id);H.adv=false;renderSheet();});
  q('h-new').onclick=()=>startWizard();
  if(q('h-claim'))q('h-claim').onclick=claimDlg;
- q('h-imp').onclick=importFile;if(q('h-gm'))q('h-gm').onclick=()=>renderGM();if(q('h-bs'))q('h-bs').onclick=()=>renderBest();q('h-jr').onclick=()=>renderJournal();}
+ q('h-imp').onclick=importFile;if(q('h-gm'))q('h-gm').onclick=()=>renderGM();q('h-jr').onclick=()=>renderJournal();}
 async function claimDlg(){const id=prompt('Номер героя (из его листа, строка «Код переноса», первая часть):');if(!id)return;const code=prompt('Код переноса:');if(!code)return;
  const ok=await Cloud.claim(id.trim(),code.trim());toast(ok?'Герой теперь твой на этом устройстве':'Не подошло — проверь номер и код');await refresh();}
 function importFile(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const c=JSON.parse(await i.files[0].text());if(!c.ch||!c.race)throw 0;c.id=uuid();if(H.mode==='cloud')c._new=true;delete c._owner;await Store().save(c);toast('Герой загружен');await refresh();}catch(e){toast('Это не файл героя');}};i.click();}

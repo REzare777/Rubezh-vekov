@@ -111,7 +111,7 @@ function encLoad(){try{return JSON.parse(localStorage.getItem('rv_enc')||'null')
 function encSave(){try{localStorage.setItem('rv_enc',JSON.stringify(H.enc));}catch(e){}}
 function encList(){const e=H.enc,out=new Set(e.out||[]);
  const hs=H.list.filter(c=>!out.has(c.id)).map(c=>({t:'h',id:c.id,o:c,name:c.name||'Безымянный',I:chVal(c,4),Ag:chVal(c,5),w:curW(c),wm:maxWounds(c)}));
- const fs=e.foes.map(f=>({t:'f',id:f.id,o:f,name:f.name||'Противник',I:+f.I||0,Ag:+f.Ag||0,w:f.wounds==null?+f.wm||0:f.wounds,wm:+f.wm||0}));
+ const fs=e.foes.concat(typeof npcLoad==='function'?npcLoad().filter(n=>n.fight):[]).map(f=>({t:'f',id:f.id,o:f,name:f.name||'Противник',I:+f.I||0,Ag:+f.Ag||0,w:f.wounds==null?+f.wm||0:f.wounds,wm:+f.wm||0}));
  return hs.concat(fs).sort((a,b)=>b.I-a.I||b.Ag-a.Ag||a.name.localeCompare(b.name,'ru'));}
 function renderGM(){H.view='gm';H.enc=H.enc||encLoad();const e=H.enc,L=encList();if(e.turn>=L.length)e.turn=0;
  let h=bar('<button class="btn g s" id="gm-back">← К списку</button> <button class="btn g s" id="gm-b">🐺 Бестиарий</button> <button class="btn g s" id="gm-j">📖 Журнал сессий</button>');
@@ -120,7 +120,7 @@ function renderGM(){H.view='gm';H.enc=H.enc||encLoad();const e=H.enc,L=encList()
  h+='<p class="mut" style="margin:4px 0 10px">Порядок — по Инициативе (при равенстве — по Ловкости). Раны, преимущество и состояния героев сохраняются в их листах. Противники хранятся на этом устройстве.</p>';
  h+='<div class="gmtab"><div class="gmr gmh"><span></span><span>Участник</span><span>И</span><span>Раны</span><span>Преим.</span><span>Состояния</span><span>Ресурсы</span><span></span></div>';
  L.forEach((x,i)=>{const o=x.o,pre=x.t+':'+x.id+':',cur=e.rnd&&i===e.turn,pen=condWorst(o);
-  h+='<div class="gmr'+(cur?' cur':'')+(x.w<=0?' down':'')+(x.t==='f'?' foe':'')+'"><span class="gmm">'+(cur?'▶':'')+'</span>'+
+  h+='<div class="gmr'+(cur?' cur':'')+(x.w<=0?' down':'')+(x.t==='f'?(x.o.tab==='h'?' ally':' foe'):'')+'"><span class="gmm">'+(cur?'▶':'')+'</span>'+
   '<span class="gmn">'+(x.t==='h'?'<a href="#" data-gh="'+x.id+'">'+E(x.name)+'</a><small class="mut">'+E(((R().races[o.race]||{}).name||'')+(career(o)?' · '+career(o).name:''))+'</small>':'<input data-gf="'+x.id+':name" value="'+E(o.name)+'" placeholder="Противник"><small><input data-gf="'+x.id+':note" value="'+E(o.note||'')+'" placeholder="заметка: РВ, КБ, оружие…"></small>')+'</span>'+
   '<span>'+(x.t==='h'?'<b>'+x.I+'</b>':'<input class="num" data-gf="'+x.id+':I" value="'+E(o.I||'')+'" style="width:44px">')+'</span>'+
   '<span class="gmw"><button class="plus" data-gw="'+pre+'-1">−</button><b>'+x.w+'</b>/'+(x.t==='h'?x.wm:'<input class="num" data-gf="'+x.id+':wm" value="'+E(o.wm||'')+'" style="width:40px">')+'<button class="plus" data-gw="'+pre+'1">+</button></span>'+
@@ -134,13 +134,13 @@ function renderGM(){H.view='gm';H.enc=H.enc||encLoad();const e=H.enc,L=encList()
  if(e.log&&e.log.length)h+='<details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Журнал боя ('+e.log.length+')</summary><ul class="eorl">'+e.log.slice(-40).reverse().map(l=>'<li>'+E(l)+'</li>').join('')+'</ul></details>';
  h+='</div>';
  q('hz').innerHTML=h;bindGM();}
-function gmFind(t,id){return t==='h'?H.list.find(c=>c.id===id):H.enc.foes.find(f=>f.id===id);}
-function gmTouch(t,o){if(t==='h')heroSave(o);else encSave();}
+function gmFind(t,id){return t==='h'?H.list.find(c=>c.id===id):H.enc.foes.find(f=>f.id===id)||npcLoad().find(f=>f.id===id);}
+function gmTouch(t,o){if(t==='h')heroSave(o);else if(npcLoad().includes(o))npcSave();else encSave();}
 function bindGM(){const e=H.enc,Z=q('hz');
- q('gm-back').onclick=()=>renderList();q('gm-j').onclick=()=>renderJournal();q('gm-b').onclick=()=>renderBest();
+ q('gm-back').onclick=()=>renderList();q('gm-j').onclick=()=>renderJournal();q('gm-b').onclick=()=>showBest();
  Z.querySelectorAll('[data-groll]').forEach(b=>b.onclick=()=>{const f=gmFind('f',b.dataset.groll),bb=f&&bGet(f.bid);if(bb)bRoll(bb,f);});
- Z.querySelectorAll('[data-gbs]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.bsel=a.dataset.gbs;renderBest();});
- q('gm-new').onclick=()=>{if(e.rnd&&!confirm('Начать новый бой? Счёт раундов и журнал боя сбросятся.'))return;const keep=e.foes.length&&confirm('Оставить текущих противников?');e.rnd=1;e.turn=0;e.log=[];if(!keep)e.foes=[];encSave();renderGM();};
+ Z.querySelectorAll('[data-gbs]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.bsel=a.dataset.gbs;H.bopen=true;showBest();});
+ q('gm-new').onclick=()=>{if(e.rnd&&!confirm('Начать новый бой? Счёт раундов и журнал боя сбросятся.'))return;const keep=(e.foes.length||npcLoad().some(n=>n.fight))&&confirm('Оставить текущих противников?');e.rnd=1;e.turn=0;e.log=[];if(!keep){e.foes=[];npcLoad().forEach(n=>n.fight=false);npcSave();}encSave();renderGM();};
  q('gm-next').onclick=()=>{const L=encList();e.turn++;if(e.turn>=L.length){e.turn=0;toast('Все походили — нажми «Конец раунда»');}encSave();renderGM();};
  q('gm-eor').onclick=()=>{const L=encList(),all=[];L.forEach(x=>{const X=x.t==='h'?heroX(x.o,e.rnd):{TB:0,AP:0,maxW:x.wm,rnd:e.rnd};const m=endRound(x.o,X);if(m.length){all.push('— '+x.name+' —');m.forEach(s=>all.push(s));}gmTouch(x.t,x.o);});
   (e.log=e.log||[]).push('Раунд '+e.rnd+' окончен');all.forEach(s=>e.log.push(s));e.rnd++;e.turn=0;encSave();renderGM();msgDlg('Конец раунда '+(e.rnd-1),all.length?all:['Ни у кого состояния в конце раунда ничего не сделали.']);};
@@ -149,8 +149,8 @@ function bindGM(){const e=H.enc,Z=q('hz');
  Z.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{const [t,id,d]=b.dataset.ga.split(':'),o=gmFind(t,id);if(!o)return;o.advantage=Math.max(0,(o.advantage||0)+(+d));gmTouch(t,o);renderGM();});
  Z.querySelectorAll('.gmc [data-cd]').forEach(b=>b.onclick=()=>{const [t,id,k,d]=b.dataset.cd.split(':'),o=gmFind(t,id);if(!o)return;condSet(o,k,condN(o,k)+(+d));gmTouch(t,o);renderGM();});
  Z.querySelectorAll('[data-ca2]').forEach(s=>s.onchange=()=>{const [t,id]=s.dataset.ca2.split(':'),o=gmFind(t,id),k=s.value;if(!o||!k)return;condSet(o,k,condN(o,k)+1);gmTouch(t,o);renderGM();});
- Z.querySelectorAll('[data-gf]').forEach(i=>i.onchange=()=>{const [id,f]=i.dataset.gf.split(':'),o=gmFind('f',id);if(!o)return;o[f]=i.value;if(f==='wm'&&o.wounds==null)o.wounds=+i.value||0;encSave();if(f==='I'||f==='wm')renderGM();});
- Z.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=()=>{e.foes=e.foes.filter(f=>f.id!==b.dataset.gdel);encSave();renderGM();});
+ Z.querySelectorAll('[data-gf]').forEach(i=>i.onchange=()=>{const [id,f]=i.dataset.gf.split(':'),o=gmFind('f',id);if(!o)return;o[f]=i.value;if(f==='wm'&&o.wounds==null)o.wounds=+i.value||0;gmTouch('f',o);if(f==='I'||f==='wm')renderGM();});
+ Z.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=()=>{const n=npcLoad().find(f=>f.id===b.dataset.gdel);if(n){n.fight=false;npcSave();}else{e.foes=e.foes.filter(f=>f.id!==b.dataset.gdel);encSave();}renderGM();});
  Z.querySelectorAll('[data-gout]').forEach(b=>b.onclick=()=>{(e.out=e.out||[]).push(b.dataset.gout);encSave();renderGM();});
  Z.querySelectorAll('[data-gin]').forEach(a=>a.onclick=ev=>{ev.preventDefault();e.out=(e.out||[]).filter(x=>x!==a.dataset.gin);encSave();renderGM();});
  q('gm-fadd').onclick=()=>{const n=q('gm-fn').value.trim()||'Противник',I=q('gm-fi').value,w=q('gm-fw').value,k=Math.max(1,Math.min(20,+q('gm-fx').value||1));

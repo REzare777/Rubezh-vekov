@@ -654,6 +654,28 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
 .bchip i{font-style:normal;opacity:.5;font-size:11px}.bchip.o{background:rgba(60,90,120,.13)}
 .bedit{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}.bedit div{text-align:center}.bedit input{width:100%;padding:4px 2px;text-align:center}
 @media(max-width:900px){.bwrap{grid-template-columns:1fr}.blist{position:static}.bitems{max-height:240px}.bedit{grid-template-columns:repeat(6,1fr)}}
+.htabs{display:flex;gap:6px;margin:0 0 16px;border-bottom:1px solid #6e5a3c}
+.htab{padding:8px 18px;cursor:pointer;color:#cbb58a;font-family:Kurale,serif;font-size:18px;border:1px solid transparent;border-bottom:none;border-radius:6px 6px 0 0;margin-bottom:-1px}
+.htab small{opacity:.6;font-size:13px}.htab:hover{color:#f0d79a}.htab.on{background:#2c251d;border-color:#6e5a3c;color:#f0d79a}
+.ncards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+.ncard{display:flex;gap:12px;padding:14px}.ncard.fight{box-shadow:0 0 0 2px rgba(142,33,22,.55)}.ncard.down{opacity:.6}
+.nart{width:86px;height:86px;flex:none;object-fit:cover;border-radius:6px;border:2px solid rgba(165,120,44,.6)}
+.nart.none{display:flex;align-items:center;justify-content:center;font-family:"Ruslan Display",Kurale,serif;font-size:40px;color:var(--rub);background:rgba(165,120,44,.12)}
+.nb{flex:1;min-width:0}.nnm{font-family:"Ruslan Display",Kurale,serif;font-size:20px;color:var(--rub);border:none;background:transparent;padding:0;width:100%}
+.nnote{font-size:13px;padding:3px 6px;margin:4px 0;width:100%}.nrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px}
+.ntag{font-size:12px;background:rgba(142,33,22,.14);color:var(--rub);padding:1px 8px;border-radius:10px}
+.gmr.ally{background:rgba(60,110,60,.08)}
+.bcrumb{color:#cbb58a;margin:-6px 0 14px;font-size:15px}.bcrumb a{color:#e2c27c}
+.bcats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.bcat,.bcardm{display:block;padding:12px;text-decoration:none;color:inherit;transition:transform .15s}.bcat:hover,.bcardm:hover{transform:translateY(-3px) rotate(-.3deg)}
+.bcimg{height:110px;display:flex;gap:4px;align-items:center;justify-content:center;background:rgba(165,120,44,.12);border-radius:5px;overflow:hidden;font-size:44px}
+.bcimg img{height:100%;flex:1;min-width:0;object-fit:cover}
+.bcn{font-family:Kurale,serif;font-size:18px;color:var(--rub);margin-top:8px;line-height:1.15}.bcs{font-size:13px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.bcardm img,.bph{width:100%;height:140px;object-fit:cover;border-radius:5px;display:flex;align-items:center;justify-content:center;font-family:"Ruslan Display",Kurale,serif;font-size:54px;color:var(--rub);background:rgba(165,120,44,.12)}
+.bcard{max-width:900px}
+#r-best small{font-size:8px;letter-spacing:0;margin-left:-4px;margin-right:-4px}
+.ncards{grid-template-columns:repeat(auto-fill,minmax(370px,1fr))}
 </style>
 <script id="heroes-js">
 /* ===== Книга героев: создание и листы персонажей WFRP 4e ===== */
@@ -729,7 +751,7 @@ const isGM=()=>H.role==='gm'||(typeof GM!=='undefined'&&GM);
 
 async function refresh(soft){
  try{H.list=await Store().list();}catch(e){toast('Не удалось загрузить героев: '+(e.message||e));}
- if(H.view==='list')renderList();if(H.view==='gm')renderGM();if(H.view==='best')renderBest();
+ if(H.view==='list')renderList();if(H.view==='gm')renderGM();
  else if(H.view==='sheet'&&H.cur&&soft){const n=H.list.find(x=>x.id===H.cur.id);if(n&&n._upd!==H.cur._upd){H.cur=n;renderSheet();}}}
 
 /* ---------- расчёты ---------- */
@@ -770,11 +792,11 @@ function levelDone(c){const k=career(c);if(!k)return false;const L=c.level||1,ne
 function shell(){
  if(q('heroes'))return;
  const rail=document.createElement('div');rail.id='rail';
- rail.innerHTML='<button id="r-map" class="on" title="Карта мира">🗺<small>Карта</small></button><button id="r-her" title="Книга героев">⚔<small>Герои</small></button><span class="rsp"></span><button id="r-ui" title="Масштаб интерфейса">Aa<small>Масштаб</small></button>';
+ rail.innerHTML='<button id="r-map" class="on" title="Карта мира">🗺<small>Карта</small></button><button id="r-her" title="Книга героев">⚔<small>Герои</small></button><button id="r-best" title="Бестиарий (пароль мастера)">🐺<small>Бестиарий</small></button><span class="rsp"></span><button id="r-ui" title="Масштаб интерфейса">Aa<small>Масштаб</small></button>';
  const app=q('app');app.insertBefore(rail,app.firstChild);
  const h=document.createElement('div');h.id='heroes';h.innerHTML='<div class="hz" id="hz"></div>';document.body.appendChild(h);
  const t=document.createElement('div');t.id='htoast';document.body.appendChild(t);
- q('r-map').onclick=()=>show(false);q('r-her').onclick=()=>show(true);
+ q('r-map').onclick=()=>show(false);q('r-her').onclick=()=>{if(H.view==='best'||H.view==='bestlock')H.view='list';show(true);};q('r-best').onclick=()=>showBest();
  const pop=document.createElement('div');pop.id='uipop';document.body.appendChild(pop);pop.addEventListener('click',e=>e.stopPropagation());
  const cur=()=>{try{return +localStorage.getItem('rv_ui')||1;}catch(e){return 1;}};
  const setZ=z=>{z=Math.round(Math.min(1.6,Math.max(.7,z))*20)/20;document.documentElement.style.setProperty('--z',z);try{localStorage.setItem('rv_ui',z);}catch(e){}draw();clearTimeout(setZ.t);setZ.t=setTimeout(()=>window.dispatchEvent(new Event('resize')),60);};
@@ -782,12 +804,13 @@ function shell(){
   q('ui-m').onclick=()=>setZ(cur()-.1);q('ui-p').onclick=()=>setZ(cur()+.1);q('ui-r').onclick=()=>setZ(1);q('ui-s').onchange=e=>setZ(e.target.value/100);};
  q('r-ui').onclick=e=>{e.stopPropagation();draw();pop.classList.toggle('on');};
  document.addEventListener('click',e=>{if(!pop.contains(e.target)&&e.target.id!=='r-ui')pop.classList.remove('on');});}
-async function show(on){
- document.body.classList.toggle('heroes',on);q('r-map').classList.toggle('on',!on);q('r-her').classList.toggle('on',on);
+function railOn(id){['r-map','r-her','r-best'].forEach(k=>q(k)&&q(k).classList.toggle('on',k===id));}
+async function show(on,which){
+ document.body.classList.toggle('heroes',on);railOn(!on?'r-map':which==='best'?'r-best':'r-her');H.rulesOK=false;
  if(!on){setTimeout(()=>{try{map.invalidateSize();}catch(e){}},50);return;}
  q('hz').innerHTML='<div class="hbar"><h1>Книга героев</h1></div><p class="hst">Открываю книгу…</p>';
- try{await loadRules();}catch(e){q('hz').innerHTML='<div class="hbar"><h1>Книга героев</h1></div><div class="parch">Сначала войди паролем группы — правила и листы закрыты так же, как карты.</div>';return;}
- await cloudInit();H.view=(H.view==='sheet'&&H.cur)||H.view==='gm'||H.view==='best'?H.view:'list';await refresh();if(H.view==='sheet')renderSheet();
+ try{await loadRules();H.rulesOK=true;}catch(e){q('hz').innerHTML='<div class="hbar"><h1>Книга героев</h1></div><div class="parch">Сначала войди паролем группы — правила и листы закрыты так же, как карты.</div>';return;}
+ await cloudInit();H.view=which==='best'?'bestwait':(H.view==='sheet'&&H.cur)||H.view==='gm'?H.view:'list';await refresh();if(H.view==='sheet')renderSheet();
  clearInterval(H.poll);H.poll=setInterval(()=>{if(document.body.classList.contains('heroes')&&H.mode==='cloud')remoteChanged();},25000);}
 function bar(extra){
  const st=H.mode==='cloud'?('☁ Общая книга'+(H.role==='gm'?' · мастер':'')):'💾 На этом устройстве';
@@ -796,19 +819,25 @@ function bar(extra){
 /* ---------- список ---------- */
 function renderList(){
  H.view='list';const r=R();
- let h=bar('<button class="btn" id="h-new">✠ Новый герой</button>'+(H.mode==='cloud'?' <button class="btn g s" id="h-claim">Забрать героя по коду</button>':'')+' <button class="btn g s" id="h-imp">Загрузить из файла</button>'+(H.mode!=='cloud'||isGM()?' <button class="btn g s" id="h-gm">🛡 Экран мастера</button>':'')+(H.mode!=='cloud'||isGM()?' <button class="btn g s" id="h-bs">🐺 Бестиарий</button>':'')+' <button class="btn g s" id="h-jr">📖 Журнал сессий</button>');
+ let h=bar('<button class="btn" id="h-new">✠ Новый герой</button>'+(H.mode==='cloud'?' <button class="btn g s" id="h-claim">Забрать героя по коду</button>':'')+' <button class="btn g s" id="h-imp">Загрузить из файла</button>'+(H.mode!=='cloud'||isGM()?' <button class="btn g s" id="h-gm">🛡 Экран мастера</button>':'')+' <button class="btn g s" id="h-jr">📖 Журнал сессий</button>');
  const mine=H.list.filter(c=>H.mode!=='cloud'||c._owner===H.me),other=H.list.filter(c=>!mine.includes(c));
  const card=c=>{const k=r.cmap[c.careerId],l=k?k.levels[(c.level||1)-1]:null,race=(r.races[c.race]||{}).name||'';
   return '<div class="parch card" data-id="'+c.id+'"><div class="seal">'+(c.level||1)+'</div><div class="nm">'+E(c.name||'Безымянный')+'</div><div class="mut">'+E(race)+(l?' · '+E(l.name):'')+'</div>'+
   '<div class="mut">'+(k?E(k.name)+' · '+stat(l.status):'')+'</div><div class="who">Опыт: '+((c.xp||{}).cur||0)+' · Раны: '+(c.wounds==null?maxWounds(c):c.wounds)+'/'+maxWounds(c)+'</div></div>';};
+ const gmT=isGM(),NP=gmT?npcLoad():[];if(!gmT)H.tab='h';const tab=H.tab||'h';
+ if(gmT)h+='<div class="htabs"><span class="htab'+(tab==='h'?' on':'')+'" data-ht="h">⚔ Герои <small>'+(H.list.length+NP.filter(n=>n.tab==='h').length)+'</small></span><span class="htab'+(tab==='n'?' on':'')+'" data-ht="n">👹 Враги и НПС <small>'+NP.filter(n=>n.tab!=='h').length+'</small></span></div>';
+ if(tab==='n'){const L=NP.filter(n=>n.tab!=='h');h+=L.length?'<div class="ncards">'+L.map(npcCard).join('')+'</div>':'<div class="parch" style="max-width:640px"><h2>Пока никого</h2><p>Открой бестиарий (🐺 слева), выбери существо и нажми «➜ В Книгу героев → во вкладку «Враги и НПС»». Здесь они живут между сессиями: раны, состояния, заметки. Кнопка «⚔ В бой» ставит их на экран мастера.</p></div>';}
+ else{
  if(!H.list.length)h+='<div class="parch" style="max-width:640px"><h2>Страницы пусты</h2><p>В этой книге пока нет ни одного героя. Нажми «Новый герой» — создание идёт по шагам из книги правил: народ, класс и карьера, характеристики, навыки и таланты, имущество и последние штрихи. За доверие к броскам кубов полагается опыт.</p><div class="orn">❦ ✠ ❦</div></div>';
  if(mine.length)h+=(other.length?'<h3 style="color:#e2c27c;font-family:Kurale">Мои герои</h3>':'')+'<div class="cards">'+mine.map(card).join('')+'</div>';
  if(other.length)h+='<h3 style="color:#e2c27c;font-family:Kurale;margin-top:28px">'+(isGM()?'Герои игроков':'Спутники')+'</h3><div class="cards">'+other.map(card).join('')+'</div>';
+ const al=NP.filter(n=>n.tab==='h');if(al.length)h+='<h3 style="color:#e2c27c;font-family:Kurale;margin-top:28px">Спутники и союзники</h3><div class="ncards">'+al.map(npcCard).join('')+'</div>';}
  q('hz').innerHTML=h;
+ q('hz').querySelectorAll('[data-ht]').forEach(t=>t.onclick=()=>{H.tab=t.dataset.ht;renderList();});npcBind(q('hz'),renderList);
  q('hz').querySelectorAll('.card').forEach(el=>el.onclick=()=>{H.cur=H.list.find(c=>c.id===el.dataset.id);H.adv=false;renderSheet();});
  q('h-new').onclick=()=>startWizard();
  if(q('h-claim'))q('h-claim').onclick=claimDlg;
- q('h-imp').onclick=importFile;if(q('h-gm'))q('h-gm').onclick=()=>renderGM();if(q('h-bs'))q('h-bs').onclick=()=>renderBest();q('h-jr').onclick=()=>renderJournal();}
+ q('h-imp').onclick=importFile;if(q('h-gm'))q('h-gm').onclick=()=>renderGM();q('h-jr').onclick=()=>renderJournal();}
 async function claimDlg(){const id=prompt('Номер героя (из его листа, строка «Код переноса», первая часть):');if(!id)return;const code=prompt('Код переноса:');if(!code)return;
  const ok=await Cloud.claim(id.trim(),code.trim());toast(ok?'Герой теперь твой на этом устройстве':'Не подошло — проверь номер и код');await refresh();}
 function importFile(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const c=JSON.parse(await i.files[0].text());if(!c.ch||!c.race)throw 0;c.id=uuid();if(H.mode==='cloud')c._new=true;delete c._owner;await Store().save(c);toast('Герой загружен');await refresh();}catch(e){toast('Это не файл героя');}};i.click();}
@@ -1509,7 +1538,7 @@ function encLoad(){try{return JSON.parse(localStorage.getItem('rv_enc')||'null')
 function encSave(){try{localStorage.setItem('rv_enc',JSON.stringify(H.enc));}catch(e){}}
 function encList(){const e=H.enc,out=new Set(e.out||[]);
  const hs=H.list.filter(c=>!out.has(c.id)).map(c=>({t:'h',id:c.id,o:c,name:c.name||'Безымянный',I:chVal(c,4),Ag:chVal(c,5),w:curW(c),wm:maxWounds(c)}));
- const fs=e.foes.map(f=>({t:'f',id:f.id,o:f,name:f.name||'Противник',I:+f.I||0,Ag:+f.Ag||0,w:f.wounds==null?+f.wm||0:f.wounds,wm:+f.wm||0}));
+ const fs=e.foes.concat(typeof npcLoad==='function'?npcLoad().filter(n=>n.fight):[]).map(f=>({t:'f',id:f.id,o:f,name:f.name||'Противник',I:+f.I||0,Ag:+f.Ag||0,w:f.wounds==null?+f.wm||0:f.wounds,wm:+f.wm||0}));
  return hs.concat(fs).sort((a,b)=>b.I-a.I||b.Ag-a.Ag||a.name.localeCompare(b.name,'ru'));}
 function renderGM(){H.view='gm';H.enc=H.enc||encLoad();const e=H.enc,L=encList();if(e.turn>=L.length)e.turn=0;
  let h=bar('<button class="btn g s" id="gm-back">← К списку</button> <button class="btn g s" id="gm-b">🐺 Бестиарий</button> <button class="btn g s" id="gm-j">📖 Журнал сессий</button>');
@@ -1518,7 +1547,7 @@ function renderGM(){H.view='gm';H.enc=H.enc||encLoad();const e=H.enc,L=encList()
  h+='<p class="mut" style="margin:4px 0 10px">Порядок — по Инициативе (при равенстве — по Ловкости). Раны, преимущество и состояния героев сохраняются в их листах. Противники хранятся на этом устройстве.</p>';
  h+='<div class="gmtab"><div class="gmr gmh"><span></span><span>Участник</span><span>И</span><span>Раны</span><span>Преим.</span><span>Состояния</span><span>Ресурсы</span><span></span></div>';
  L.forEach((x,i)=>{const o=x.o,pre=x.t+':'+x.id+':',cur=e.rnd&&i===e.turn,pen=condWorst(o);
-  h+='<div class="gmr'+(cur?' cur':'')+(x.w<=0?' down':'')+(x.t==='f'?' foe':'')+'"><span class="gmm">'+(cur?'▶':'')+'</span>'+
+  h+='<div class="gmr'+(cur?' cur':'')+(x.w<=0?' down':'')+(x.t==='f'?(x.o.tab==='h'?' ally':' foe'):'')+'"><span class="gmm">'+(cur?'▶':'')+'</span>'+
   '<span class="gmn">'+(x.t==='h'?'<a href="#" data-gh="'+x.id+'">'+E(x.name)+'</a><small class="mut">'+E(((R().races[o.race]||{}).name||'')+(career(o)?' · '+career(o).name:''))+'</small>':'<input data-gf="'+x.id+':name" value="'+E(o.name)+'" placeholder="Противник"><small><input data-gf="'+x.id+':note" value="'+E(o.note||'')+'" placeholder="заметка: РВ, КБ, оружие…"></small>')+'</span>'+
   '<span>'+(x.t==='h'?'<b>'+x.I+'</b>':'<input class="num" data-gf="'+x.id+':I" value="'+E(o.I||'')+'" style="width:44px">')+'</span>'+
   '<span class="gmw"><button class="plus" data-gw="'+pre+'-1">−</button><b>'+x.w+'</b>/'+(x.t==='h'?x.wm:'<input class="num" data-gf="'+x.id+':wm" value="'+E(o.wm||'')+'" style="width:40px">')+'<button class="plus" data-gw="'+pre+'1">+</button></span>'+
@@ -1532,13 +1561,13 @@ function renderGM(){H.view='gm';H.enc=H.enc||encLoad();const e=H.enc,L=encList()
  if(e.log&&e.log.length)h+='<details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Журнал боя ('+e.log.length+')</summary><ul class="eorl">'+e.log.slice(-40).reverse().map(l=>'<li>'+E(l)+'</li>').join('')+'</ul></details>';
  h+='</div>';
  q('hz').innerHTML=h;bindGM();}
-function gmFind(t,id){return t==='h'?H.list.find(c=>c.id===id):H.enc.foes.find(f=>f.id===id);}
-function gmTouch(t,o){if(t==='h')heroSave(o);else encSave();}
+function gmFind(t,id){return t==='h'?H.list.find(c=>c.id===id):H.enc.foes.find(f=>f.id===id)||npcLoad().find(f=>f.id===id);}
+function gmTouch(t,o){if(t==='h')heroSave(o);else if(npcLoad().includes(o))npcSave();else encSave();}
 function bindGM(){const e=H.enc,Z=q('hz');
- q('gm-back').onclick=()=>renderList();q('gm-j').onclick=()=>renderJournal();q('gm-b').onclick=()=>renderBest();
+ q('gm-back').onclick=()=>renderList();q('gm-j').onclick=()=>renderJournal();q('gm-b').onclick=()=>showBest();
  Z.querySelectorAll('[data-groll]').forEach(b=>b.onclick=()=>{const f=gmFind('f',b.dataset.groll),bb=f&&bGet(f.bid);if(bb)bRoll(bb,f);});
- Z.querySelectorAll('[data-gbs]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.bsel=a.dataset.gbs;renderBest();});
- q('gm-new').onclick=()=>{if(e.rnd&&!confirm('Начать новый бой? Счёт раундов и журнал боя сбросятся.'))return;const keep=e.foes.length&&confirm('Оставить текущих противников?');e.rnd=1;e.turn=0;e.log=[];if(!keep)e.foes=[];encSave();renderGM();};
+ Z.querySelectorAll('[data-gbs]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.bsel=a.dataset.gbs;H.bopen=true;showBest();});
+ q('gm-new').onclick=()=>{if(e.rnd&&!confirm('Начать новый бой? Счёт раундов и журнал боя сбросятся.'))return;const keep=(e.foes.length||npcLoad().some(n=>n.fight))&&confirm('Оставить текущих противников?');e.rnd=1;e.turn=0;e.log=[];if(!keep){e.foes=[];npcLoad().forEach(n=>n.fight=false);npcSave();}encSave();renderGM();};
  q('gm-next').onclick=()=>{const L=encList();e.turn++;if(e.turn>=L.length){e.turn=0;toast('Все походили — нажми «Конец раунда»');}encSave();renderGM();};
  q('gm-eor').onclick=()=>{const L=encList(),all=[];L.forEach(x=>{const X=x.t==='h'?heroX(x.o,e.rnd):{TB:0,AP:0,maxW:x.wm,rnd:e.rnd};const m=endRound(x.o,X);if(m.length){all.push('— '+x.name+' —');m.forEach(s=>all.push(s));}gmTouch(x.t,x.o);});
   (e.log=e.log||[]).push('Раунд '+e.rnd+' окончен');all.forEach(s=>e.log.push(s));e.rnd++;e.turn=0;encSave();renderGM();msgDlg('Конец раунда '+(e.rnd-1),all.length?all:['Ни у кого состояния в конце раунда ничего не сделали.']);};
@@ -1547,8 +1576,8 @@ function bindGM(){const e=H.enc,Z=q('hz');
  Z.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{const [t,id,d]=b.dataset.ga.split(':'),o=gmFind(t,id);if(!o)return;o.advantage=Math.max(0,(o.advantage||0)+(+d));gmTouch(t,o);renderGM();});
  Z.querySelectorAll('.gmc [data-cd]').forEach(b=>b.onclick=()=>{const [t,id,k,d]=b.dataset.cd.split(':'),o=gmFind(t,id);if(!o)return;condSet(o,k,condN(o,k)+(+d));gmTouch(t,o);renderGM();});
  Z.querySelectorAll('[data-ca2]').forEach(s=>s.onchange=()=>{const [t,id]=s.dataset.ca2.split(':'),o=gmFind(t,id),k=s.value;if(!o||!k)return;condSet(o,k,condN(o,k)+1);gmTouch(t,o);renderGM();});
- Z.querySelectorAll('[data-gf]').forEach(i=>i.onchange=()=>{const [id,f]=i.dataset.gf.split(':'),o=gmFind('f',id);if(!o)return;o[f]=i.value;if(f==='wm'&&o.wounds==null)o.wounds=+i.value||0;encSave();if(f==='I'||f==='wm')renderGM();});
- Z.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=()=>{e.foes=e.foes.filter(f=>f.id!==b.dataset.gdel);encSave();renderGM();});
+ Z.querySelectorAll('[data-gf]').forEach(i=>i.onchange=()=>{const [id,f]=i.dataset.gf.split(':'),o=gmFind('f',id);if(!o)return;o[f]=i.value;if(f==='wm'&&o.wounds==null)o.wounds=+i.value||0;gmTouch('f',o);if(f==='I'||f==='wm')renderGM();});
+ Z.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=()=>{const n=npcLoad().find(f=>f.id===b.dataset.gdel);if(n){n.fight=false;npcSave();}else{e.foes=e.foes.filter(f=>f.id!==b.dataset.gdel);encSave();}renderGM();});
  Z.querySelectorAll('[data-gout]').forEach(b=>b.onclick=()=>{(e.out=e.out||[]).push(b.dataset.gout);encSave();renderGM();});
  Z.querySelectorAll('[data-gin]').forEach(a=>a.onclick=ev=>{ev.preventDefault();e.out=(e.out||[]).filter(x=>x!==a.dataset.gin);encSave();renderGM();});
  q('gm-fadd').onclick=()=>{const n=q('gm-fn').value.trim()||'Противник',I=q('gm-fi').value,w=q('gm-fw').value,k=Math.max(1,Math.min(20,+q('gm-fx').value||1));
@@ -1629,53 +1658,55 @@ function bProxy(b,foe){const ch={};CK.forEach((k,i)=>{const v=b.ch[i+1];ch[k]={i
  if(!src.cond)src.cond={};Object.defineProperty(p,'cond',{get:()=>src.cond,set:v=>{src.cond=v;},enumerable:true});
  return p;}
 function bRoll(b,foe){const p=bProxy(b,foe);openRoll(p,{kind:p.weapons.length?'attack':'char',weapon:p.weapons.length?0:null,sel:p.weapons.length?null:0,combat:!!p.weapons.length});}
-function bAfter(c){if(c.foe)encSave();}
-function bBack(){if(H.view==='gm')renderGM();else if(H.view==='best')renderBest();}
+function bAfter(c){if(c.foe){if(npcLoad().includes(c.foe))npcSave();else encSave();}}
+function bBack(){if(H.view==='gm')renderGM();else if(H.view==='best')renderBest();else if(H.view==='list')renderList();}
 /* картинка: уменьшаем до 320px, jpeg */
 function bPickArt(id,done){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,320/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);const A=bArt();A[id]=cv.toDataURL('image/jpeg',.82);if(bArtSave(A))done();};img.src=r.result;};r.readAsDataURL(f);};i.click();}
 function dataBlob(u){const [h,d]=u.split(',');const bin=atob(d),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/:(.*?);/)||[])[1]||'image/jpeg'});}
 
 function bStatTable(b){return '<table class="bst"><tr>'+BCH.map(x=>'<th>'+x+'</th>').join('')+'</tr><tr>'+b.ch.map(v=>'<td>'+(v==null?'–':v)+'</td>').join('')+'</tr></table>';}
 function bChips(L,cls){return (L||[]).map(t=>{const d=bTraitInfo(t);return '<span class="bchip'+(cls?' '+cls:'')+'"'+(d?' title="'+E(d)+'"':'')+'>'+E(t)+(d?' <i>ⓘ</i>':'')+'</span>';}).join(' ');}
-function renderBest(){H.view='best';const r=R(),all=bAll(),A=bArt(),Bq=H.bq||'',Bg=H.bg||'';
- const groups=[...new Set(all.map(b=>b.g))];
- const L=all.filter(b=>(!Bg||b.g===Bg)&&(!Bq||lc(b.n+' '+b.g+' '+(b.tr||[]).join(' ')).includes(lc(Bq))));
- if(!H.bsel||!all.find(b=>b.id===H.bsel))H.bsel=(L[0]||{}).id;const b=bGet(H.bsel);
- let h=bar('<button class="btn g s" id="bs-back">← К списку</button> <button class="btn g s" id="bs-gm">🛡 Экран мастера</button> <button class="btn g s" id="bs-new">+ Своё существо</button>');
- h+='<div class="bwrap"><div class="parch blist"><input id="bs-q" placeholder="Найти: имя, группа, черта…" value="'+E(Bq)+'"><select id="bs-g"><option value="">Все группы ('+all.length+')</option>'+groups.map(g=>'<option'+(g===Bg?' selected':'')+'>'+E(g)+'</option>').join('')+'</select><div class="bitems">';
- let lg=null;L.forEach(x=>{if(x.g!==lg){lg=x.g;h+='<div class="bgrp">'+E(x.g)+'</div>';}h+='<a href="#" class="bit'+(x.id===H.bsel?' on':'')+'" data-bs="'+E(x.id)+'">'+(A[x.id]?'<img src="'+A[x.id]+'">':'')+'<span>'+E(x.n)+(x.custom?' <small class="mut">· своё</small>':'')+'</span><small>Зд '+(x.ch[11]??'–')+'</small></a>';});
- if(!L.length)h+='<p class="mut">Ничего не нашлось.</p>';
- h+='</div></div><div class="parch bcard">';
- if(b){const W=bWeapons(b),ap=bArmour(b);
-  h+='<div class="bhead">'+(A[b.id]?'<img class="bart" src="'+A[b.id]+'">':'<div class="bart none" title="Своя картинка уйдёт в Discord вместе с броском">нет арта</div>')+'<div style="flex:1"><h2 style="margin:0">'+E(b.n)+'</h2><div class="mut">'+E(b.g)+(b.st?' · '+E(b.st):'')+' · '+E(b.custom?'своё существо':b.src)+'</div>'+
-   '<div class="rowx" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button class="btn" id="bs-roll">🎲 Бросок</button><input id="bs-k" type="number" class="num" value="1" min="1" max="20" style="width:56px" title="Сколько"><button class="btn g" id="bs-fight">⚔ В бой</button>'+
-   '<button class="btn g s" id="bs-art">🖼 '+(A[b.id]?'Сменить арт':'Арт')+'</button>'+(A[b.id]?'<button class="btn g s" id="bs-artx">Убрать арт</button>':'')+'<button class="btn g s" id="bs-copy">✎ '+(b.custom?'Изменить':'Копия для правки')+'</button>'+(b.custom?'<button class="btn g s" id="bs-del">Удалить</button>':'')+'</div></div></div>';
-  h+=bStatTable(b);
-  h+='<div class="bsum mut">Бонус силы '+B(b.ch[3]||0)+' · Бонус выносливости '+B(b.ch[4]||0)+' · Броня '+ap+' · Размер: '+SIZE_N[bSize(b)]+'</div>';
-  if(W.length)h+='<h3><span>Атаки</span></h3><div class="rowx" style="flex-wrap:wrap;gap:6px">'+W.map((w,i)=>'<span class="opt" data-bw="'+i+'">🎲 '+E(w.name)+' <b>урон '+E(w.dmg.replace('+',''))+'</b></span>').join('')+'</div>';
-  h+='<h3><span>Черты</span></h3><div>'+bChips(b.tr)+'</div>';
-  if((b.opt||[]).length)h+='<h3><span>Дополнительные черты</span></h3><div class="mut" style="font-size:13px;margin-bottom:4px">Мастер может дать их отдельному существу.</div><div>'+bChips(b.opt,'o')+'</div>';
-  if(b.sk&&Object.keys(b.sk).length)h+='<h3><span>Навыки</span></h3><div class="rowx" style="flex-wrap:wrap;gap:6px">'+Object.keys(b.sk).map(s=>'<span class="opt" data-bk="'+E(s)+'">'+E(s)+' <b>'+b.sk[s]+'</b></span>').join('')+'</div>';
-  if((b.tal||[]).length)h+='<h3><span>Таланты</span></h3><p>'+E(b.tal.join(', '))+'</p>';
-  if(b.eq)h+='<h3><span>Имущество</span></h3><p>'+E(b.eq)+'</p>';
-  if(b.note)h+='<div class="note">'+E(b.note)+'</div>';
-  h+='<p class="mut" style="font-size:12.5px;margin-top:12px">Наведи на черту — покажется её описание. При броске игроки в Discord видят имя существа и твой арт. Арт и свои существа хранятся только на этом устройстве.</p>';}
- else h+='<p class="mut">Выбери существо слева.</p>';
- h+='</div></div>';q('hz').innerHTML=h;bindBest();}
-function bindBest(){const b=bGet(H.bsel),Z=q('hz');
- q('bs-back').onclick=()=>renderList();q('bs-gm').onclick=()=>renderGM();q('bs-new').onclick=()=>bEdit(null);
- q('bs-q').oninput=e=>{H.bq=e.target.value;renderBest();const i=q('bs-q');i.focus();i.setSelectionRange(i.value.length,i.value.length);};
- q('bs-g').onchange=e=>{H.bg=e.target.value;renderBest();};
- Z.querySelectorAll('[data-bs]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.bsel=a.dataset.bs;renderBest();});
+function bCardMini(x,A){return '<a href="#" class="parch bcardm" data-bs="'+E(x.id)+'">'+(A[x.id]?'<img src="'+A[x.id]+'">':'<div class="bph">'+E(x.n[0])+'</div>')+'<div class="bcn">'+E(x.n)+'</div><div class="mut bcs">Зд '+(x.ch[11]??'–')+' · ББ '+(x.ch[1]??'–')+' · В '+(x.ch[4]??'–')+(x.custom?' · своё':'')+'</div></a>';}
+function renderBest(){H.view='best';const all=bAll(),A=bArt(),Bq=H.bq||'',Bg=H.bg||'';
+ const b=H.bopen?bGet(H.bsel):null;if(!b)H.bopen=false;
+ let crumbs='<a href="#" data-bcat="">Каталоги</a>'+(Bg?' › <a href="#" data-bcat="'+E(Bg)+'">'+E(Bg)+'</a>':'')+(b?' › '+E(b.n):'');
+ let h='<div class="hbar"><h1>Бестиарий</h1><button class="btn g s" id="bs-gm">🛡 Экран мастера</button> <button class="btn g s" id="bs-new">+ Своё существо</button><span class="sp"></span><input id="bs-q" placeholder="🔍 Найти: имя, черта…" value="'+E(Bq)+'" style="width:240px"></div>';
+ h+='<div class="bcrumb">'+crumbs+'</div>';
+ if(b)h+=bDetail(b,A);
+ else if(Bq){const L=all.filter(x=>lc(x.n+' '+x.g+' '+(x.tr||[]).join(' ')).includes(lc(Bq)));h+=L.length?'<div class="bgrid">'+L.map(x=>bCardMini(x,A)).join('')+'</div>':'<p class="mut" style="color:#cbb58a">Ничего не нашлось.</p>';}
+ else if(Bg){const L=all.filter(x=>x.g===Bg);h+='<div class="bgrid">'+L.map(x=>bCardMini(x,A)).join('')+'</div>';}
+ else{const G=[...new Set(all.map(x=>x.g))];h+='<div class="bcats">'+G.map(g=>{const L=all.filter(x=>x.g===g),arts=L.filter(x=>A[x.id]).slice(0,3);
+  return '<a href="#" class="parch bcat" data-bcat="'+E(g)+'"><div class="bcimg">'+(arts.length?arts.map(x=>'<img src="'+A[x.id]+'">').join(''):'<span>📜</span>')+'</div><div class="bcn">'+E(g)+'</div><div class="mut bcs">'+L.length+' '+(L.length%10===1&&L.length%100!==11?'запись':L.length%10>=2&&L.length%10<=4&&(L.length%100<10||L.length%100>=20)?'записи':'записей')+'</div></a>';}).join('')+'</div>';}
+ q('hz').innerHTML=h;bindBest(b);}
+function bDetail(b,A){const W=bWeapons(b),ap=bArmour(b);
+ let h='<div class="parch bcard"><div class="bhead">'+(A[b.id]?'<img class="bart" src="'+A[b.id]+'">':'<div class="bart none" title="Своя картинка уйдёт в Discord вместе с броском">нет арта</div>')+'<div style="flex:1"><h2 style="margin:0">'+E(b.n)+'</h2><div class="mut">'+E(b.g)+(b.st?' · '+E(b.st):'')+' · '+E(b.custom?'своё существо':b.src)+'</div>'+
+   '<div class="rowx" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button class="btn" id="bs-roll">🎲 Бросок</button><input id="bs-k" type="number" class="num" value="1" min="1" max="20" style="width:56px" title="Сколько"><button class="btn g" id="bs-fight" title="Временный противник прямо на экран мастера">⚔ В бой</button><select id="bs-to" style="width:auto"><option value="">➜ В Книгу героев…</option><option value="n">во вкладку «Враги и НПС»</option><option value="h">во вкладку «Герои»</option></select></div>'+
+   '<div class="rowx" style="margin-top:6px;flex-wrap:wrap;gap:6px"><button class="btn g s" id="bs-art">🖼 '+(A[b.id]?'Сменить арт':'Арт')+'</button>'+(A[b.id]?'<button class="btn g s" id="bs-artx">Убрать арт</button>':'')+'<button class="btn g s" id="bs-copy">✎ '+(b.custom?'Изменить':'Копия для правки')+'</button>'+(b.custom?'<button class="btn g s" id="bs-del">Удалить</button>':'')+'</div></div></div>';
+ h+=bStatTable(b);
+ h+='<div class="bsum mut">Бонус силы '+B(b.ch[3]||0)+' · Бонус выносливости '+B(b.ch[4]||0)+' · Броня '+ap+' · Размер: '+SIZE_N[bSize(b)]+'</div>';
+ if(W.length)h+='<h3><span>Атаки</span></h3><div class="rowx" style="flex-wrap:wrap;gap:6px">'+W.map((w,i)=>'<span class="opt" data-bw="'+i+'">🎲 '+E(w.name)+' <b>урон '+E(w.dmg.replace('+',''))+'</b></span>').join('')+'</div>';
+ h+='<h3><span>Черты</span></h3><div>'+bChips(b.tr)+'</div>';
+ if((b.opt||[]).length)h+='<h3><span>Дополнительные черты</span></h3><div class="mut" style="font-size:13px;margin-bottom:4px">Мастер может дать их отдельному существу.</div><div>'+bChips(b.opt,'o')+'</div>';
+ if(b.sk&&Object.keys(b.sk).length)h+='<h3><span>Навыки</span></h3><div class="rowx" style="flex-wrap:wrap;gap:6px">'+Object.keys(b.sk).map(s=>'<span class="opt" data-bk="'+E(s)+'">'+E(s)+' <b>'+b.sk[s]+'</b></span>').join('')+'</div>';
+ if((b.tal||[]).length)h+='<h3><span>Таланты</span></h3><p>'+E(b.tal.join(', '))+'</p>';
+ if(b.eq)h+='<h3><span>Имущество</span></h3><p>'+E(b.eq)+'</p>';
+ if(b.note)h+='<div class="note">'+E(b.note)+'</div>';
+ return h+'<p class="mut" style="font-size:12.5px;margin-top:12px">Наведи на черту — покажется её описание. При броске игроки в Discord видят имя существа и твой арт. Арт и свои существа хранятся только на этом устройстве.</p></div>';}
+function bindBest(b){const Z=q('hz');
+ q('bs-gm').onclick=()=>{railOn('r-her');renderGM();};q('bs-new').onclick=()=>bEdit(null);
+ q('bs-q').oninput=e=>{H.bq=e.target.value;H.bopen=false;renderBest();const i=q('bs-q');i.focus();i.setSelectionRange(i.value.length,i.value.length);};
+ Z.querySelectorAll('[data-bcat]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.bg=a.dataset.bcat;H.bq='';H.bopen=false;renderBest();});
+ Z.querySelectorAll('[data-bs]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.bsel=a.dataset.bs;H.bopen=true;const x=bGet(H.bsel);if(x&&!H.bq)H.bg=x.g;renderBest();Z.scrollTop=0;});
  if(!b)return;
  q('bs-roll').onclick=()=>bRoll(b);
  Z.querySelectorAll('[data-bw]').forEach(e=>e.onclick=()=>{const p=bProxy(b);openRoll(p,{kind:'attack',weapon:+e.dataset.bw,combat:true});});
  Z.querySelectorAll('[data-bk]').forEach(e=>e.onclick=()=>openRoll(bProxy(b),{kind:'skill',sel:e.dataset.bk}));
  q('bs-fight').onclick=()=>{const k=Math.max(1,Math.min(20,+q('bs-k').value||1));bToFight(b,k);toast((k>1?k+' × ':'')+b.n+' — на экране мастера');};
+ q('bs-to').onchange=e=>{const t=e.target.value;if(!t)return;const k=Math.max(1,Math.min(20,+q('bs-k').value||1));npcAdd(b,t,k);e.target.value='';toast((k>1?k+' × ':'')+b.n.split(' — ')[0]+' → Книга героев, вкладка «'+(t==='h'?'Герои':'Враги и НПС')+'»');};
  q('bs-art').onclick=()=>bPickArt(b.id,renderBest);
  if(q('bs-artx'))q('bs-artx').onclick=()=>{const A=bArt();delete A[b.id];bArtSave(A);renderBest();};
  q('bs-copy').onclick=()=>bEdit(b);
- if(q('bs-del'))q('bs-del').onclick=()=>{if(!confirm('Удалить «'+b.n+'»?'))return;bCustomSave(bCustom().filter(x=>x.id!==b.id));H.bsel=null;renderBest();};}
+ if(q('bs-del'))q('bs-del').onclick=()=>{if(!confirm('Удалить «'+b.n+'»?'))return;bCustomSave(bCustom().filter(x=>x.id!==b.id));H.bopen=false;renderBest();};}
 function bToFight(b,k){H.enc=H.enc||encLoad();const e=H.enc,base=b.n.split(' — ')[0].split(',')[0];const same=e.foes.filter(f=>f.bid===b.id).length;
  for(let i=1;i<=k;i++){const n=k>1||same?base+' '+(same+i):base;e.foes.push({id:'f'+Date.now().toString(36)+i,bid:b.id,name:n,I:b.ch[5]??'',Ag:b.ch[6]??'',wm:b.ch[11]??'',wounds:b.ch[11]??null,advantage:0,cond:{},note:'Броня '+bArmour(b)+(bWeapons(b).length?' · '+bWeapons(b).map(w=>w.name+' '+w.dmg.replace('+','')).join(', '):'')});}
  encSave();}
@@ -1697,7 +1728,37 @@ function bEdit(src){const own=src&&src.custom,o=src?JSON.parse(JSON.stringify(sr
   const nb={id:own?o.id:'c'+Date.now().toString(36),custom:true,n,g:q('be-g').value.trim()||'Свои существа',src:'своё',ch,tr:split(q('be-t').value),opt:split(q('be-o').value),sk:skO,tal:o.tal||[],eq:o.eq||'',st:o.st||'',note:q('be-no').value.trim()};
   const L=bCustom().filter(x=>x.id!==nb.id);L.unshift(nb);bCustomSave(L);
   if(src&&!own){const A=bArt();if(A[src.id]&&!A[nb.id]){A[nb.id]=A[src.id];bArtSave(A);}}
-  box.remove();H.bsel=nb.id;renderBest();};}
+  box.remove();H.bsel=nb.id;H.bopen=true;H.bg=nb.g;H.bq='';renderBest();};}
+
+/* ===================== ВРАГИ, НПС И СПУТНИКИ (экземпляры из бестиария) ===================== */
+function npcLoad(){if(!H.npc){try{H.npc=JSON.parse(localStorage.getItem('rv_npc')||'[]');}catch(e){H.npc=[];}}return H.npc;}
+function npcSave(){try{localStorage.setItem('rv_npc',JSON.stringify(npcLoad()));}catch(e){toast('Не удалось сохранить: память браузера заполнена');}}
+function npcAdd(b,tab,k){const L=npcLoad(),base=b.n.split(' — ')[0].split(',')[0],same=L.filter(x=>x.bid===b.id).length;
+ for(let i=1;i<=k;i++)L.push({id:'n'+Date.now().toString(36)+i,bid:b.id,tab,name:k>1||same?base+' '+(same+i):base,I:b.ch[5]??'',Ag:b.ch[6]??'',wm:b.ch[11]??'',wounds:b.ch[11]??null,advantage:0,cond:{},fight:false,note:''});
+ npcSave();}
+function npcCard(n){const b=bGet(n.bid),A=bArt(),art=A[n.bid],w=n.wounds==null?+n.wm||0:n.wounds;
+ return '<div class="parch ncard'+(n.fight?' fight':'')+(w<=0?' down':'')+'" data-nid="'+n.id+'">'+(art?'<img class="nart" src="'+art+'">':'<div class="nart none">'+E((n.name||'?')[0])+'</div>')+
+  '<div class="nb"><input class="nnm" data-nf="'+n.id+':name" value="'+E(n.name)+'"><div class="mut" style="font-size:12.5px">'+E(b?b.g+' · '+b.n:'существо удалено из бестиария')+'</div>'+
+  '<div class="nrow"><span class="gmw"><button class="plus" data-nw="'+n.id+':-1">−</button><b>'+w+'</b>/'+E(n.wm)+'<button class="plus" data-nw="'+n.id+':1">+</button></span>'+(n.fight?'<span class="ntag">⚔ в бою</span>':'')+'</div>'+
+  '<input class="nnote" data-nf="'+n.id+':note" value="'+E(n.note||'')+'" placeholder="заметка: кто он, где встречен…">'+
+  '<div class="nrow">'+(b?'<button class="btn s" data-nr="'+n.id+'" title="Бросок">🎲</button><button class="btn g s" data-nb="'+n.id+'" title="Открыть в бестиарии">📜</button>':'')+'<button class="btn g s" data-nfi="'+n.id+'">'+(n.fight?'Из боя':'⚔ В бой')+'</button><button class="btn g s" data-nt="'+n.id+'" title="Перенести в другую вкладку">⇄ '+(n.tab==='h'?'к врагам':'к героям')+'</button><button class="rm" data-nx="'+n.id+'" title="Удалить">✕</button></div></div></div>';}
+function npcBind(Z,after){const L=npcLoad(),f=id=>L.find(x=>x.id===id);
+ Z.querySelectorAll('[data-nf]').forEach(i=>i.onchange=()=>{const [id,k]=i.dataset.nf.split(':'),n=f(id);if(n){n[k]=i.value;npcSave();}});
+ Z.querySelectorAll('[data-nw]').forEach(b=>b.onclick=()=>{const [id,d]=b.dataset.nw.split(':'),n=f(id);if(!n)return;const wm=+n.wm||0,w=n.wounds==null?wm:n.wounds;n.wounds=Math.max(0,Math.min(wm||999,w+(+d)));npcSave();after();});
+ Z.querySelectorAll('[data-nr]').forEach(b=>b.onclick=()=>{const n=f(b.dataset.nr),bb=n&&bGet(n.bid);if(bb)bRoll(bb,n);});
+ Z.querySelectorAll('[data-nb]').forEach(b=>b.onclick=()=>{const n=f(b.dataset.nb);H.bsel=n.bid;H.bopen=true;showBest();});
+ Z.querySelectorAll('[data-nfi]').forEach(b=>b.onclick=()=>{const n=f(b.dataset.nfi);n.fight=!n.fight;npcSave();toast(n.fight?n.name+' — на экране мастера':n.name+' убран из боя');after();});
+ Z.querySelectorAll('[data-nt]').forEach(b=>b.onclick=()=>{const n=f(b.dataset.nt);n.tab=n.tab==='h'?'n':'h';npcSave();toast(n.name+(n.tab==='h'?' — во вкладке «Герои»':' — во вкладке «Враги и НПС»'));after();});
+ Z.querySelectorAll('[data-nx]').forEach(b=>b.onclick=()=>{const n=f(b.dataset.nx);if(!confirm('Удалить «'+n.name+'»?'))return;H.npc=L.filter(x=>x!==n);npcSave();after();});}
+
+/* иконка слева: бестиарий под паролем мастера */
+async function showBest(){await show(true,'best');if(!H.rulesOK)return;
+ if(isGM()){renderBest();return;}
+ H.view='bestlock';q('hz').innerHTML='<div class="hbar"><h1>Бестиарий</h1></div><div class="parch" style="max-width:460px"><h2>Только для мастера</h2><p class="mut">Бестиарий открывается паролем мастера.</p><label>Пароль</label><input type="password" id="bl-pw" autocomplete="current-password"><p id="bl-err" class="mut" style="color:var(--rub)"></p><div class="rowx" style="justify-content:flex-end"><button class="btn" id="bl-ok">Открыть</button></div></div>';
+ const go=async()=>{const v=q('bl-pw').value;if(!v)return;q('bl-err').textContent='Проверяю…';let ok=false;
+  try{ok=await unlock(v,true);}catch(e){}if(H.sb){try{if(await joinCloud(v))ok=ok||H.role==='gm';}catch(e){}}
+  if(ok&&isGM()){renderBest();}else q('bl-err').textContent='Неверный пароль';};
+ q('bl-ok').onclick=go;q('bl-pw').onkeydown=e=>{if(e.key==='Enter')go();};q('bl-pw').focus();}
 
 /* ---------- запуск ---------- */
 shell();setTimeout(()=>{try{map.invalidateSize();}catch(e){}},100);
