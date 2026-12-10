@@ -309,4 +309,6 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
 .crc h4{margin:0 0 4px;font-family:Kurale,serif;font-size:18px;color:var(--rub);display:flex;align-items:center;gap:6px}.crc h4 .sp{flex:1}
 .crc p{margin:3px 0;font-size:14px}.crc .mut{font-size:12.5px}
 .crules{font-size:14.5px;margin:6px 0 0;padding-left:20px}
+.hp{color:#a3241a;font-weight:700}.hpbig{font-family:Kurale,serif;font-size:20px;color:#a3241a;margin:8px 0 2px}.hpbig b{font-size:26px}.hpbig .mut{font-size:13px;font-family:inherit}
+.bst .hpc{color:#a3241a;background:rgba(163,36,26,.1)}
 </style>
