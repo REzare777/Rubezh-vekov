@@ -302,4 +302,11 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
 .bcard{max-width:900px}
 #r-best small{font-size:8px;letter-spacing:0;margin-left:-4px;margin-right:-4px}
 .ncards{grid-template-columns:repeat(auto-fill,minmax(370px,1fr))}
+.bcrumb{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bback{font-size:15px;padding:6px 14px}
+.cmini{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 0;cursor:pointer}
+.cref{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-top:8px}
+.crc{border:1px solid rgba(165,120,44,.5);border-radius:6px;padding:10px 12px;background:rgba(255,250,235,.35)}.crc.on{border-color:var(--rub);box-shadow:0 0 0 1px var(--rub) inset}
+.crc h4{margin:0 0 4px;font-family:Kurale,serif;font-size:18px;color:var(--rub);display:flex;align-items:center;gap:6px}.crc h4 .sp{flex:1}
+.crc p{margin:3px 0;font-size:14px}.crc .mut{font-size:12.5px}
+.crules{font-size:14.5px;margin:6px 0 0;padding-left:20px}
 </style>

@@ -65,9 +65,19 @@ function bindCond(c,root,after){
  root.querySelectorAll('.condbox [data-cd]').forEach(e=>e.onclick=()=>{const [k,d]=e.dataset.cd.split(':');condSet(c,k,condN(c,k)+(+d));heroSave(c);after();});
  root.querySelectorAll('[data-cr]').forEach(e=>e.onclick=()=>{const k=e.dataset.cr;if(!confirm('Потратить 1 решимость, чтобы снять «'+CMAP[k].n+'»?'+(k==='prone'?' Герой вскочит на ноги и восстановит 1 рану.':'')))return;c.resolve=(c.resolve||0)-1;condSet(c,k,condN(c,k)-1);if(k==='prone')c.wounds=Math.min(maxWounds(c),curW(c)+1);heroSave(c);after();});
  root.querySelectorAll('[data-ct]').forEach(e=>e.onclick=()=>{const k=e.dataset.ct,t=CMAP[k].test;openRoll(c,t.sk?{kind:'skill',sel:t.sk,action:'Снять: '+CMAP[k].n,condRm:k}:{kind:'char',sel:t.ch,action:'Снять: '+CMAP[k].n,condRm:k});});
+ root.querySelectorAll('[data-cref]').forEach(e=>e.onclick=()=>{const k=e.dataset.cref;condSet(c,k,condN(c,k)+1);heroSave(c);after();toast(CMAP[k].n+' — добавлено');});
  const ad=q('s-cadd');if(ad)ad.onchange=()=>{const k=ad.value;if(!k)return;condSet(c,k,condN(c,k)+1);heroSave(c);after();};
  if(q('s-eor'))q('s-eor').onclick=()=>{c.rnd=(c.rnd||0)+1;const m=endRound(c,heroX(c,c.rnd));heroSave(c);after();msgDlg('Конец раунда '+c.rnd+' — '+(c.name||'герой'),m.length?m:['Состояния в конце раунда ничего не сделали.']);};
  if(q('s-rnd0'))q('s-rnd0').onclick=()=>{c.rnd=0;heroSave(c);after();};}
+
+function condMini(c){const act=CONDS.filter(d=>condN(c,d.k));if(!act.length)return '';const pen=condWorst(c);
+ return '<div class="cmini" id="s-cmini" title="Открыть вкладку «Состояния»"><b style="font-family:Kurale">Состояния:</b> '+act.map(d=>'<span class="cchip" title="'+E(condTip(d))+'"><span class="cic">'+d.ic+'</span> '+E(d.n)+(d.st?' <b>('+condN(c,d.k)+')</b>':'')+'</span>').join('')+(pen?'<span class="mut">ко всем проверкам '+pen.v+'</span>':'')+'</div>';}
+function condRef(c,ed){let h='<h3><span>Все состояния</span></h3><ul class="crules"><li>Одинаковые состояния складываются: два «Истекает кровью» — вдвое больше потерь.</li><li>Штрафы <b>разных</b> состояний не складываются — действует худший.</li><li>Получив любое состояние, персонаж теряет всё преимущество.</li><li>Сняв последнее «Истекает кровью», «Отравлен», «Ошеломлён» или «В панике», персонаж получает «Устал».</li><li>Решимость: потратив 1, можно сразу снять одно состояние (кнопка ✦ у состояния).</li></ul><div class="cref">';
+ CONDS.forEach(d=>{const n=condN(c,d.k);
+  h+='<div class="crc'+(n?' on':'')+'"><h4>'+d.ic+' '+E(d.n)+'<span class="sp"></span>'+(n?'<span class="ntag">'+(d.st?'×'+n:'есть')+'</span>':'')+(ed?' <button class="plus edonly" data-cref="'+d.k+'" title="Добавить герою">+</button>':'')+'</h4>'+
+  '<div class="mut">'+(d.st?'Складывается: можно получить несколько':'Не складывается: либо есть, либо нет')+'</div>'+
+  [d.all?'<p><b>Проверки:</b> '+d.all+' ко всем'+(d.st?' за каждое':'')+(d.allx?' ('+E(d.allx)+')':'')+'</p>':'',d.move?'<p><b>Движение:</b> '+d.move+' к проверкам с движением'+(d.st?' за каждое':'')+'</p>':'',d.sight?'<p><b>Зрение:</b> −10 к проверкам зрения за каждое</p>':'',d.hear?'<p><b>Слух:</b> −10 к проверкам слуха за каждое</p>':'',d.noact?'<p><b>Не может:</b> '+E(d.noact)+'</p>':'',d.eor?'<p><b>В бою:</b> '+E(d.eor)+'</p>':'',d.rm?'<p><b>Как снять:</b> '+E(d.rm)+'</p>':'',d.test?'<p class="mut">Проверку для снятия можно бросить кнопкой 🎲 у состояния выше.</p>':''].join('')+'</div>';});
+ return h+'</div><p class="mut" style="margin-top:8px">Книга правил, стр. 167–169.</p>';}
 
 /* модификаторы от состояний для окна броска */
 const MOVE_SK=/^(Атлетика|Уклонение|Лазание|Плавание|Акробатика|Верховая езда|Рукопашный бой|Скрытность)/,SIGHT_SK=/^(Наблюдательность|Стрельба|Выслеживание)/;

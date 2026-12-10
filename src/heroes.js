@@ -145,7 +145,7 @@ function renderList(){
  const card=c=>{const k=r.cmap[c.careerId],l=k?k.levels[(c.level||1)-1]:null,race=(r.races[c.race]||{}).name||'';
   return '<div class="parch card" data-id="'+c.id+'"><div class="seal">'+(c.level||1)+'</div><div class="nm">'+E(c.name||'Безымянный')+'</div><div class="mut">'+E(race)+(l?' · '+E(l.name):'')+'</div>'+
   '<div class="mut">'+(k?E(k.name)+' · '+stat(l.status):'')+'</div><div class="who">Опыт: '+((c.xp||{}).cur||0)+' · Раны: '+(c.wounds==null?maxWounds(c):c.wounds)+'/'+maxWounds(c)+'</div></div>';};
- const gmT=isGM(),NP=gmT?npcLoad():[];if(!gmT)H.tab='h';const tab=H.tab||'h';
+ const gmT=isGM(),NP=gmT?npcLoad():[];if(!gmT)H.ltab='h';const tab=H.ltab||'h';
  if(gmT)h+='<div class="htabs"><span class="htab'+(tab==='h'?' on':'')+'" data-ht="h">⚔ Герои <small>'+(H.list.length+NP.filter(n=>n.tab==='h').length)+'</small></span><span class="htab'+(tab==='n'?' on':'')+'" data-ht="n">👹 Враги и НПС <small>'+NP.filter(n=>n.tab!=='h').length+'</small></span></div>';
  if(tab==='n'){const L=NP.filter(n=>n.tab!=='h');h+=L.length?'<div class="ncards">'+L.map(npcCard).join('')+'</div>':'<div class="parch" style="max-width:640px"><h2>Пока никого</h2><p>Открой бестиарий (🐺 слева), выбери существо и нажми «➜ В Книгу героев → во вкладку «Враги и НПС»». Здесь они живут между сессиями: раны, состояния, заметки. Кнопка «⚔ В бой» ставит их на экран мастера.</p></div>';}
  else{
@@ -154,7 +154,7 @@ function renderList(){
  if(other.length)h+='<h3 style="color:#e2c27c;font-family:Kurale;margin-top:28px">'+(isGM()?'Герои игроков':'Спутники')+'</h3><div class="cards">'+other.map(card).join('')+'</div>';
  const al=NP.filter(n=>n.tab==='h');if(al.length)h+='<h3 style="color:#e2c27c;font-family:Kurale;margin-top:28px">Спутники и союзники</h3><div class="ncards">'+al.map(npcCard).join('')+'</div>';}
  q('hz').innerHTML=h;
- q('hz').querySelectorAll('[data-ht]').forEach(t=>t.onclick=()=>{H.tab=t.dataset.ht;renderList();});npcBind(q('hz'),renderList);
+ q('hz').querySelectorAll('[data-ht]').forEach(t=>t.onclick=()=>{H.ltab=t.dataset.ht;renderList();});npcBind(q('hz'),renderList);
  q('hz').querySelectorAll('.card').forEach(el=>el.onclick=()=>{H.cur=H.list.find(c=>c.id===el.dataset.id);H.adv=false;renderSheet();});
  q('h-new').onclick=()=>startWizard();
  if(q('h-claim'))q('h-claim').onclick=claimDlg;
@@ -376,12 +376,13 @@ function renderSheet(){
  h+='<div><h3><span>Судьба</span></h3><div class="grid g2"><div><label>Судьба</label>'+inp('fate',c.fate,'','',1)+'</div><div><label>Удача</label>'+inp('fortune',c.fortune,'','',1)+'</div></div></div>';
  h+='<div><h3><span>Упорство</span></h3><div class="grid g3"><div><label>Упорство</label>'+inp('resil',c.resil,'','',1)+'</div><div><label>Решимость</label>'+inp('resolve',c.resolve,'','',1)+'</div><div><label>Мотивация</label>'+inp('motivation',c.motivation,'','',2)+'</div></div></div>';
  h+='<div><h3><span>Здоровье</span></h3><div class="rowx"><button class="plus edonly" data-w="-1">−</button><span class="chv">'+wv+' / '+mw+'</span><button class="plus edonly" data-w="1">+</button></div><div class="wbar" style="margin-top:6px"><i style="width:'+Math.max(0,Math.min(100,wv/mw*100))+'%"></i></div><div class="mut" style="font-size:12px;margin-top:3px">'+(race.wounds==='noS'?'':(race.wounds==='x15'?'(РС + ':'РС + '))+'2×РВ + РСВ'+(race.wounds==='x15'?') × 1,5':'')+(talLvl(c,'Здоровяк')?' + здоровяк':'')+'</div>'+woundState(c,wv)+(ed?'<div class="edonly" style="margin-top:6px"><button class="btn s" id="s-dmg">⚔ Получить урон</button> <button class="btn g s" id="s-heal">✚ Лечение</button></div>':'')+'</div></div>';
- h+=condPanel(c,ed);
+ h+=condMini(c);
  if(isOgre(c)){const vd=c.viceDays||0;h+='<div class="ogrebox"><h3><span>Огр</span></h3><div class="ogrerow"><div><label>Порок (еда): дней без обжорства</label><div class="rowx"><button class="plus edonly" data-vd="-1">−</button><span class="chv">'+vd+'</span><button class="plus edonly" data-vd="1">+</button><span class="mut">→ проверка порока '+(vd?'−'+(20*vd):'без штрафа')+'</span></div>'+(ed?'<button class="btn g s" id="s-vice" style="margin-top:6px">🍖 Проверка порока</button>':'')+'</div>'+
  '<ul class="ogrel"><li><b>Вечно голоден.</b> Нет двойного пайка за день — получает «Усталость». При виде еды — проверка порока; провал: ест до беспамятства, +1 «Усталость», свидетели −20 к Харизме к нему.</li><li><b>Чужак среди «тощих».</b> −10 к обаянию, сплетничеству, торговле и подкупу с теми, кто его не знает; +10 к запугиванию.</li><li><b>Не спрятаться.</b> −20 к скрытности и маскировке в городе и в толпе.</li><li><b>Размер.</b> По огру попадают с +10; от его ударов защищаются с −2 УУ; враждебный огр вызывает Страх.</li></ul></div></div>';}
- const TABS=[['sk','Навыки и таланты'],['cb','Бой и броня'],['gr','Снаряжение'],['mg','Магия и вера'],['me','Личное'],['nt','Записи']];H.tab=H.tab||'sk';
+ const TABS=[['sk','Навыки и таланты'],['cb','Бой и броня'],['gr','Снаряжение'],['cn','Состояния'+(CONDS.some(d=>condN(c,d.k))?' •':'')],['mg','Магия и вера'],['me','Личное'],['nt','Записи']];H.tab=H.tab||'sk';
  h+='<div class="stabs">'+TABS.map(t=>'<button class="stab'+(H.tab===t[0]?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
- const T={sk:'',cb:'',gr:'',mg:'',me:'',nt:''};
+ const T={sk:'',cb:'',gr:'',cn:'',mg:'',me:'',nt:''};if(!(H.tab in T))H.tab='sk';
+ T.cn=condPanel(c,ed)+condRef(c,ed);
  T.sk+='<h3><span>Навыки</span></h3><div class="grid g2">'+skillTable(c,true,ed)+skillTable(c,false,ed)+'</div>';
  if(ed&&!H.adv)T.sk+='<div class="rowx edonly" style="margin-top:6px"><input id="s-newsk" list="s-sklist" placeholder="Добавить навык, например: Язык (эльтарин)" style="max-width:360px"><datalist id="s-sklist">'+Object.keys(r.skills).map(s=>'<option value="'+E(s)+'">').join('')+careerSkills(c).map(s=>'<option value="'+E(s)+'">').join('')+'</datalist><button class="btn g s" id="s-addsk">Добавить</button></div>';
  T.sk+='<div><h3><span>Таланты</span></h3><div class="talgrid">'+Object.entries(c.talents).map(([t,n])=>{const ti=talInfo(t)||{};return '<details class="tal"><summary><b>'+E(t)+'</b>'+(n>1?' ×'+n:'')+(talInCareer(c,t)?' <span class="incar"></span>':'')+(ti.max?' <span class="mut">· макс.: '+E(lc(ti.max))+'</span>':'')+(ed?' <button class="rm edonly" data-td="'+E(t)+'" title="Убрать">✕</button>':'')+'</summary>'+(ti.tests?'<p><i>Проверки:</i> '+E(ti.tests)+'</p>':'')+'<p>'+E(ti.desc||'Описание — в главе 4 книги правил.')+'</p></details>';}).join('')+'</div>';
@@ -451,6 +452,7 @@ function bindSheet(){const c=H.cur,r=R(),S=q('sheet');
  if(q('s-xp')&&canEdit(c))q('s-xp').onclick=e=>{if(e.target.closest('#s-xpmenu'))return;e.stopPropagation();q('s-xpmenu').classList.toggle('hidden');};
  S.querySelectorAll('[data-qa]').forEach(e=>e.oninput=()=>{c.qa=c.qa||[];c.qa[+e.dataset.qa]=e.value;save();});
  if(q('s-art')&&canEdit(c))q('s-art').onclick=e=>{if(e.target.id==='s-artx'){e.stopPropagation();if(confirm('Убрать портрет?')){delete c.art;save();renderSheet();}return;}const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(!f)return;const img=new Image();img.onload=()=>{const M=420,k=Math.min(1,M/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);c.art=cv.toDataURL('image/jpeg',.82);URL.revokeObjectURL(img.src);save();renderSheet();};img.src=URL.createObjectURL(f);};i.click();};
+ if(q('s-cmini'))q('s-cmini').onclick=()=>{H.tab='cn';renderSheet();};
  S.querySelectorAll('[data-tab]').forEach(e=>e.onclick=()=>{H.tab=e.dataset.tab;renderSheet();});
  document.onclick=e=>{['s-xpmenu','s-menu','s-actmenu'].forEach(id=>{const m=q(id);if(m&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest('#s-xp,#s-more,#s-actbtn')))m.classList.add('hidden');});};
  q('s-print').onclick=()=>printSheet();

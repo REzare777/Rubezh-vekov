@@ -40,7 +40,8 @@ function renderBest(){H.view='best';const all=bAll(),A=bArt(),Bq=H.bq||'',Bg=H.b
  const b=H.bopen?bGet(H.bsel):null;if(!b)H.bopen=false;
  let crumbs='<a href="#" data-bcat="">Каталоги</a>'+(Bg?' › <a href="#" data-bcat="'+E(Bg)+'">'+E(Bg)+'</a>':'')+(b?' › '+E(b.n):'');
  let h='<div class="hbar"><h1>Бестиарий</h1><button class="btn g s" id="bs-gm">🛡 Экран мастера</button> <button class="btn g s" id="bs-new">+ Своё существо</button><span class="sp"></span><input id="bs-q" placeholder="🔍 Найти: имя, черта…" value="'+E(Bq)+'" style="width:240px"></div>';
- h+='<div class="bcrumb">'+crumbs+'</div>';
+ const backL=b?(H.bq?'← К результатам поиска':'← Назад к «'+E(Bg||b.g)+'»'):Bq?'✕ Сбросить поиск':Bg?'← Все каталоги':'';
+ h+='<div class="bcrumb">'+(backL?'<button class="btn bback" id="bs-up">'+backL+'</button>':'')+crumbs+'</div>';
  if(b)h+=bDetail(b,A);
  else if(Bq){const L=all.filter(x=>lc(x.n+' '+x.g+' '+(x.tr||[]).join(' ')).includes(lc(Bq)));h+=L.length?'<div class="bgrid">'+L.map(x=>bCardMini(x,A)).join('')+'</div>':'<p class="mut" style="color:#cbb58a">Ничего не нашлось.</p>';}
  else if(Bg){const L=all.filter(x=>x.g===Bg);h+='<div class="bgrid">'+L.map(x=>bCardMini(x,A)).join('')+'</div>';}
@@ -61,11 +62,15 @@ function bDetail(b,A){const W=bWeapons(b),ap=bArmour(b);
  if(b.eq)h+='<h3><span>Имущество</span></h3><p>'+E(b.eq)+'</p>';
  if(b.note)h+='<div class="note">'+E(b.note)+'</div>';
  return h+'<p class="mut" style="font-size:12.5px;margin-top:12px">Наведи на черту — покажется её описание. При броске игроки в Discord видят имя существа и твой арт. Арт и свои существа хранятся только на этом устройстве.</p></div>';}
+function bUp(){if(H.bopen){if(history.state&&history.state.rvb){history.back();return;}H.bopen=false;}else if(H.bq)H.bq='';else H.bg='';renderBest();}
+window.addEventListener('popstate',()=>{if(H.view==='best'&&H.bopen){H.bopen=false;renderBest();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&H.view==='best'&&!q('rollbox')&&(H.bopen||H.bg||H.bq)&&document.activeElement.id!=='bs-q')bUp();});
 function bindBest(b){const Z=q('hz');
  q('bs-gm').onclick=()=>{railOn('r-her');renderGM();};q('bs-new').onclick=()=>bEdit(null);
+ if(q('bs-up'))q('bs-up').onclick=()=>bUp();
  q('bs-q').oninput=e=>{H.bq=e.target.value;H.bopen=false;renderBest();const i=q('bs-q');i.focus();i.setSelectionRange(i.value.length,i.value.length);};
  Z.querySelectorAll('[data-bcat]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.bg=a.dataset.bcat;H.bq='';H.bopen=false;renderBest();});
- Z.querySelectorAll('[data-bs]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.bsel=a.dataset.bs;H.bopen=true;const x=bGet(H.bsel);if(x&&!H.bq)H.bg=x.g;renderBest();Z.scrollTop=0;});
+ Z.querySelectorAll('[data-bs]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.bsel=a.dataset.bs;H.bopen=true;try{history.pushState({rvb:1},'');}catch(e){}const x=bGet(H.bsel);if(x&&!H.bq)H.bg=x.g;renderBest();Z.scrollTop=0;});
  if(!b)return;
  q('bs-roll').onclick=()=>bRoll(b);
  Z.querySelectorAll('[data-bw]').forEach(e=>e.onclick=()=>{const p=bProxy(b);openRoll(p,{kind:'attack',weapon:+e.dataset.bw,combat:true});});
