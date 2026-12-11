@@ -106,7 +106,7 @@ function bindOpp(){const o=RL.opp;if(!o)return;
  [['op-n','name'],['op-t','T'],['op-sl','sl'],['op-b','base']].forEach(([id,f])=>{if(q(id))q(id).oninput=e=>o[f]=e.target.value;});}
 function oppPrepare(){const o=RL.opp;if(!o||!o.on)return {};const opp={name:(o.name||'').trim()||'Противник'};
  if(o.mode==='roll'){const OT=parseInt(o.T);if(isNaN(OT)){toast('Впиши порог противника — или переключи на «Он бросил сам»');return null;}
-  const od=d100();let ook=od<=OT;if(od<=5)ook=true;if(od>=96)ook=false;let osl=tens(OT)-tens(od===100?100:od);if(ook&&osl<0)osl=0;if(!ook&&osl>0)osl=0;Object.assign(opp,{d:od,T:OT,ok:ook,sl:osl,base:OT});}
+  const od=d100();let ook=od<=OT;let osl=tens(OT)-tens(od===100?100:od);if(ook&&osl<0)osl=0;if(!ook&&osl>0)osl=0;Object.assign(opp,{d:od,T:OT,ok:ook,sl:osl,base:OT});}
  else{const s=parseInt(o.sl);if(isNaN(s)){toast('Впиши УУ противника');return null;}Object.assign(opp,{sl:s,base:parseInt(o.base)});}
  return {opp};}
 function oppResolve(opp,sl,base0){const diff=sl-opp.sl;opp.diff=diff;opp.win=diff!==0?diff>0:(!isNaN(opp.base)&&opp.base!==base0?base0>opp.base:null);opp.byBase=diff===0&&opp.win!=null;}

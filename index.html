@@ -1365,13 +1365,11 @@ function bindRoll(){const box=q('rollbox'),c=RL.c;
 function doRoll(){const c=RL.c,r=R();const base0=rollTargetBase();if(base0==null)return;
  const pr=oppPrepare();if(pr===null)return;const opp=pr.opp||null;
  const mods=rollModsList().filter(m=>m.on),sum=mods.reduce((a,m)=>a+m.v,0),T=Math.max(0,base0+sum);
- const d=d100();let ok=d<=T;if(d<=5)ok=true;if(d>=96)ok=false;let sl=tens(T)-tens(d===100?100:d);
+ const d=d100();let ok=d<=T;let sl=tens(T)-tens(d===100?100:d);
  if(ok&&sl<0)sl=0;if(!ok&&sl>0)sl=0;const slAdj=mods.filter(m=>m.sl).reduce((a,m)=>a+m.sl,0);sl+=slAdj;const over100=ok&&base0>100?Math.floor((base0-100)/10):0;sl+=over100;
  const dbl=d%11===0||d===100;const attack=RL.kind==='attack',w=attack?c.weapons[RL.weapon]:null;
  const res={d,T,base:base0,sum,mods:mods.map(m=>[m.label,m.sl!=null?m.sl+' УУ':m.v]).concat(over100?[['Навык выше 100 (стр. 151)','+'+over100+' УУ']]:[]),ok,rok:ok,sl,dbl,attack,slAdj,over100};
  if(attack&&w){const q0=lc(w.q||''),gq=!!skillKey(c,weaponSkill(w));if(gq&&/(^|[^е])точное/.test(q0)&&!/неточн/.test(q0)&&ok){sl+=1;res.sl=sl;res.mods.push(['Точное оружие','+1 УУ']);}if(/неточн/.test(q0)){sl-=1;res.sl=sl;res.mods.push(['Неточное оружие','−1 УУ']);}}
- /* 01–05 — всегда успех, 96–00 — всегда провал: модификаторы УУ не могут это перевернуть */
- if(d<=5){ok=true;res.ok=res.rok=true;if(sl<0)sl=0;res.auto='s';}if(d>=96){ok=false;res.ok=res.rok=false;if(sl>0)sl=0;res.auto='f';}res.sl=sl;
  let what=RL.kind==='char'?r.chars[RL.sel][1]:RL.kind==='skill'?RL.sel:attack?(w.name+' · '+weaponSkill(w)):(RL.customN||'Свой бросок');
  res.what=(RL.action?RL.action+': ':'')+what;
  if(opp){oppResolve(opp,sl,base0);res.opp=opp;}
@@ -1399,7 +1397,7 @@ function rollResultHtml(){const x=RL.res;const slT=(x.sl>0?'+':'')+x.sl;
  h+='<div class="rbig '+(x.ok?'ok':'fail')+' roll">'+String(x.d===100?'00':x.d).padStart(2,'0')+'</div>';
  h+='<div style="text-align:center" class="mut">порог '+x.T+' = '+x.base+(x.sum?(x.sum>0?' + ':' − ')+Math.abs(x.sum):'')+'</div>';
  h+='<div class="rverd '+(x.ok?'ok':'fail')+'">'+E(x.out)+'</div><div style="text-align:center;font-family:Kurale,serif;font-size:20px">Уровень успеха: <b>'+slT+'</b>'+(x.tal&&x.tal.length?' <span class="mut" title="'+E(x.tal.map(t=>t.t).join(', '))+'">(+ таланты: до +'+x.tal.reduce((a,t)=>a+t.n,0)+')</span>':'')+'</div>';
- if(x.over100)h+='<p class="mut" style="text-align:center">Значение выше 100: +'+x.over100+' УУ (стр. 151).</p>';if(x.d<=5)h+='<p class="mut" style="text-align:center"><b>01–05 — автоматический успех</b>'+(x.T<x.d?' (выше порога)':'')+'.</p>';if(x.d>=96)h+='<p class="mut" style="text-align:center"><b>96–00 — автоматический провал</b>'+(x.T>=x.d?' (даже при пороге '+x.T+')':'')+'.</p>';
+ if(x.over100)h+='<p class="mut" style="text-align:center">Значение выше 100: +'+x.over100+' УУ (стр. 151).</p>';
  h+=oppResultHtml(x);h+=mgResultHtml(x);
  if(!x.attack&&!x.mg&&(x.dS||x.dF))h+='<p class="mut" style="text-align:center">Дубль ('+String(x.d===100?'00':x.d).padStart(2,'0')+'): '+(x.dS?'<b>удачный успех</b> — ведущий может добавить приятный бонус':'<b>неудачный провал</b> — ведущий может добавить неприятность')+' (стр. 152).</p>';
  if(RL.condRm&&x.rok&&condN(RL.c,RL.condRm))h+='<div class="note" style="text-align:center"><button class="btn s" id="rl-crm">Снять '+(1+Math.max(0,x.sl))+' — '+E(CMAP[RL.condRm].n)+'</button></div>';
@@ -1630,7 +1628,7 @@ function bindOpp(){const o=RL.opp;if(!o)return;
  [['op-n','name'],['op-t','T'],['op-sl','sl'],['op-b','base']].forEach(([id,f])=>{if(q(id))q(id).oninput=e=>o[f]=e.target.value;});}
 function oppPrepare(){const o=RL.opp;if(!o||!o.on)return {};const opp={name:(o.name||'').trim()||'Противник'};
  if(o.mode==='roll'){const OT=parseInt(o.T);if(isNaN(OT)){toast('Впиши порог противника — или переключи на «Он бросил сам»');return null;}
-  const od=d100();let ook=od<=OT;if(od<=5)ook=true;if(od>=96)ook=false;let osl=tens(OT)-tens(od===100?100:od);if(ook&&osl<0)osl=0;if(!ook&&osl>0)osl=0;Object.assign(opp,{d:od,T:OT,ok:ook,sl:osl,base:OT});}
+  const od=d100();let ook=od<=OT;let osl=tens(OT)-tens(od===100?100:od);if(ook&&osl<0)osl=0;if(!ook&&osl>0)osl=0;Object.assign(opp,{d:od,T:OT,ok:ook,sl:osl,base:OT});}
  else{const s=parseInt(o.sl);if(isNaN(s)){toast('Впиши УУ противника');return null;}Object.assign(opp,{sl:s,base:parseInt(o.base)});}
  return {opp};}
 function oppResolve(opp,sl,base0){const diff=sl-opp.sl;opp.diff=diff;opp.win=diff!==0?diff>0:(!isNaN(opp.base)&&opp.base!==base0?base0>opp.base:null);opp.byBase=diff===0&&opp.win!=null;}
@@ -2212,10 +2210,10 @@ function mgSheetHtml(c,ed){const L=(c.spells||[]).map((s,i)=>({s,i,t:mgRowT(s)})
 /* ===================== СКВЕРНА, НЕДУГИ, ПСИХИКА · МЕЖДУ ПРИКЛЮЧЕНИЯМИ · ПОМОЩЬ ВЕДУЩЕГО ===================== */
 /* быстрая проверка без окна броска: навык (или характеристика) + модификатор */
 function qroll(c,name,mod){let T;if(typeof name==='number')T=chVal(c,name);else{const s=skillVal(c,name);T=s.v!=null?s.v:chVal(c,s.ci>=0?s.ci:7);}
- T=Math.max(0,T+(mod||0));const d=d100();let ok=d<=T;if(d<=5)ok=true;if(d>=96)ok=false;let sl=tens(T)-tens(d===100?100:d);if(ok&&sl<0)sl=0;if(!ok&&sl>0)sl=0;
+ T=Math.max(0,T+(mod||0));const d=d100();let ok=d<=T;let sl=tens(T)-tens(d===100?100:d);if(ok&&sl<0)sl=0;if(!ok&&sl>0)sl=0;
  const dbl=d%11===0||d===100,r={d,T,ok,sl,dbl,what:(typeof name==='number'?R().chars[name][1]:name)+(mod?' ('+(mod>0?'+':'')+mod+')':'')};
  (c.rolls=c.rolls||[]).unshift({t:Date.now(),w:r.what,d,T,sl,ok,o:(ok?'успех':'провал')+' '+(sl>0?'+':'')+sl});c.rolls=c.rolls.slice(0,40);return r;}
-const qrTxt=r=>'<b>'+String(r.d===100?'00':r.d).padStart(2,'0')+'</b> против '+r.T+' — '+(r.ok?'успех':'провал')+', УУ '+(r.sl>0?'+':'')+r.sl+(r.dbl?(r.ok?' ✦':' ✖'):'')+(r.d<=5?' (01–05: авто-успех)':r.d>=96?' (96–00: авто-провал)':'');
+const qrTxt=r=>'<b>'+String(r.d===100?'00':r.d).padStart(2,'0')+'</b> против '+r.T+' — '+(r.ok?'успех':'провал')+', УУ '+(r.sl>0?'+':'')+r.sl+(r.dbl?(r.ok?' ✦':' ✖'):'');
 function rollExpr(s){s=String(s||'').replace(/\s/g,'');const m=s.match(/^(\d*)d(\d+)([+-]\d+)?/i);if(!m)return parseInt(s)||0;return roll(+(m[1]||1),+m[2])+(+(m[3]||0));}
 function dcPost(c,title,text,color){const u=dcURL(c);if(!u)return;fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:((c&&c.name)||'Рубеж веков').slice(0,80),embeds:[{title,description:String(text).slice(0,1900),color:color||0x6b4a2a,footer:{text:'Рубеж веков · WFRP 4e'}}]})}).catch(()=>{});}
 const strip=h=>{const d=document.createElement('div');d.innerHTML=h;return d.innerText;};
@@ -2400,7 +2398,7 @@ function tblHtml(T,cols){return '<table class="ht gmt">'+(cols?'<tr>'+cols.map(c
 function rollBtn(key,label){return '<button class="btn s" data-gro="'+key+'">🎲 '+label+'</button><span class="gror" id="gro-'+key+'"></span>';}
 function gmSections(){const r=R();const S=[];const add=(id,ic,t,body,tags)=>S.push({id,ic,t,body,tags:tags||''});
  add('dice','🎲','Кубы и быстрые броски','<div class="rowx" style="gap:6px;flex-wrap:wrap"><input id="gd-x" value="1d100" style="width:120px"><button class="btn s" id="gd-go">Бросить</button><span id="gd-r" class="chv"></span></div><div class="rowx" style="gap:6px;flex-wrap:wrap;margin-top:8px">'+['1d100','1d10','2d10','3d10','1d10+5'].map(x=>'<button class="btn g s" data-gdq="'+x+'">'+x+'</button>').join('')+'</div><div style="margin-top:8px">'+rollBtn('hit','Зона попадания')+'</div><div style="margin-top:6px"><input id="gd-t" type="number" class="num" placeholder="Порог" style="width:90px"> <button class="btn s" id="gd-tt">🎲 Проверка</button> <span id="gd-tr"></span></div>','кубы бросок');
- add('diff','⚖','Сложность и уровни успеха','<table class="ht gmt">'+r.difficulty.map(d=>'<tr><td>'+d[0]+'</td><td class="n">'+(d[1]>0?'+':'')+d[1]+'</td></tr>').join('')+'</table><table class="ht gmt" style="margin-top:8px">'+r.outcomes.map(o=>'<tr><td class="n">'+(o[0]<=-999?'−6 и ниже':(o[0]>0?'+':'')+o[0]+(o[0]>=6?' и выше':''))+'</td><td>'+o[1]+'</td></tr>').join('')+'</table><p class="mut">01–05 — всегда успех, 96–00 — всегда провал. Дубль: успех — удачный, провал — неудачный. Выше 100 — +1 УУ за каждые 10 (стр. 151).</p>','сложность ур успех');
+ add('diff','⚖','Сложность и уровни успеха','<table class="ht gmt">'+r.difficulty.map(d=>'<tr><td>'+d[0]+'</td><td class="n">'+(d[1]>0?'+':'')+d[1]+'</td></tr>').join('')+'</table><table class="ht gmt" style="margin-top:8px">'+r.outcomes.map(o=>'<tr><td class="n">'+(o[0]<=-999?'−6 и ниже':(o[0]>0?'+':'')+o[0]+(o[0]>=6?' и выше':''))+'</td><td>'+o[1]+'</td></tr>').join('')+'</table><p class="mut">Успех или провал решает только порог с модификаторами (у нас нет автоматических 01–05 и 96–00). Дубль: успех — удачный, провал — неудачный. Выше 100 — +1 УУ за каждые 10 (стр. 151).</p>','сложность ур успех');
  add('cmods','⚔','Боевые модификаторы','<table class="ht gmt">'+r.combatMods.map(m=>'<tr><td class="n">'+(m[0]>0?'+':'')+m[0]+'</td><td>'+E(m[1])+'</td></tr>').join('')+'</table>','бой модификатор');
  add('inj','🩸','Травмы и несчастья','<div class="rowx" style="gap:6px;flex-wrap:wrap">'+['Голова','Руки','Торс','Ноги'].map(z=>rollBtn('inj'+z,'Травма: '+z)).join('')+'</div><div style="margin-top:6px">'+rollBtn('fum','Таблица несчастий')+'</div>'+Object.keys(r.injuries).map(z=>'<details class="gdet"><summary>Травмы: '+z+'</summary><table class="ht gmt">'+r.injuries[z].map(t=>'<tr><td class="n">'+t[0]+'–'+t[1]+'</td><td><b>'+E(t[2])+'</b></td><td class="n">'+t[3]+'</td><td>'+E(t[4])+'</td></tr>').join('')+'</table></details>').join('')+'<details class="gdet"><summary>Несчастья</summary><table class="ht gmt">'+r.fumbles.map(t=>'<tr><td class="n">'+t[0]+'–'+t[1]+'</td><td>'+E(t[2])+'</td></tr>').join('')+'</table></details>','травма крит несчастье промах');
  add('cond','💫','Состояния',CONDS.map(d=>'<p><b>'+d.ic+' '+E(d.n)+'.</b> '+E([d.eor,d.noact,d.rm].filter(Boolean).join(' '))+'</p>').join(''),'состояние');
@@ -2460,7 +2458,7 @@ function bindGMH(){const Z=q('hz'),r=R();
  if(q('ch-go')){const upd=t=>{q('ch-d').textContent=H.chd;H.cho=t;q('ch-out').innerHTML=t;};H.chd=H.chd??4;Z.querySelectorAll('[data-chd]').forEach(b=>b.onclick=()=>{H.chd=Math.max(0,H.chd+(+b.dataset.chd));upd(H.cho||'');});
   q('ch-r').onclick=()=>{H.chd=4;upd('');};q('ch-go').onclick=()=>{const f=+q('ch-f').value||0,p=+q('ch-p').value||0,dd=f-p;H.chd=Math.max(0,H.chd+dd);upd('Разница '+(dd>0?'+':'')+dd+' → дистанция <b>'+H.chd+'</b>'+(H.chd<=0?' — <b>догнали!</b>':H.chd>=10?' — <b>ушли!</b>':''));};}
  if(q('gd-go')){const go=x=>{const t=String(x).trim();q('gd-r').textContent=t+' = '+rollExpr(t);};q('gd-go').onclick=()=>go(q('gd-x').value);Z.querySelectorAll('[data-gdq]').forEach(b=>b.onclick=()=>{q('gd-x').value=b.dataset.gdq;go(b.dataset.gdq);});
-  q('gd-tt').onclick=()=>{const T=+q('gd-t').value||0,d=d100();let ok=d<=T;if(d<=5)ok=true;if(d>=96)ok=false;let sl=tens(T)-tens(d);if(ok&&sl<0)sl=0;if(!ok&&sl>0)sl=0;const dbl=d%11===0||d===100;q('gd-tr').innerHTML=d+' — '+(ok?'успех':'провал')+', УУ '+(sl>0?'+':'')+sl+(dbl?(ok?' ✦ удачный':' ✖ неудачный'):'')+' · '+outcomeLabel(sl);};}}
+  q('gd-tt').onclick=()=>{const T=+q('gd-t').value||0,d=d100();let ok=d<=T;let sl=tens(T)-tens(d);if(ok&&sl<0)sl=0;if(!ok&&sl>0)sl=0;const dbl=d%11===0||d===100;q('gd-tr').innerHTML=d+' — '+(ok?'успех':'провал')+', УУ '+(sl>0?'+':'')+sl+(dbl?(ok?' ✦ удачный':' ✖ неудачный'):'')+' · '+outcomeLabel(sl);};}}
 
 /* ===================== АРХИВЫ II: генераторы, Театр войны, расстройства ===================== */
 function mdInline(s){return E(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>').replace(/`(.+?)`/g,'<code>$1</code>');}
@@ -2503,7 +2501,7 @@ function warBind(Z){const w=warLoad(),re=()=>{warSave(w);const box=Z.querySelect
  Z.querySelectorAll('[data-wv]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.wv.split(':');w[k]=Math.max(0,Math.min(150,w[k]+(+v)));re();});
  Z.querySelectorAll('[data-wm]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.wm.split(':');w[k+'m']=+v;re();});
  Z.querySelectorAll('[data-wp]').forEach(b=>b.onclick=()=>{const [a,e]=b.dataset.wp.split(':').map(Number);Object.assign(w,{a,e,a0:a,e0:e,rd:0,log:[]});re();});
- const go=Z.querySelector('#war-go');if(go)go.onclick=()=>{const t=(S,m)=>{const T=Math.max(0,S+m),d=d100();let ok=d<=T;if(d<=5)ok=true;if(d>=96)ok=false;let sl=tens(T)-tens(d);if(ok&&sl<0)sl=0;if(!ok&&sl>0)sl=0;return {d,T,sl,hit:Math.max(5,10+sl)};};
+ const go=Z.querySelector('#war-go');if(go)go.onclick=()=>{const t=(S,m)=>{const T=Math.max(0,S+m),d=d100();let ok=d<=T;let sl=tens(T)-tens(d);if(ok&&sl<0)sl=0;if(!ok&&sl>0)sl=0;return {d,T,sl,hit:Math.max(5,10+sl)};};
   const A=t(w.a,w.am||0),En=t(w.e,w.em||0);w.rd++;w.e=Math.max(0,w.e-A.hit);w.a=Math.max(0,w.a-En.hit);
   const msg='Раунд '+w.rd+': мы '+A.d+'/'+A.T+' (УУ '+A.sl+') → враг −'+A.hit+'; враг '+En.d+'/'+En.T+' (УУ '+En.sl+') → мы −'+En.hit+'. Итог <b>'+w.a+' : '+w.e+'</b>'+(w.a<=0||w.e<=0?' — <b>'+(w.a>w.e?'враг сломлен!':w.e>w.a?'наша армия сломлена!':'взаимное истребление')+'</b>':'');w.log.push(msg);dcPost(null,'Театр войны',strip(msg),0x8e2116);re();};
  const env=Z.querySelector('#war-env');if(env)env.onclick=()=>{const m=(R().warMd||'').match(/\| d10 \| Обстановка \|[\s\S]*?(?=\n\n|$)/);if(!m)return;const rows=m[0].split('\n').slice(2),v=roll(1,10),row=rows.find(r=>r.split('|')[1].trim()===String(v));w.log.push('Обстановка '+v+': '+(row?mdInline(row.split('|')[2].trim()):''));re();};
