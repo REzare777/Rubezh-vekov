@@ -227,14 +227,18 @@ function bindRace(){const w=H.wiz,r=R();
  q('rr').onclick=()=>{if(w.raceRolled&&!confirm('Перебросить народ? Опыт за бросок даётся только за первый.'))return;const v=d100();const k=r.raceRoll.find(x=>v>=x[0]&&v<=x[1])[2];const first=!w.raceRolled;w.raceRolled={v,k};w.c.race=k;w.c.clan=null;w.bonus.race=first?20:0;resetAfterRace();renderWiz();};}
 function resetAfterRace(){const w=H.wiz;w.c.careerId=null;w.careerRolls=[];w.bonus.career=0;w.rsk={};w.rtal={};w.randT=[];w.csk={};w.ctal=null;w.chMode=null;w.chRolls=null;w.startAdv={};w.extra={fate:0,resil:0};w.bonus.ch=0;}
 
-function rollCareer(){const r=R(),race=H.wiz.c.race;for(let i=0;i<50;i++){const v=d100();const k=r.careers.find(c=>c.roll[race]&&v>=c.roll[race][0]&&v<=c.roll[race][1]);if(k)return{v,id:k.id};}return null;}
+/* таблица карьер: народ или особый вариант происхождения (градорождённые эонир — по таблице высших эльфов) */
+function careerRace(c){const x=R().races[c.race],v=x&&x.vars&&c.clan&&x.vars.find(k=>k.id===c.clan);return v&&v.croll||c.race;}
+function careerOK(k,c){return !!(k.roll[careerRace(c)]||(k.allow||[]).includes(c.race));}
+function careerAlts(k,c){return R().careers.filter(a=>a.altOf&&a.altOf[c.race]===k.name);}
+function rollCareer(){const r=R(),race=careerRace(H.wiz.c);for(let i=0;i<50;i++){const v=d100();const k=r.careers.find(c=>c.roll[race]&&v>=c.roll[race][0]&&v<=c.roll[race][1]);if(k)return{v,id:k.id};}return null;}
 function wCareer(){const w=H.wiz,c=w.c,r=R();
  let h='<h2>Класс и карьера</h2><p class="mut">Брось 1d100 по таблице своего народа. Примешь первый результат — +50 опыта. Не понравился — брось ещё дважды и выбери из трёх: +25 опыта. Или выбери сам, без награды.</p>';
  h+='<div class="rowx" style="margin:12px 0;flex-wrap:wrap"><button class="btn" id="cr1"'+(w.careerRolls.length?' disabled':'')+'>🎲 Бросить</button><button class="btn g" id="cr2"'+(w.careerRolls.length!==1?' disabled':'')+'>🎲🎲 Ещё два броска</button>';
- w.careerRolls.forEach((x,i)=>{const k=r.cmap[x.id];h+='<span class="die">'+x.v+'</span><span class="opt'+(c.careerId===x.id?' on':'')+'" data-cr="'+x.id+'">'+E(k.name)+' <span class="mut">('+E(k.cls)+')</span></span>';});
+ w.careerRolls.forEach((x,i)=>{const k=r.cmap[x.id];h+='<span class="die">'+x.v+'</span><span class="opt'+(c.careerId===x.id?' on':'')+'" data-cr="'+x.id+'">'+E(k.name)+' <span class="mut">('+E(k.cls)+')</span></span>';careerAlts(k,c).forEach(a=>{h+='<span class="mut" style="align-self:center">или</span><span class="opt'+(c.careerId===a.id?' on':'')+'" data-cr="'+a.id+'" title="По «'+E(a.src||'')+'»: вместо «'+E(k.name)+'» можно взять эту карьеру">'+E(a.name)+' <span class="mut">('+E(a.cls)+')</span></span>';});});
  h+='</div><details'+(w.careerRolls.length?'':' open')+'><summary class="mut" style="cursor:pointer">Выбрать самому (без опыта)</summary><div style="margin-top:8px">';
  const by={};r.careers.forEach(k=>{if(k.ogreOnly&&c.race!=='ogre')return;(by[k.cls]=by[k.cls]||[]).push(k);});
- for(const cl in by){h+='<div style="margin:6px 0"><b style="font-family:Kurale;color:var(--rub)">'+E(cl)+':</b> '+by[cl].map(k=>'<span class="opt'+(c.careerId===k.id?' on':'')+(k.roll[c.race]?'':' dis')+'" data-cf="'+k.id+'" title="'+(k.roll[c.race]?'':'Обычно недоступна этому народу — только с согласия мастера')+'">'+E(k.name)+'</span>').join('')+'</div>';}
+ for(const cl in by){h+='<div style="margin:6px 0"><b style="font-family:Kurale;color:var(--rub)">'+E(cl)+':</b> '+by[cl].map(k=>'<span class="opt'+(c.careerId===k.id?' on':'')+(careerOK(k,c)?'':' dis')+'" data-cf="'+k.id+'" title="'+(careerOK(k,c)?(k.src?'Из «'+k.src+'»':''):'Обычно недоступна этому народу — только с согласия мастера')+'">'+E(k.name)+'</span>').join('')+'</div>';}
  h+='</div></details>';
  const k=r.cmap[c.careerId];if(k)h+=careerBlock(k,1);
  return h;}
