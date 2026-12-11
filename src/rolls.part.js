@@ -12,7 +12,7 @@ function weaponSkill(w){const g=lc(w.group||'');if(w.ranged||/луки|арба�
 function weaponDamage(c,w){const s=String(w.dmg||'').replace(/\s/g,'');const SB=B(chVal(c,2));let m=s.match(/^\+?РС\+?(-?\d+)?$/i);if(/РС/i.test(s)){const n=parseInt((s.match(/[+-]\d+$/)||['0'])[0]);return SB+n;}m=s.match(/^\+?(\d+)$/);return m?+m[1]:null;}
 function talentSL(c,skillName){const out=[];for(const t in c.talents||{}){const ti=talInfo(t);if(!ti||!ti.tests)continue;const tt=lc(ti.tests),b=lc(base(skillName));if(b&&tt.includes(b.split(' ')[0]))out.push({t,n:c.talents[t]||1});}return out;}
 
-function openRoll(c,opts){Object.assign(RL,{c,kind:'skill',sel:null,diff:0,mods:{},custom:[],adv:true,weapon:null,action:null,res:null,label:'',tsize:'A',preset:[],condRm:null,opp:null},opts||{});drawRoll();}
+function openRoll(c,opts){Object.assign(RL,{c,kind:'skill',sel:null,diff:0,mods:{},custom:[],adv:true,weapon:null,action:null,res:null,label:'',tsize:'A',preset:[],condRm:null,opp:null,spell:null,chan:null,pray:null},opts||{});drawRoll();}
 function rollTargetBase(){const c=RL.c;if((RL.kind==='char'||RL.kind==='skill')&&(RL.sel==null||RL.sel===''))return null;if(RL.kind==='char')return chVal(c,RL.sel);if(RL.kind==='skill'){const s=skillVal(c,RL.sel);return s.v;}if(RL.kind==='attack'){const w=(c.weapons||[])[RL.weapon];if(!w)return null;const s=skillVal(c,weaponSkill(w));return s.v!=null?s.v:chVal(c,s.ci);}return +RL.customT||0;}
 const svc=c=>c.beast?bAfter(c):save();
 /* стол: преимущество не выше рейтинга инициативы (Книга правил, стр. 164) */
@@ -30,7 +30,7 @@ function rollModsList(){const c=RL.c,r=R(),out=[];
    if(/^Запугивание/.test(sn))out.push({k:'o2',label:'Огр пугает одним видом',v:10,on:RL.mods.o2!==false});
    if(/^Скрытность/.test(sn))out.push({k:'o3',label:'Огру не спрятаться (город, толпа)',v:-20,on:RL.mods.o3!==false});}
   if(/^Рукопашный бой/.test(sn)&&heroSize(c)!=='L')out.push({k:'dL',label:'Защищаюсь от огра (крупного)',v:0,sl:heroSize(c)==='S'?-4:-2,on:!!RL.mods.dL});}
- condMods(c,out);
+ mgModsAdd(out);condMods(c,out);
  r.combatMods.forEach((m,i)=>{if(RL.mods['c'+i])out.push({k:'c'+i,label:m[1],v:m[0],on:true});});
  (RL.preset||[]).forEach((m,i)=>out.push({k:'p'+i,label:m.l,v:m.v,on:m.on!==false,preset:true}));
  RL.custom.forEach((m,i)=>out.push({k:'u'+i,label:m.l||'Свой модификатор',v:m.v,on:m.on!==false,custom:i}));
@@ -42,9 +42,10 @@ function drawRoll(){const c=RL.c,r=R();let box=q('rollbox');if(!box){box=documen
  const tabs=[['char','Характеристика'],['skill','Навык'],['attack','Атака оружием'],['custom','Свой бросок']];
  let h='<div class="parch rolld"><button class="rm" id="rl-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:26px">'+(RL.action?E(RL.action):'Бросок')+'</h2>';
  {const na=CONDS.filter(d=>d.noact&&condN(c,d.k));if(na.length)h+='<div class="note warnn" style="margin:4px 0 8px">'+na.map(d=>d.ic+' <b>'+E(d.n)+':</b> '+E(d.noact)).join('<br>')+'</div>';}
- h+='<div class="rtabs">'+tabs.map(t=>'<span class="opt'+(RL.kind===t[0]?' on':'')+'" data-rk="'+t[0]+'">'+t[1]+'</span>').join('')+'</div>';
+ h+=mgPanel();if(!mgMode())h+='<div class="rtabs">'+tabs.map(t=>'<span class="opt'+(RL.kind===t[0]?' on':'')+'" data-rk="'+t[0]+'">'+t[1]+'</span>').join('')+'</div>';
  if(RL.kind==='char')h+='<div class="rpick">'+CK.map((k,i)=>'<span class="opt'+(RL.sel===i?' on':'')+'" data-rs="'+i+'">'+r.chars[i][1]+' <b>'+chVal(c,i)+'</b></span>').join('')+'</div>';
- if(RL.kind==='skill'){const rows=[...new Set([...r.basic.filter(b=>!r.groups.includes(b)||b==='Рукопашный бой').map(b=>b==='Рукопашный бой'?'Рукопашный бой (основное)':b),...Object.keys(c.skills||{})])].sort((a,b)=>a.localeCompare(b,'ru'));
+ if(RL.kind==='skill'&&mgMode()){const v=skillVal(c,RL.sel);h+='<p class="mut" style="margin:4px 0">Проверка: <b>'+E(RL.sel)+' '+(v.v??'')+'</b></p>';}
+ else if(RL.kind==='skill'){const rows=[...new Set([...r.basic.filter(b=>!r.groups.includes(b)||b==='Рукопашный бой').map(b=>b==='Рукопашный бой'?'Рукопашный бой (основное)':b),...Object.keys(c.skills||{})])].sort((a,b)=>a.localeCompare(b,'ru'));
   h+='<input id="rl-q" placeholder="Найти навык…" value="'+E(RL.q||'')+'" style="margin:4px 0 6px"><div class="rpick" style="max-height:170px;overflow:auto">'+rows.filter(s=>!RL.q||lc(s).includes(lc(RL.q))).map(s=>{const v=skillVal(c,s);return '<span class="opt'+(RL.sel===s?' on':'')+(v.v==null?' dis':'')+'" data-rs="'+E(s)+'" title="'+(v.v==null?'Навык не изучен — проверка невозможна':'')+'">'+E(s)+' <b>'+(v.v==null?'—':v.v)+'</b></span>';}).join('')+'</div>';}
  if(RL.kind==='attack'){h+=(c.weapons||[]).length?'<div class="rpick">'+c.weapons.map((w,i)=>{const sv=skillVal(c,weaponSkill(w));return '<span class="opt'+(RL.weapon===i?' on':'')+'" data-rw="'+i+'">'+E(w.name||'Оружие')+' <b>'+(sv.v!=null?sv.v:chVal(c,sv.ci))+'</b><span class="mut"> · урон '+(weaponDamage(c,w)??E(w.dmg))+'</span></span>';}).join('')+'</div>':'<p class="mut">В листе нет оружия — добавь его в разделе «Оружие».</p>';
   const w=(c.weapons||[])[RL.weapon];if(w){h+='<div class="rpick" style="margin-top:4px"><span class="mut" style="align-self:center">Цель:</span>'+['A','L','S'].map(z=>'<span class="opt'+((RL.tsize||'A')===z?' on':'')+'" data-tz="'+z+'">'+SIZE_N[z]+'</span>').join('')+'</div>';const sv=skillVal(c,weaponSkill(w));h+='<p class="mut" style="margin:4px 0">Проверка: <b>'+E(weaponSkill(w))+'</b>'+(sv.trained||c.beast?'':' — навык не изучен, бросок по характеристике «'+r.chars[sv.ci][1]+'»')+'. Защитник отвечает встречной проверкой (рукопашный бой, уклонение).</p>';}}
@@ -76,7 +77,7 @@ function bindRoll(){const box=q('rollbox'),c=RL.c;
  if(q('rl-cn'))q('rl-cn').oninput=e=>RL.customN=e.target.value;
  if(q('rl-ct'))q('rl-ct').oninput=e=>{RL.customT=e.target.value;};if(q('rl-ct'))q('rl-ct').onchange=()=>drawRoll();
  box.querySelectorAll('.cmods').forEach(e=>e.ontoggle=()=>RL.cOpen=e.open);
- q('rl-go').onclick=doRoll;}
+ mgBindPanel();q('rl-go').onclick=doRoll;}
 function doRoll(){const c=RL.c,r=R();const base0=rollTargetBase();if(base0==null)return;
  const pr=oppPrepare();if(pr===null)return;const opp=pr.opp||null;
  const mods=rollModsList().filter(m=>m.on),sum=mods.reduce((a,m)=>a+m.v,0),T=Math.max(0,base0+sum);
@@ -97,9 +98,11 @@ function doRoll(){const c=RL.c,r=R();const base0=rollTargetBase();if(base0==null
    if(opp&&!res.dmgNote)res.dmgNote='урон оружия + разница УУ ('+eff+')';}
   else{res.fumble=dbl&&!ok;res.boom=res.fumble&&d%2===0&&/пороход|инженер|взрыв/.test(lc(w.group||''));}
   if(mods.some(m=>m.label==='Прицелился заранее'))c.aim=false;}
- res.ok=win;
+ res.ok=win;if(!attack&&dbl){res.dS=ok;res.dF=!ok;}
  res.out=attack?(win?(res.crit?'Удачное попадание!':'Попадание'):(res.fumble?'Неудачный промах!':opp?(opp.win===null?'Ничья':'Удар отражён'):'Промах'))
   :opp?(opp.win===true?'Победа во встречной проверке':opp.win===false?'Поражение во встречной проверке':'Ничья'):outcomeLabel(sl);
+ if(!attack&&!opp&&dbl)res.out+=ok?' · удачный успех ✦':' · неудачный провал ✖';
+ if(mgMode())mgResolve(res);
  RL.res=res;sendDiscord(c,res);(c.rolls=c.rolls||[]).unshift({t:Date.now(),w:res.what,d,T,sl,ok:win,o:res.out+(opp?' (vs '+opp.name+')':'')+(res.hit?' · '+res.hit.z:'')+(res.dmg!=null&&win?' · урон '+res.dmg:'')});c.rolls=c.rolls.slice(0,40);svc(c);
  drawRoll();}
 function rollResultHtml(){const x=RL.res;const slT=(x.sl>0?'+':'')+x.sl;
@@ -108,17 +111,18 @@ function rollResultHtml(){const x=RL.res;const slT=(x.sl>0?'+':'')+x.sl;
  h+='<div style="text-align:center" class="mut">порог '+x.T+' = '+x.base+(x.sum?(x.sum>0?' + ':' − ')+Math.abs(x.sum):'')+'</div>';
  h+='<div class="rverd '+(x.ok?'ok':'fail')+'">'+E(x.out)+'</div><div style="text-align:center;font-family:Kurale,serif;font-size:20px">Уровень успеха: <b>'+slT+'</b>'+(x.tal&&x.tal.length?' <span class="mut" title="'+E(x.tal.map(t=>t.t).join(', '))+'">(+ таланты: до +'+x.tal.reduce((a,t)=>a+t.n,0)+')</span>':'')+'</div>';
  if(x.over100)h+='<p class="mut" style="text-align:center">Значение выше 100: +'+x.over100+' УУ (стр. 151).</p>';if(x.d<=5&&x.rok!==false&&x.T<x.d)h+='<p class="mut" style="text-align:center">01–05 — всегда успех.</p>';if(x.d>=96&&!x.rok)h+='<p class="mut" style="text-align:center">96–00 — всегда провал.</p>';
- h+=oppResultHtml(x);
+ h+=oppResultHtml(x);h+=mgResultHtml(x);
+ if(!x.attack&&!x.mg&&(x.dS||x.dF))h+='<p class="mut" style="text-align:center">Дубль ('+String(x.d===100?'00':x.d).padStart(2,'0')+'): '+(x.dS?'<b>удачный успех</b> — ведущий может добавить приятный бонус':'<b>неудачный провал</b> — ведущий может добавить неприятность')+' (стр. 152).</p>';
  if(RL.condRm&&x.rok&&condN(RL.c,RL.condRm))h+='<div class="note" style="text-align:center"><button class="btn s" id="rl-crm">Снять '+(1+Math.max(0,x.sl))+' — '+E(CMAP[RL.condRm].n)+'</button></div>';
  if(x.attack&&x.ok){h+='<div class="note" style="text-align:center">Зона попадания: <b>'+x.hit.z+'</b> <span class="mut">(перевёрнуто '+String(x.d%100).padStart(2,'0')+' → '+String(x.hit.v===100?'00':x.hit.v).padStart(2,'0')+')</span>'+(x.dmg!=null?'<br>Урон: <b>'+x.dmg+'</b> <span class="mut">= '+(x.dmgNote||'урон оружия + УУ')+'; цель вычтет РВ и КБ</span>':'')+(x.deathblow?'<br><b>Смертельный удар:</b> можешь шагнуть на место цели и атаковать другого, меньшего противника — до '+x.deathblow+' раз за ход, каждого не больше раза.':'')+'</div>';
   if(x.crit)h+='<div class="note warnn" style="text-align:center"><b>Удачное попадание:</b> противник получает травму. <button class="btn s" id="rl-crit">🎲 Травма: '+x.hit.z+'</button><div id="rl-critr"></div></div>';
   h+='<p class="mut" style="text-align:center">Победа во встречной проверке даёт +1 преимущество. <button class="btn g s" id="rl-adv">+1 преимущество</button></p>';}
  if(x.attack&&!x.ok&&x.fumble)h+='<div class="note warnn" style="text-align:center"><b>Неудачный промах:</b> <button class="btn s" id="rl-fum">🎲 Таблица несчастий</button><div id="rl-fumr"></div>'+(x.boom?'<div style="margin-top:6px"><b>Взрывная осечка!</b> Оружие взрывается в руках: обычный урон по основной руке, УУ — по единицам кубика; оружие уничтожено.</div>':'')+'</div>';
  h+='<div class="mut" style="text-align:center;margin-top:8px;font-size:13px">'+(dcURL()?(x.dc==='ok'?'✓ отправлено в Discord':x.dc==='err'?'⚠ в Discord не ушло':'… отправляю в Discord'):'Discord не подключён — «⋯» → Discord')+'</div>';
- h+='<div class="rowx" style="justify-content:center;margin-top:14px"><button class="btn g" id="rl-again">Ещё раз</button>'+(RL.macro||RL.c.beast?'':'<button class="btn g" id="rl-mac">☆ В макросы</button>')+'<button class="btn" id="rl-done">Готово</button></div>';
+ h+='<div class="rowx" style="justify-content:center;margin-top:14px"><button class="btn g" id="rl-again">Ещё раз</button>'+(RL.macro||RL.c.beast||x.mg?'':'<button class="btn g" id="rl-mac">☆ В макросы</button>')+'<button class="btn" id="rl-done">Готово</button></div>';
  return h;}
 function bindResult(){const box=q('rollbox'),c=RL.c,r=R();const back=()=>{box.remove();c.beast?bBack():renderSheet();};q('rl-x').onclick=q('rl-done').onclick=back;box.onclick=e=>{if(e.target===box)back();};
- q('rl-again').onclick=()=>{RL.res=null;drawRoll();};
+ q('rl-again').onclick=()=>{RL.res=null;drawRoll();};mgBindResult();
  if(q('rl-mac'))q('rl-mac').onclick=()=>{const n=prompt('Название макроса:',RL.res.what);if(!n)return;(c.macros=c.macros||[]).push({n,cfg:macroCfg()});save();toast('Макрос «'+n+'» сохранён — он в меню «Действия»');q('rl-mac').disabled=true;};
  if(q('rl-crit'))q('rl-crit').onclick=()=>{const z=RL.res.hit.z,v=d100(),T=r.injuries[z.includes('рук')?'Руки':z.includes('ног')?'Ноги':z],x=T.find(t=>v>=t[0]&&v<=t[1]);q('rl-critr').innerHTML='<p><b>'+v+': '+E(x[2])+'</b> (урон '+x[3]+') — '+E(x[4])+'</p>';q('rl-crit').disabled=true;};
  if(q('rl-fum'))q('rl-fum').onclick=()=>{const v=d100(),x=r.fumbles.find(t=>v>=t[0]&&v<=t[1]);q('rl-fumr').innerHTML='<p><b>'+v+':</b> '+E(x[2])+'</p>';q('rl-fum').disabled=true;};
@@ -148,9 +152,9 @@ const ACTCAT=[
  {g:'test',n:'Страх и ужас',t:'ext',when:'Встреча с пугающим существом: страх (N) или ужас (N).',how:'Продолжительная проверка хладнокровия: накопи N уровней успеха. Пока не накопил — «испуг»: не можешь приблизиться к источнику без проверки. Ужас — сначала проверка, провал даёт «панику».',test:'Хладнокровие',go:c=>({kind:'skill',sel:'Хладнокровие'})},
  {g:'test',n:'Проверка стойкости',t:'free',when:'Яд, болезнь, усталость, тяжёлая травма, пытка.',how:'Обычная проверка стойкости; сложность и последствия задаёт ведущий или описание эффекта.',test:'Стойкость',go:c=>({kind:'skill',sel:'Стойкость'})},
  {g:'test',n:'Наблюдательность',t:'free',when:'Заметить засаду, ловушку, скрытого врага.',how:'Обычная или встречная проверка (против скрытности).',test:'Наблюдательность',go:c=>({kind:'skill',sel:'Наблюдательность'})},
- {g:'magic',n:'Сотворить заклинание',t:'act',when:'Ты знаешь заклинание и можешь говорить.',how:'Проверка языка (магический): нужно набрать УУ не меньше порога сотворения (ПС). Дубль на успехе — удачное сотворение, дубль на провале — проклятие ведущего.',test:'Язык (магический)',need:c=>skillKey(c,'Язык (магический)')?null:'Нужен навык «Язык (магический)»',go:c=>({kind:'skill',sel:skillKey(c,'Язык (магический)')})},
- {g:'magic',n:'Концентрация',t:'ext',when:'Перед сложным заклинанием — накопить силу ветров магии.',how:'Продолжительная проверка концентрации: накопленные УУ прибавляются к следующей попытке сотворения. Провал с дублем — неприятности.',test:'Концентрация',need:c=>Object.keys(c.skills||{}).some(k=>lc(base(k))==='концентрация')?null:'Нужен навык «Концентрация»',go:c=>({kind:'skill',sel:Object.keys(c.skills||{}).find(k=>lc(base(k))==='концентрация')})},
- {g:'magic',n:'Молитва',t:'act',when:'Ты жрец с благословениями или чудесами.',how:'Благословение — проверка молитвословия. Чудо — тоже, но провал даёт греховность и гнев бога.',test:'Молитвословие',need:c=>skillKey(c,'Молитвословие')?null:'Нужен навык «Молитвословие»',go:c=>({kind:'skill',sel:'Молитвословие'})},
+ {g:'magic',n:'Сотворить заклинание',t:'act',when:'Ты знаешь заклинание и можешь говорить.',how:'Проверка языка (магический): нужно набрать УУ не меньше порога сотворения (ПС). Удобнее кнопкой 🎲 у заклинания во вкладке «Магия»: там порог, гримуар, ингредиент, отдача. Дубль на успехе — удачное сотворение, на провале — слабая отдача.',test:'Язык (магический)',need:c=>skillKey(c,'Язык (магический)')?null:'Нужен навык «Язык (магический)»',go:c=>({kind:'skill',sel:skillKey(c,'Язык (магический)')})},
+ {g:'magic',n:'Концентрация',t:'ext',when:'Перед сложным заклинанием — накопить силу ветров магии.',how:'Продолжительная проверка концентрации: накопленные УУ прибавляются к следующей попытке сотворения. Удобнее кнопкой 🌀 у заклинания во вкладке «Магия». Провал с дублем или с 0 на единицах — сильная отдача.',test:'Концентрация',need:c=>Object.keys(c.skills||{}).some(k=>lc(base(k))==='концентрация')?null:'Нужен навык «Концентрация»',go:c=>({kind:'skill',sel:Object.keys(c.skills||{}).find(k=>lc(base(k))==='концентрация')})},
+ {g:'magic',n:'Молитва',t:'act',when:'Ты жрец с благословениями или чудесами.',how:'Проверка молитвословия (+0). Удобнее кнопкой 🙏 у молитвы во вкладке «Магия»: там учтены греховность и гнев. Провал с дублем или единицы на кубике не больше греховности — божественный гнев (стр. 218).',test:'Молитвословие',need:c=>skillKey(c,'Молитвословие')?null:'Нужен навык «Молитвословие»',go:c=>({kind:'skill',sel:'Молитвословие'})},
  {g:'luck',n:'Потратить удачу',t:'free',when:'После неудачного броска или чтобы добавить успеха.',how:'1 очко удачи: перебросить проверку или +1 УУ к уже пройденной. Удача восстанавливается в начале сессии до значения судьбы.',need:c=>(c.fortune||0)>0?null:'Удача на нуле',fx:c=>{c.fortune=Math.max(0,(c.fortune||0)-1);},done:'−1 удача'},
  {g:'luck',n:'Сжечь судьбу',t:'free',when:'Неминуемая смерть.',how:'1 очко судьбы навсегда: герой выживает, но выходит из сцены (без сознания, унесён течением…), ведущий решает как. Судьба и удача уменьшаются на 1.',need:c=>(c.fate||0)>0?null:'Судьбы не осталось',confirm:'Сжечь очко судьбы навсегда?',fx:c=>{c.fate=Math.max(0,(c.fate||0)-1);c.fortune=Math.min(c.fortune||0,c.fate);},done:'−1 судьба'},
  {g:'luck',n:'Потратить решимость',t:'free',when:'Страх, состояния, травма, или нужно прийти в себя.',how:'1 очко решимости: снять одно состояние, игнорировать штрафы травмы до конца сцены или пройти проверку психики автоматически. Восстанавливается, когда герой следует мотивации.',need:c=>(c.resolve||0)>0?null:'Решимость на нуле',fx:c=>{c.resolve=Math.max(0,(c.resolve||0)-1);},done:'−1 решимость'}];
@@ -196,7 +200,7 @@ function dcURL(){try{return localStorage.getItem('rv_dc')||'';}catch(e){return '
 function sendDiscord(c,x){const u=dcURL();if(!u)return;x.dc='wait';
  const f=[];if(x.attack&&x.ok){f.push({name:'Зона',value:x.hit.z,inline:true});if(x.dmg!=null)f.push({name:'Урон',value:String(x.dmg),inline:true});}
  if(x.opp)f.push({name:'Встречная',value:'против '+x.opp.name+': его УУ '+x.opp.sl+' → '+(x.opp.win===true?'победа':x.opp.win===false?'поражение':'ничья')+' (разница '+x.opp.diff+')',inline:false});
- if(x.crit)f.push({name:'Удачное попадание',value:'противник получает травму',inline:false});if(x.fumble)f.push({name:'Неудачный промах',value:'бросок по таблице несчастий',inline:false});
+ if(x.crit)f.push({name:'Удачное попадание',value:'противник получает травму',inline:false});if(x.fumble)f.push({name:'Неудачный промах',value:'бросок по таблице несчастий',inline:false});mgDcFields(x,f);
  if(x.mods&&x.mods.length)f.push({name:'Модификаторы',value:x.mods.filter(m=>m[1]).map(m=>m[0]+' '+(m[1]>0?'+':'')+m[1]).join('\n')||'—',inline:false});
  const body={username:(c.name||'Герой').slice(0,80),embeds:[{title:x.what,color:x.ok?0x3f7a35:0x8e2116,
   description:'**'+String(x.d===100?'00':x.d).padStart(2,'0')+'** против **'+x.T+'** — '+x.out+'\nУровень успеха: **'+(x.sl>0?'+':'')+x.sl+'**',fields:f,footer:{text:'Рубеж веков · WFRP 4e'}}]};
