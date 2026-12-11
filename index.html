@@ -156,7 +156,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=739089f1"></script>
+<script id="mapdata" src="data.js?v=e3e2b413"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -760,7 +760,7 @@ async function loadRules(){
  if(H.rules)return H.rules;
  const k=window.GKEY_GET?window.GKEY_GET():null;
  if(!k)throw new Error('nokey');
- const buf=new Uint8Array(await (await fetch('maps/rules-3c580155ed.bin')).arrayBuffer());
+ const buf=new Uint8Array(await (await fetch('maps/rules-46b4567495.bin')).arrayBuffer());
  const key=await crypto.subtle.importKey('raw',ub64u(k),'AES-GCM',false,['decrypt']);
  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
  H.rules=JSON.parse(new TextDecoder().decode(pt));
@@ -1157,11 +1157,11 @@ function renderSheet(){
  else if(ed)T.sk+='<div class="rowx edonly"><input id="s-othtal" list="s-tallist" placeholder="Добавить талант"><datalist id="s-tallist">'+Object.keys(r.talents).map(t=>'<option value="'+E(t)+'">').join('')+'</datalist><button class="btn g s" id="s-addtal">Добавить</button></div>';
  T.sk+='</div>';
  T.cb+='<h3><span>Оружие</span></h3><table class="ht"><tr><th>Название</th><th>Тип</th><th class="n">Вес</th><th>Длина / дальность</th><th class="n">Урон</th><th>Достоинства и изъяны</th><th></th></tr>'+(c.weapons||[]).map((w,i)=>'<tr><td>'+rowInp('weapons',i,'name',w.name,ed)+'</td><td>'+rowInp('weapons',i,'group',w.group,ed)+'</td><td class="n">'+rowInp('weapons',i,'enc',w.enc,ed)+'</td><td>'+rowInp('weapons',i,'reach',w.reach,ed)+'</td><td class="n">'+rowInp('weapons',i,'dmg',w.dmg,ed)+'</td><td>'+rowInp('weapons',i,'q',w.q,ed)+'</td><td style="white-space:nowrap">'+(ed?'<button class="btn g s" data-rollw="'+i+'" title="Атаковать">🎲</button> <button class="rm" data-rd="weapons:'+i+'">✕</button>':'')+'</td></tr>').join('')+'</table>';
- if(ed)T.cb+='<div class="rowx edonly" style="margin-top:6px"><select id="s-wsel"><option value="">— добавить оружие из книги —</option>'+r.weapons.map((w,i)=>'<option value="'+i+'">'+E(w.name)+' ('+E(w.group)+', '+E(w.dmg)+')</option>').join('')+'</select><button class="btn g s" id="s-wadd">+</button><button class="btn g s" id="s-wfree">+ своё</button></div>';
+ if(ed)T.cb+='<div class="rowx edonly" style="margin-top:6px"><select id="s-wsel"><option value="">— добавить оружие из книги —</option>'+r.weapons.map((w,i)=>'<option value="'+i+'">'+E(w.name)+' ('+E(w.group)+', '+E(w.dmg)+')'+(/Экзот|Уникал/.test(w.avail||'')?' ✦ '+E(w.avail):'')+'</option>').join('')+'</select><button class="btn g s" id="s-wadd">+</button><button class="btn g s" id="s-wfree">+ своё</button></div>';
  T.cb+='<div class="grid" style="grid-template-columns:3fr 2fr;gap:24px"><div>';
  const AP=apByLoc(c);
  T.cb+='<h3><span>Броня</span></h3><div><table class="ht"><tr><th>Название</th><th>Зоны попадания</th><th class="n">Вес</th><th class="n">КБ</th><th>Достоинства и изъяны</th><th></th></tr>'+(c.armour||[]).map((a,i)=>'<tr><td>'+rowInp('armour',i,'name',a.name,ed)+'</td><td>'+rowInp('armour',i,'loc',a.loc,ed)+'</td><td class="n">'+rowInp('armour',i,'enc',a.enc,ed)+'</td><td class="n">'+rowInp('armour',i,'ap',a.ap,ed)+'</td><td>'+rowInp('armour',i,'q',a.q,ed)+'</td><td>'+(ed?'<button class="rm" data-rd="armour:'+i+'">✕</button>':'')+'</td></tr>').join('')+'</table>';
- if(ed)T.cb+='<div class="rowx edonly" style="margin-top:6px"><select id="s-asel"><option value="">— добавить доспех из книги —</option>'+r.armour.map((a,i)=>'<option value="'+i+'">'+E(a.name)+' ('+E(a.loc)+', КБ '+a.ap+')</option>').join('')+'</select><button class="btn g s" id="s-aadd">+</button></div>';
+ if(ed)T.cb+='<div class="rowx edonly" style="margin-top:6px"><select id="s-asel"><option value="">— добавить доспех из книги —</option>'+r.armour.map((a,i)=>'<option value="'+i+'">'+E(a.name)+' ('+E(a.loc)+', КБ '+a.ap+')'+(/Экзот|Уникал/.test(a.avail||'')?' ✦ '+E(a.avail):'')+'</option>').join('')+'</select><button class="btn g s" id="s-aadd">+</button></div>';
  T.cb+='</div>';
  T.cb+='</div><div>'+armourPanel(c,ed)+'</div></div>';T.cb+=gearQualHtml(c);
  const ZN=['Голова','Левая рука','Правая рука','Торс','Левая нога','Правая нога'];
@@ -2016,12 +2016,12 @@ const mgLocked=x=>x&&x.t==='s'&&mgLockedCat(x.sch)&&!isGM();
 function mgGet(id){return mgAll().find(x=>x.id===id);}
 function mgCats(){const r=R(),L=mgAll(),C=[];const seen={};L.forEach(x=>{if(!seen[x.cat]){seen[x.cat]={n:x.cat,k:0,t:x.t};C.push(seen[x.cat]);}seen[x.cat].k++;});return C;}
 /* цвета школ */
-const MG_COL=[[/льда|Лёд/i,'#3f8fb8','❄','Лёд'],[/Небес/,'#2f5fa8','✦','Азир'],[/Огн/,'#c2410c','🔥','Акши'],[/Звер/,'#9a5b16','🐾','Гарр'],[/Металл/,'#a67c00','⚙','Шамон'],[/Свет/,'#b8a75a','☀','Хиш'],[/Жизн/,'#2e7d32','🌿','Гайран'],[/Смерт/,'#6a3d9a','⏳','Шайиш'],[/Тен/,'#5f6368','🌑','Улгу'],
+const MG_COL=[[/льда|Лёд/i,'#3f8fb8','❄','Лёд'],[/высшей магии|Эльфийские общие/i,'#8a7fb8','✧','Кхаиш'],[/Небес/,'#2f5fa8','✦','Азир'],[/Огн/,'#c2410c','🔥','Акши'],[/Звер/,'#9a5b16','🐾','Гарр'],[/Металл/,'#a67c00','⚙','Шамон'],[/Свет/,'#b8a75a','☀','Хиш'],[/Жизн/,'#2e7d32','🌿','Гайран'],[/Смерт/,'#6a3d9a','⏳','Шайиш'],[/Тен/,'#5f6368','🌑','Улгу'],
  [/Простейш/,'#7a6a55','✧',''],[/Общие/,'#2f7f8c','✶',''],[/Ведьмов/,'#4a3b5c','🌙',''],[/Знахар/,'#6b7d2a','🌾',''],[/Демон/,'#8b1a1a','👁',''],[/Некроман/,'#3d4a3a','💀',''],[/Нургл|чумы/,'#6b8e23','☣',''],[/Слаанеш/,'#c2185b','♡',''],[/Тзинч/,'#1e78c8','✴',''],
  [/Вааагх/,'#4c7a2a','✊',''],[/Пасти/,'#8d5524','🍖',''],[/Скавен|разрушения|скрытности/,'#5a6b2f','🐀',''],[/танца меча/,'#3a7ca5','⚔',''],[/^Благослов/,'#b08a2e','✨',''],[/^Чудо|Чудеса/,'#8e2116','🙏','']];
 function mgCol(sch){const m=MG_COL.find(x=>x[0].test(sch||''));return m?{c:m[1],i:m[2],w:m[3]}:{c:'#7a5a32',i:'✧',w:''};}
 function mgSchOf(x){return x.t==='s'?x.sch:x.t==='b'?'Благословение':'Чудо';}
-const MG_SCHOOLS=['Простейшие заклинания','Общие заклинания','Школа Небес','Школа Огня','Школа Зверей','Школа Металла','Школа Света','Школа Жизни','Школа Смерти','Школа Теней','Школа Ведьмовства','Школа Знахарства','Школа Демонологии','Школа Некромантии','Школа Нургла','Школа Слаанеша','Школа Тзинча','Школа льда','Благословение','Чудо'];
+const MG_SCHOOLS=['Простейшие заклинания','Общие заклинания','Школа Небес','Школа Огня','Школа Зверей','Школа Металла','Школа Света','Школа Жизни','Школа Смерти','Школа Теней','Школа Ведьмовства','Школа Знахарства','Эльфийские общие заклинания','Школа высшей магии','Школа Демонологии','Школа Некромантии','Школа Нургла','Школа Слаанеша','Школа Тзинча','Школа льда','Благословение','Чудо'];
 const MG_KIND={s:'Заклинание',b:'Благословение',m:'Чудо'};
 function mgMeta(x){return [x.t==='s'&&x.cn!==''?'<span><b>Порог</b> '+E(x.cn)+'</span>':'',x.rg?'<span><b>Дальность</b> '+E(x.rg)+'</span>':'',x.tg?'<span><b>Цель</b> '+E(x.tg)+'</span>':'',x.dur?'<span><b>Длительность</b> '+E(x.dur)+'</span>':''].filter(Boolean).join('');}
 function mgCardMini(x){const k=mgCol(mgSchOf(x));return '<a href="#" class="parch mgc" style="--mc:'+k.c+'" data-mg="'+E(x.id)+'"><div class="mgn">'+E(x.n)+(x.t==='s'&&x.cn!==''?'<span class="mgcn" title="Порог сотворения">'+E(x.cn)+'</span>':'')+'</div><div class="mut mgs"><span class="mgdot">'+k.i+'</span> '+E(x.t==='s'?x.sch:x.t==='b'?(x.gods||[]).join(', '):x.god)+' · '+E(x.src)+'</div><div class="mgd">'+E(x.d.length>150?x.d.slice(0,150)+'…':x.d)+'</div></a>';}
@@ -2444,7 +2444,7 @@ function gmSections(){const r=R();const S=[];const add=(id,ic,t,body,tags)=>S.pu
  add('status','👑','Статус и лоск','<table class="ht gmt"><tr><th>Статус</th><th>Расходы в день</th></tr>'+[['Медный 2','1 пенни'],['Медный 4','2 пенни'],['Серебряный 2','1 шиллинг'],['Серебряный 4','2 шиллинга'],['Золотой 2','1 крона']].map(x=>'<tr><td>'+x[0]+'</td><td>'+x[1]+'</td></tr>').join('')+'</table>'+r.statusRules.map(g=>'<p><b>'+E(g[0])+'.</b> '+E(g[1])+'</p>').join(''),'статус сословие положение лоск расходы');
  add('reik','🏰','Рейкланд',r.reikland.map((g,i)=>'<p'+(i===0?' class="note warnn"':'')+'><b>'+E(g[0])+'.</b> '+E(g[1])+'</p>').join(''),'рейкланд альтдорф провинция');
  add('intr','🕸','Интриги (для любого двора)',inRules()+'<p><button class="btn s" id="gin-lev">🎲 Рычаг давления (1d100)</button> <span id="gin-out"></span></p>','интрига двор убеждение рычаг повестка');
- add('goods','🍃','Эльфийский рынок',goodsHtml(),'травы эльфы зачарованные вещи');
+ add('goods','🍃','Эльфийский рынок',goodsHtml()+'<h4>Оружие и броня асуров</h4><p class="mut">'+E(r.elfGearRule||'')+'</p>','травы эльфы зачарованные вещи');
  add('items','🔮','Магические предметы (Архивы II)','<button class="btn" id="mi-go">🎲 Случайный магический предмет</button><div id="mi-out" class="note" style="'+(H.mio?'':'display:none')+'">'+(H.mio||'')+'</div><details class="gdet"><summary>Все правила и таблицы (стр. 51–67)</summary>'+mdHtml(r.itemsMd,'it')+'</details>','магический предмет артефакт причуда проклятие оружие кольцо свиток');
  add('war','⚔','Театр войны (Архивы II)',warHtml()+'<details class="gdet"><summary>Правила: занятия перед битвой, сцены, обстановка, машины (стр. 82–91)</summary>'+mdHtml(r.warMd,'war')+'</details>','война армия битва сила осада');
  add('hosp','🏥','Великая больница Шаллии',mdHtml(r.hospiceMd,'hs'),'больница шаллия фредерхайм безумие');
