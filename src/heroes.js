@@ -79,13 +79,13 @@ async function refresh(soft){
 function chBonusTal(c,i){const r=R();let b=0;for(const t in r.bonusTalents)if(r.bonusTalents[t]===i&&hasTal(c,t))b+=5;return b;}
 function hasTal(c,name){const k=lc(name);return Object.keys(c.talents||{}).some(t=>lc(base(t))===k&&(c.talents[t]||0)>0);}
 function talLvl(c,name){const k=lc(name);let n=0;for(const t in c.talents||{})if(lc(base(t))===k)n+=c.talents[t]||0;return n;}
-function chVal(c,i){const x=c.ch[CK[i]]||{};return (x.init||0)+(x.adv||0)+chBonusTal(c,i)+mutMod(c,i);}
+function chVal(c,i){const x=c.ch[CK[i]]||{};return (x.init||0)+(x.adv||0)+chBonusTal(c,i)+mutMod(c,i)+markCh(c,i);}
 const B=v=>Math.floor(v/10);
 function raceOf(c){const r=R(),x=r.races[c.race];if(x&&x.vars&&c.clan){const v=x.vars.find(k=>k.id===c.clan);if(v){const o=Object.assign({},x,{skills:v.sk,talents:v.ta,rand:v.rand,clanName:v.n,plural:x.name+' · '+v.n});['ch','fate','resil','extra','move'].forEach(f=>{if(v[f]!=null)o[f]=v[f];});return o;}}if(!x||!x.clans||!c.clan||c.clan==='none')return x;const cl=x.clans.find(k=>k.id===c.clan);if(!cl)return x;
  return Object.assign({},x,{skills:x.clanBase.skills.concat(cl.sk),talents:x.clanBase.talents.concat([cl.t]),rand:x.clanBase.rand,clanName:cl.n});}
 function raceName(c){const x=R().races[c.race];if(!x)return '';const v=x.vars&&c.clan&&x.vars.find(k=>k.id===c.clan);if(v)return x.name+' · '+v.n;const cl=x.clans&&c.clan&&x.clans.find(k=>k.id===c.clan);return x.name+(cl?' · клан '+cl.n:'');}
 function maxWounds(c){const r=R(),race=r.races[c.race]||r.races.human;const SB=B(chVal(c,2)),TB=B(chVal(c,3)),WPB=B(chVal(c,8));
- let w=(race.wounds==='noS'?0:SB)+2*TB+WPB;if(race.wounds==='x15')w=Math.floor(w*1.5);w+=talLvl(c,'Здоровяк')*TB;return w+(c.woundsMod||0);}
+ let w=(race.wounds==='noS'?0:SB)+2*TB+WPB;if(race.wounds==='x15')w=Math.floor(w*1.5);w+=talLvl(c,'Здоровяк')*TB;return w+(c.woundsMod||0)+markW(c);}
 function moveV(c){const r=R();return Math.max(1,((r.races[c.race]||{}).move||4)+talLvl(c,'Быстрые ноги')+mutMod(c,'move'));}
 function career(c){return R().cmap[c.careerId];}
 function lvl(c){return career(c)?career(c).levels[(c.level||1)-1]:null;}
@@ -324,12 +324,13 @@ function wDetails(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c);
  let h='<h2>Последние штрихи</h2><div class="grid g2">'+f('d-name','Имя',c.name,'как его зовут в трактирах')+'<div><label>Народ · карьера</label><input readonly value="'+E(race.name+' · '+R().cmap[c.careerId].levels[0].name)+'"></div></div>';
  h+='<h3><span>Облик</span></h3><div class="grid g4">'+f('d-age','Возраст',c.age)+f('d-height','Рост',c.height)+f('d-hair','Волосы',c.hair)+f('d-eyes','Глаза',c.eyes)+'</div><div class="rowx" style="margin-top:10px"><button class="btn s" id="d-roll">🎲 Бросить облик по таблицам</button></div>';
  h+='<h3><span>Амбиции</span></h3><div class="grid g2">'+f('d-as','Краткосрочная',c.amb.s,'достижима за несколько встреч')+f('d-al','Долгосрочная',c.amb.l,'цель всей жизни')+'</div>';
+ if(c.race==='human'||isGM())h+=markWizHtml(c);
  h+='<h3><span>Команда</span></h3><div class="grid g2">'+f('d-pn','Название команды',c.party.name)+f('d-pm','Члены команды',c.party.m)+f('d-ps','Краткосрочная амбиция команды',c.party.s)+f('d-pl','Долгосрочная амбиция команды',c.party.l)+'</div>';
  return h;}
 function bindDetails(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c);
  const m={'d-name':v=>c.name=v,'d-age':v=>c.age=v,'d-height':v=>c.height=v,'d-hair':v=>c.hair=v,'d-eyes':v=>c.eyes=v,'d-as':v=>c.amb.s=v,'d-al':v=>c.amb.l=v,'d-pn':v=>c.party.name=v,'d-pm':v=>c.party.m=v,'d-ps':v=>c.party.s=v,'d-pl':v=>c.party.l=v};
  for(const id in m)q(id).oninput=e=>m[id](e.target.value);
- q('d-roll').onclick=()=>{const ri=['human','dwarf','halfling','helf','welf','ogre'].indexOf(c.race);const tab=(T)=>{const v=roll(2,10);return T.find(x=>v>=x[0]&&v<=x[1])[2][ri];};
+ markWizBind(c);q('d-roll').onclick=()=>{const ri=['human','dwarf','halfling','helf','welf','ogre'].indexOf(c.race);const tab=(T)=>{const v=roll(2,10);return T.find(x=>v>=x[0]&&v<=x[1])[2][ri];};
   c.age=String(race.age[0]+roll(race.age[1],10));let inch=race.height[0]+roll(race.height[1],10);c.height=Math.floor(inch/12)+'′'+(inch%12)+'″ ('+Math.round(inch*2.54)+' см)';
   c.hair=tab(r.hair);c.eyes=tab(r.eyes)+(c.race==='helf'||c.race==='welf'?(Math.random()<.5?' с отливом '+lc(tab(r.eyes)):''):'');renderWiz();};}
 
@@ -359,6 +360,7 @@ function buildFinal(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c),k=r.cmap[c.career
  r.armour.forEach(a=>{if(has(lc(a.name)))c.armour.push({name:a.name,loc:a.loc,enc:a.enc,ap:a.ap,q:a.q});});
  wMagicApply(c);}
 async function finishWiz(){const c=H.wiz.c;buildFinal();if(!c.name.trim()){toast('Дай герою имя на шаге «Последние штрихи»');return;}
+ if(c.mark&&c.mark.g){if(!confirm('У героя '+R().marks[c.mark.g].ico+' '+R().marks[c.mark.g].n+' ('+R().marks[c.mark.g].god+').\n\nМетка обговорена с мастером?'))return;markApply(c);}
  if(H.mode==='cloud')c._new=true;
  try{const s=await Store().save(c);H.cur=s;await refresh();H.cur=H.list.find(x=>x.id===s.id)||s;H.adv=false;renderSheet();toast('Герой вписан в книгу');}catch(e){toast('Не удалось сохранить: '+(e.message||e));}}
 
@@ -430,7 +432,7 @@ function renderSheet(){
  const et=encTotal(c),el=encLimit(c);
  T.gr+='<div class="grid" style="grid-template-columns:2fr 1fr"><div><h3><span>Имущество</span></h3><table class="ht"><tr><th>Название</th><th class="n">Вес</th><th></th></tr>'+(c.trappings||[]).map((t,i)=>'<tr><td>'+rowInp('trappings',i,'name',t.name,ed)+'</td><td class="n">'+rowInp('trappings',i,'enc',t.enc,ed)+'</td><td>'+(ed?'<button class="rm" data-rd="trappings:'+i+'">✕</button>':'')+'</td></tr>').join('')+'</table>'+(ed?'<div class="rowx edonly" style="margin-top:6px"><button class="btn g s" id="s-tadd">+ Добавить</button><select id="s-gsel"><option value="">— эльфийский рынок —</option>'+(R().goods||[]).map((g,i)=>'<option value="'+i+'">'+E(g.n)+' · '+E(g.p)+'</option>').join('')+'</select></div>':'')+'</div>';
  T.gr+='<div><h3><span>Вес</span></h3><div class="grid g2"><div><label>Общий</label><span class="chv" style="color:'+(et>el?'var(--rub)':'')+'">'+et+'</span></div><div><label>Предел (РС+РВ)</label><span class="chv">'+el+'</span></div></div>'+(et>el?'<p class="mut" style="color:var(--rub)">Перегруз!</p>':'')+'<h3><span>Деньги</span></h3><div class="grid g3"><div><label>Кроны</label>'+inp('money.g',c.money.g)+'</div><div><label>Шиллинги</label>'+inp('money.s',c.money.s)+'</div><div><label>Пенни</label>'+inp('money.b',c.money.b)+'</div></div></div></div>';
- T.mg+=mgSheetHtml(c,ed);T.cq=cqHtml(c,ed);T.ba=baHtml(c,ed);T.in=inHtml(c,ed);
+ T.mg+=mgSheetHtml(c,ed);T.cq=markHtml(c,ed)+cqHtml(c,ed);T.ba=baHtml(c,ed);T.in=inHtml(c,ed);
  T.me+='<h3><span>Происхождение</span></h3><div class="grid g4"><div><label>Карьерный путь</label><input readonly value="'+E((c.path||[]).map(p=>{const kk=r.cmap[p.id];return kk?kk.levels[p.level-1].name:'';}).join(' → '))+'"></div><div><label>Ступень</label><input readonly value="'+E(l?l.name+' ('+(c.level||1)+')':'')+'"></div><div><label>Статус</label><input readonly value="'+E(l?stat(l.status):'')+'"></div><div><label>Народ</label><input readonly value="'+E(race.name)+'"></div></div>';
  T.me+='<div class="grid g4" style="margin-top:8px"><div><label>Возраст</label>'+inp('age',c.age)+'</div><div><label>Рост</label>'+inp('height',c.height)+'</div><div><label>Волосы</label>'+inp('hair',c.hair)+'</div><div><label>Глаза</label>'+inp('eyes',c.eyes)+'</div></div>';
  T.me+='<div class="grid g2"><div><h3><span>Амбиции</span></h3><div class="grid" style="gap:10px"><div><label>Краткосрочная</label>'+inp('amb.s',c.amb.s)+'</div><div><label>Долгосрочная</label>'+inp('amb.l',c.amb.l)+'</div></div></div><div><h3><span>Команда</span></h3><div class="grid g2"><div><label>Название</label>'+inp('party.name',c.party.name)+'</div><div><label>Члены</label>'+inp('party.m',c.party.m)+'</div><div><label>Краткосрочная</label>'+inp('party.s',c.party.s)+'</div><div><label>Долгосрочная</label>'+inp('party.l',c.party.l)+'</div></div></div></div>';
@@ -467,7 +469,7 @@ function skillTable(c,basic,ed){const r=R();let rows=[];
   rows=[...new Set(rows)];}
  else rows=Object.keys(c.skills).filter(s=>!isBasic(s));
  let h='<div><table class="ht"><tr><th>'+(basic?'Общие навыки':'Профессиональные навыки и специализации')+'</th><th class="n">Хар.</th><th class="n">Шаги</th><th class="n">Значение</th></tr>';
- rows.forEach(s=>{const ci=CK.indexOf(skillChar(s)),a=c.skills[s]||0,v=chVal(c,ci)+a,inC=skillInCareer(c,s),cost=xpCost(r.xpSkill,a)*(inC?1:2);
+ rows.forEach(s=>{const ci=CK.indexOf(skillChar(s)),a=c.skills[s]||0,v=chVal(c,ci)+a+markSk(c,s),inC=skillInCareer(c,s),cost=xpCost(r.xpSkill,a)*(inC?1:2);
   h+='<tr><td class="'+(inC?'incar':'')+'">'+(ed&&!H.adv&&/\(/.test(s)?E(base(s))+' (<input class="spin" data-ren="'+E(s)+'" value="'+E((s.match(/\((.*)\)/)||[])[1]||'')+'" title="Уточни специализацию">)':E(s))+(ed&&!H.adv&&removable(s)?'<button class="rm edonly skrm" data-skd="'+E(s)+'" title="Убрать навык">✕</button>':'')+'</td><td class="n mut">'+skillChar(s)+'</td><td class="n">'+(ed&&!H.adv?'<input type="number" data-sa="'+E(s)+'" value="'+a+'" style="width:42px">':a)+(H.adv&&ed?' <button class="plus" data-sk="'+E(s)+'" title="'+cost+' опыта">+</button><span class="cost"> '+cost+'</span>':'')+'</td><td class="n chv'+(ed?' rollv" data-rollsk="'+E(s)+'" title="Бросок: '+E(s):'')+'" style="font-size:17px">'+v+'</td></tr>';});
  return h+'</table></div>';}
 function removable(s){if(!isBasic(s))return true;const b=base(s);return /\(/.test(s)&&!(b==='Рукопашный бой'&&/основн/.test(s));}
@@ -520,7 +522,7 @@ function bindSheet(){const c=H.cur,r=R(),S=q('sheet');
  if(q('s-aadd'))q('s-aadd').onclick=()=>{const i=q('s-asel').value;if(i==='')return;const a=r.armour[+i];c.armour.push({name:a.name,loc:a.loc,enc:a.enc,ap:a.ap,q:a.q});save();renderSheet();};
  if(q('s-tadd'))q('s-tadd').onclick=()=>{c.trappings.push({name:'',enc:''});save();renderSheet();};if(q('s-gsel'))q('s-gsel').onchange=()=>{const g=(R().goods||[])[+q('s-gsel').value];if(!g)return;c.trappings.push({name:g.n,enc:g.w,d:g.d});save();renderSheet();toast(g.n+': '+g.d.slice(0,120));};
  if(q('s-smg'))q('s-smg').onclick=()=>mgPick(c,{title:'Заклинания и молитвы для: '+(c.name||'героя')},renderSheet);
- q('hz').querySelectorAll('[data-mi]').forEach(b=>b.onclick=()=>mgInfo(b.dataset.mi));mgSheetBind(c,q('hz'));cqBind(c,q('hz'));baBind(c,q('hz'));inBind(c,q('hz'));
+ q('hz').querySelectorAll('[data-mi]').forEach(b=>b.onclick=()=>mgInfo(b.dataset.mi));mgSheetBind(c,q('hz'));cqBind(c,q('hz'));markBind(c,q('hz'));baBind(c,q('hz'));inBind(c,q('hz'));
  if(q('s-sadd'))q('s-sadd').onclick=()=>{(c.spells=c.spells||[]).push({name:'',cn:'',range:'',target:'',dur:'',eff:''});save();renderSheet();};
  if(q('s-xptake'))q('s-xptake').onclick=()=>{const v=Math.abs(parseInt(prompt('Сколько опыта забрать? (снимается со свободного)')||'0'));if(!v)return;if(v>(c.xp.cur||0)){toast('Свободного опыта только '+(c.xp.cur||0)+'. Сначала отмени траты в журнале.');return;}c.xp.cur-=v;(c.log=c.log||[]).push({t:Date.now(),x:-v,w:'забрано мастером',g:1});save();renderSheet();};
  if(q('s-xplog'))q('s-xplog').onclick=()=>{q('s-xpmenu').classList.add('hidden');xpLogDlg(c);};

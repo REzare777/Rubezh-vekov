@@ -73,7 +73,7 @@ function cqBind(c,Z){const r=R(),done=()=>{svc(c);renderSheet();},setR=(k,v)=>{H
  Z.querySelectorAll('[data-cr]').forEach(b=>b.onclick=()=>{c.corr=Math.max(0,(c.corr||0)+(+b.dataset.cr));done();});
  if(q('cq-deal'))q('cq-deal').onclick=()=>{if(!confirm('Сделка с тьмой: +1 Скверна, и можно перебросить любую проверку. Согласен?'))return;c.corr=(c.corr||0)+1;setR('corr','🕯 Сделка заключена: +1 Скверна. Перебрось проверку.');dcPost(c,'Сделка с тьмой','+1 Скверна, переброс проверки',0x3b1a4e);done();};
  Z.querySelectorAll('[data-cl]').forEach(b=>b.onclick=()=>{H.cqlvl=+b.dataset.cl;renderSheet();});
- Z.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{const L=r.corrExpo[H.cqlvl||0],x=qroll(c,b.dataset.ct,0);const g=L[2].find(t=>(x.ok?x.sl:-99)>=t[0]||t[0]===-99);let n=x.ok?g[1]:L[2][L[2].length-1][1];c.corr=(c.corr||0)+n;
+ Z.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{const L=r.corrExpo[H.cqlvl||0],x=qroll(c,b.dataset.ct,(c.mark&&c.mark.g==='tzeentch')?-10:0);const g=L[2].find(t=>(x.ok?x.sl:-99)>=t[0]||t[0]===-99);let n=x.ok?g[1]:L[2][L[2].length-1][1];c.corr=(c.corr||0)+n;
   const t=L[1]+' воздействие · '+b.dataset.ct+': '+qrTxt(x)+' → '+(n?'<b>+'+n+' Скверна</b>':'<b>устоял</b>');setR('corr',t);dcPost(c,'Оскверняющее воздействие',strip(t),0x5b1a6e);done();});
  const manifest=()=>{const x=qroll(c,'Стойкость',0);let t='Проверка проявления: '+qrTxt(x);
   if(x.ok)t+=' — тело и душа держатся. Следующий пункт Скверны — снова проверка.';
@@ -360,3 +360,24 @@ function inBind(c,Z){const I=R().intrigue;if(!I)return;const L=c.intr=c.intr||[]
   H.inres[i]='🗝 Рычаг цели: <b>'+E(x.levTxt)+'</b>'+((x.tac||'').startsWith(l[2])?'<br>Тактика совпала — бонус вписан.':'<br><span class="mut">Тактика другая — бонус не вписан.</span>');done();});}
 /* эльфийский рынок */
 function goodsHtml(){const G=R().goods||[];return '<p class="mut">'+E(R().goodsRule||'')+'</p><table class="ht"><tr><th>Товар</th><th>Цена</th><th>Вес</th><th>Доступность</th></tr>'+G.map(g=>'<tr><td><b>'+E(g.n)+'</b><div class="mut">'+E(g.d)+'</div></td><td>'+E(g.p)+'</td><td>'+E(g.w)+'</td><td>'+E(g.a)+'</td></tr>').join('')+'</table>';}
+
+/* ===================== МЕТКИ ХАОСА (своё правило кампании) ===================== */
+function markOf(c){const M=R().marks||{};return c&&c.mark&&c.mark.g&&!c.mark.off?M[c.mark.g]:null;}
+function markCh(c,i){const m=markOf(c);return m&&m.ch[String(i)]||0;}
+function markSk(c,name){const m=markOf(c);if(!m||!name)return 0;let t=0;for(const k in m.sk){if(name===k||name.startsWith(k.replace(/\s*\(.*$/,''))&&(!/\(/.test(k)||name===k))t+=m.sk[k];}return t;}
+function markW(c){const m=markOf(c);return m?m.w||0:0;}
+function markCard(m,k,sel,tal){return '<div class="clan'+(sel?' on':'')+'" data-mk="'+k+'" style="border-color:'+m.col+'"><b style="color:'+m.col+'">'+m.ico+' '+E(m.n)+'</b> <span class="mut">— '+E(m.god)+'</span><div><span class="cl">Плюсы:</span><ul style="margin:2px 0 4px 18px">'+m.pro.map(x=>'<li>'+E(x)+'</li>').join('')+'</ul></div><div><span class="cl">Минусы:</span><ul style="margin:2px 0 0 18px">'+m.con.map(x=>'<li>'+E(x)+'</li>').join('')+'</ul></div>'+(sel&&m.tal.length>1?'<div style="margin-top:6px"><label>Талант метки</label><select id="mk-tal">'+m.tal.map(t=>'<option'+(t===tal?' selected':'')+'>'+E(t)+'</option>').join('')+'</select></div>':'')+'</div>';}
+function markWizHtml(c){const M=R().marks||{};const cur=c.mark&&c.mark.g||'';let h='<h3><span>🜏 Метка Хаоса</span></h3><p class="mut">Скрытая приверженность одному из Тёмных богов — поставлена при рождении или зачатии. Герой знает о ней; окружающие — нет, но её можно найти. Даёт силу и проклятие. <b>Своё правило кампании.</b></p><div class="clans"><div class="clan'+(cur?'':' on')+'" data-mk=""><b>Без метки</b><div class="mut">Обычный человек (насколько это возможно в этом мире).</div></div>';
+ for(const k in M)h+=markCard(M[k],k,cur===k,c.mark&&c.mark.tal);return h+'</div>';}
+function markWizBind(c){document.querySelectorAll('[data-mk]').forEach(e=>e.onclick=ev=>{if(ev.target.closest('select'))return;const k=e.dataset.mk;if(!k){delete c.mark;}else{const m=R().marks[k];c.mark={g:k,tal:m.tal[0]||'',wk:0};}renderWiz();});
+ const ts=q('mk-tal');if(ts)ts.onchange=()=>{c.mark.tal=ts.value;};}
+function markApply(c){const m=markOf(c);if(!m||!c.mark.tal)return;c.talents=c.talents||{};if(!c.talents[c.mark.tal])c.talents[c.mark.tal]=1;}
+function markHtml(c,ed){const m=markOf(c),gm=isGM();let h='';
+ if(m){h+='<h3><span>'+m.ico+' Метка Хаоса</span></h3>'+markCard(m,c.mark.g,false,'');
+  if(m.week){const wk=c.mark.wk||0;h+='<div class="rowx" style="flex-wrap:wrap;gap:6px;margin-top:6px"><span>Недель без «'+E(m.week.toLowerCase())+'»: <b>'+wk+'</b></span>'+(ed?'<button class="btn s" data-mkw="ok">✔ '+E(m.week)+'</button><button class="btn g s" data-mkw="miss">⌛ Неделя прошла впустую</button>':'')+'</div>'+(wk&&c.mark.g==='slaanesh'?'<p class="note warnn">Не утолён: −10 ко всем проверкам (учтено в бросках).</p>':'')+(wk&&c.mark.g==='khorne'?'<p class="note warnn">Голод Кровавого бога: в первом же бою — Ярость без проверки.</p>':'');}
+  if(c.mark.tal)h+='<p class="mut">Талант метки: '+E(c.mark.tal)+'</p>';}
+ if(gm){const M=R().marks||{};h+='<details style="margin-top:8px"><summary class="mut" style="cursor:pointer">🗝 Мастер: метка</summary><div class="rowx" style="gap:6px;flex-wrap:wrap;margin-top:6px"><select id="mk-gm"><option value="">— нет —</option>'+Object.keys(M).map(k=>'<option value="'+k+'"'+(c.mark&&c.mark.g===k?' selected':'')+'>'+M[k].ico+' '+E(M[k].n)+'</option>').join('')+'</select><button class="btn g s" id="mk-gmset">Поставить / снять</button></div><div class="mut" style="margin-top:6px">'+(R().markFind||[]).map(x=>'• '+E(x)).join('<br>')+'</div></details>';}
+ return h;}
+function markBind(c,Z){const done=()=>{svc(c);renderSheet();};
+ Z.querySelectorAll('[data-mkw]').forEach(b=>b.onclick=()=>{const m=markOf(c);if(!m)return;if(b.dataset.mkw==='ok'){c.mark.wk=0;toast('Метка насыщена');}else{c.mark.wk=(c.mark.wk||0)+1;if(c.mark.g==='khorne'){c.corr=(c.corr||0)+c.mark.wk;toast('+'+c.mark.wk+' Скверна: Кровавый бог голоден');}else toast('Метка не утолена: −10 ко всем проверкам');}done();});
+ const st=q('mk-gmset');if(st)st.onclick=()=>{const k=q('mk-gm').value;if(!k){if(c.mark&&!confirm('Снять метку с героя?'))return;delete c.mark;}else{const m=R().marks[k];c.mark={g:k,tal:m.tal[0]||'',wk:0};markApply(c);}done();};}

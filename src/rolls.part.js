@@ -7,7 +7,7 @@ function outcomeLabel(sl){for(const [m,l] of R().outcomes)if(sl>=m)return l;retu
 function skillKey(c,name){const b=lc(base(name)),sp=(name.match(/\((.*)\)/)||[])[1];const ks=Object.keys(c.skills||{});
  return ks.find(k=>lc(k)===lc(name))||(sp?ks.find(k=>lc(base(k))===b&&lc(k).includes(lc(sp))):null)||(!sp?ks.find(k=>lc(base(k))===b):null)||null;}
 function skillVal(c,name){if(!name)return {v:null,ci:7,trained:false,key:null};const k=skillKey(c,name),ci=CK.indexOf(skillChar(name));const trained=k!=null;
- if(!trained&&!isBasic(name))return {v:null,ci,trained:false,key:null};return {v:chVal(c,ci)+(trained?c.skills[k]||0:0),ci,trained,key:k||name};}
+ if(!trained&&!isBasic(name))return {v:null,ci,trained:false,key:null};return {v:chVal(c,ci)+(trained?c.skills[k]||0:0)+markSk(c,k||name),ci,trained,key:k||name};}
 function weaponSkill(w){const g=lc(w.group||'');if(w.ranged||/луки|арбалет|пращ|метат|пороход|инженер|взрыв|ловч/.test(g))return 'Стрельба ('+lc(w.group||'')+')';return 'Рукопашный бой ('+lc(w.group||'основное')+')';}
 function weaponDamage(c,w){const s=String(w.dmg||'').replace(/\s/g,'');const SB=B(chVal(c,2));let m=s.match(/^\+?РС\+?(-?\d+)?$/i);if(/РС/i.test(s)){const n=parseInt((s.match(/[+-]\d+$/)||['0'])[0]);return SB+n;}m=s.match(/^\+?(\d+)$/);return m?+m[1]:null;}
 function talentSL(c,skillName){const out=[];for(const t in c.talents||{}){const ti=talInfo(t);if(!ti||!ti.tests)continue;const tt=lc(ti.tests),b=lc(base(skillName));if(b&&tt.includes(b.split(' ')[0]))out.push({t,n:c.talents[t]||1});}return out;}
@@ -22,6 +22,7 @@ const heroSize=c=>c.size||((R().races[c.race]||{}).size)||(c.race==='halfling'?'
 const SIZE_N={A:'обычная',L:'крупная (огр, тролль)',S:'маленькая (полурослик)'};
 function rollModsList(){const c=RL.c,r=R(),out=[];
  out.push({k:'diff',label:'Сложность: '+r.difficulty.find(d=>d[1]===RL.diff)[0],v:RL.diff,on:true,lock:true});
+ if(c.mark&&c.mark.g==='slaanesh'&&(c.mark.wk||0)>0&&!c.mark.off)out.push({k:'mks',label:'💜 Метка не утолена',v:-10,on:true,lock:true});
  if((c.advantage||0)>0&&(RL.kind==='attack'||RL.combat))out.push({k:'adv',label:'Преимущество ×'+c.advantage,v:10*c.advantage,on:RL.adv});
  if(RL.kind==='attack'&&c.aim&&(c.weapons||[])[RL.weapon]&&isRanged(c.weapons[RL.weapon]))out.push({k:'aim',label:'Прицелился заранее',v:20,on:RL.mods.aim!==false,once:true});
  if(RL.kind==='attack'){const w0=(c.weapons||[])[RL.weapon];if(w0&&isRanged(w0)&&skillKey(c,weaponSkill(w0))&&/меткое/.test(lc(w0.q||'')))out.push({k:'qacc',label:'«Меткое» оружие',v:10,on:true,lock:true});}
