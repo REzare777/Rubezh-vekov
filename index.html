@@ -1370,6 +1370,8 @@ function doRoll(){const c=RL.c,r=R();const base0=rollTargetBase();if(base0==null
  const dbl=d%11===0||d===100;const attack=RL.kind==='attack',w=attack?c.weapons[RL.weapon]:null;
  const res={d,T,base:base0,sum,mods:mods.map(m=>[m.label,m.sl!=null?m.sl+' УУ':m.v]).concat(over100?[['Навык выше 100 (стр. 151)','+'+over100+' УУ']]:[]),ok,rok:ok,sl,dbl,attack,slAdj,over100};
  if(attack&&w){const q0=lc(w.q||''),gq=!!skillKey(c,weaponSkill(w));if(gq&&/(^|[^е])точное/.test(q0)&&!/неточн/.test(q0)&&ok){sl+=1;res.sl=sl;res.mods.push(['Точное оружие','+1 УУ']);}if(/неточн/.test(q0)){sl-=1;res.sl=sl;res.mods.push(['Неточное оружие','−1 УУ']);}}
+ /* модификаторы УУ могут перевернуть результат: итог ниже 0 — провал, выше 0 — успех */
+ if(ok&&sl<0){ok=false;res.ok=res.rok=false;res.flip='f';}else if(!ok&&sl>0){ok=true;res.ok=res.rok=true;res.flip='s';}res.sl=sl;
  let what=RL.kind==='char'?r.chars[RL.sel][1]:RL.kind==='skill'?RL.sel:attack?(w.name+' · '+weaponSkill(w)):(RL.customN||'Свой бросок');
  res.what=(RL.action?RL.action+': ':'')+what;
  if(opp){oppResolve(opp,sl,base0);res.opp=opp;}
@@ -1397,6 +1399,7 @@ function rollResultHtml(){const x=RL.res;const slT=(x.sl>0?'+':'')+x.sl;
  h+='<div class="rbig '+(x.ok?'ok':'fail')+' roll">'+String(x.d===100?'00':x.d).padStart(2,'0')+'</div>';
  h+='<div style="text-align:center" class="mut">порог '+x.T+' = '+x.base+(x.sum?(x.sum>0?' + ':' − ')+Math.abs(x.sum):'')+'</div>';
  h+='<div class="rverd '+(x.ok?'ok':'fail')+'">'+E(x.out)+'</div><div style="text-align:center;font-family:Kurale,serif;font-size:20px">Уровень успеха: <b>'+slT+'</b>'+(x.tal&&x.tal.length?' <span class="mut" title="'+E(x.tal.map(t=>t.t).join(', '))+'">(+ таланты: до +'+x.tal.reduce((a,t)=>a+t.n,0)+')</span>':'')+'</div>';
+ if(x.flip)h+='<p class="mut" style="text-align:center">Модификаторы уровня успеха '+(x.flip==='s'?'вытянули провал в <b>успех</b>':'превратили успех в <b>провал</b>')+'.</p>';
  if(x.over100)h+='<p class="mut" style="text-align:center">Значение выше 100: +'+x.over100+' УУ (стр. 151).</p>';
  h+=oppResultHtml(x);h+=mgResultHtml(x);
  if(!x.attack&&!x.mg&&(x.dS||x.dF))h+='<p class="mut" style="text-align:center">Дубль ('+String(x.d===100?'00':x.d).padStart(2,'0')+'): '+(x.dS?'<b>удачный успех</b> — ведущий может добавить приятный бонус':'<b>неудачный провал</b> — ведущий может добавить неприятность')+' (стр. 152).</p>';
