@@ -4,9 +4,9 @@ function qroll(c,name,mod){let T;if(typeof name==='number')T=chVal(c,name);else{
  T=Math.max(0,T+(mod||0));const d=d100();let ok=d<=T;if(d<=5)ok=true;if(d>=96)ok=false;let sl=tens(T)-tens(d===100?100:d);if(ok&&sl<0)sl=0;if(!ok&&sl>0)sl=0;
  const dbl=d%11===0||d===100,r={d,T,ok,sl,dbl,what:(typeof name==='number'?R().chars[name][1]:name)+(mod?' ('+(mod>0?'+':'')+mod+')':'')};
  (c.rolls=c.rolls||[]).unshift({t:Date.now(),w:r.what,d,T,sl,ok,o:(ok?'успех':'провал')+' '+(sl>0?'+':'')+sl});c.rolls=c.rolls.slice(0,40);return r;}
-const qrTxt=r=>'<b>'+String(r.d===100?'00':r.d).padStart(2,'0')+'</b> против '+r.T+' — '+(r.ok?'успех':'провал')+', УУ '+(r.sl>0?'+':'')+r.sl+(r.dbl?(r.ok?' ✦':' ✖'):'');
+const qrTxt=r=>'<b>'+String(r.d===100?'00':r.d).padStart(2,'0')+'</b> против '+r.T+' — '+(r.ok?'успех':'провал')+', УУ '+(r.sl>0?'+':'')+r.sl+(r.dbl?(r.ok?' ✦':' ✖'):'')+(r.d<=5?' (01–05: авто-успех)':r.d>=96?' (96–00: авто-провал)':'');
 function rollExpr(s){s=String(s||'').replace(/\s/g,'');const m=s.match(/^(\d*)d(\d+)([+-]\d+)?/i);if(!m)return parseInt(s)||0;return roll(+(m[1]||1),+m[2])+(+(m[3]||0));}
-function dcPost(c,title,text,color){const u=dcURL();if(!u)return;fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:((c&&c.name)||'Рубеж веков').slice(0,80),embeds:[{title,description:String(text).slice(0,1900),color:color||0x6b4a2a,footer:{text:'Рубеж веков · WFRP 4e'}}]})}).catch(()=>{});}
+function dcPost(c,title,text,color){const u=dcURL(c);if(!u)return;fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:((c&&c.name)||'Рубеж веков').slice(0,80),embeds:[{title,description:String(text).slice(0,1900),color:color||0x6b4a2a,footer:{text:'Рубеж веков · WFRP 4e'}}]})}).catch(()=>{});}
 const strip=h=>{const d=document.createElement('div');d.innerHTML=h;return d.innerText;};
 function tblFind(T,v){return T.find(t=>v>=t[0]&&v<=t[1]);}
 function nearDiff(v){const D=R().difficulty.map(d=>d[1]);return D.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a,D[0]);}

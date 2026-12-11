@@ -88,6 +88,8 @@ function doRoll(){const c=RL.c,r=R();const base0=rollTargetBase();if(base0==null
  const dbl=d%11===0||d===100;const attack=RL.kind==='attack',w=attack?c.weapons[RL.weapon]:null;
  const res={d,T,base:base0,sum,mods:mods.map(m=>[m.label,m.sl!=null?m.sl+' УУ':m.v]).concat(over100?[['Навык выше 100 (стр. 151)','+'+over100+' УУ']]:[]),ok,rok:ok,sl,dbl,attack,slAdj,over100};
  if(attack&&w){const q0=lc(w.q||''),gq=!!skillKey(c,weaponSkill(w));if(gq&&/(^|[^е])точное/.test(q0)&&!/неточн/.test(q0)&&ok){sl+=1;res.sl=sl;res.mods.push(['Точное оружие','+1 УУ']);}if(/неточн/.test(q0)){sl-=1;res.sl=sl;res.mods.push(['Неточное оружие','−1 УУ']);}}
+ /* 01–05 — всегда успех, 96–00 — всегда провал: модификаторы УУ не могут это перевернуть */
+ if(d<=5){ok=true;res.ok=res.rok=true;if(sl<0)sl=0;res.auto='s';}if(d>=96){ok=false;res.ok=res.rok=false;if(sl>0)sl=0;res.auto='f';}res.sl=sl;
  let what=RL.kind==='char'?r.chars[RL.sel][1]:RL.kind==='skill'?RL.sel:attack?(w.name+' · '+weaponSkill(w)):(RL.customN||'Свой бросок');
  res.what=(RL.action?RL.action+': ':'')+what;
  if(opp){oppResolve(opp,sl,base0);res.opp=opp;}
@@ -105,7 +107,7 @@ function doRoll(){const c=RL.c,r=R();const base0=rollTargetBase();if(base0==null
   if(mods.some(m=>m.label==='Прицелился заранее'))c.aim=false;}
  res.ok=win;if(!attack&&dbl){res.dS=ok;res.dF=!ok;}
  res.out=attack?(win?(res.crit?'Удачное попадание!':'Попадание'):(res.fumble?'Неудачный промах!':opp?(opp.win===null?'Ничья':'Удар отражён'):'Промах'))
-  :opp?(opp.win===true?'Победа во встречной проверке':opp.win===false?'Поражение во встречной проверке':'Ничья'):outcomeLabel(sl);
+  :opp?(opp.win===true?'Победа во встречной проверке':opp.win===false?'Поражение во встречной проверке':'Ничья'):outcomeLabel(ok?Math.max(0,sl):Math.min(-1,sl));
  if(!attack&&!opp&&dbl)res.out+=ok?' · удачный успех ✦':' · неудачный провал ✖';
  if(mgMode())mgResolve(res);
  RL.res=res;sendDiscord(c,res);(c.rolls=c.rolls||[]).unshift({t:Date.now(),w:res.what,d,T,sl,ok:win,o:res.out+(opp?' (vs '+opp.name+')':'')+(res.hit?' · '+res.hit.z:'')+(res.dmg!=null&&win?' · урон '+res.dmg:'')});c.rolls=c.rolls.slice(0,40);svc(c);
@@ -115,7 +117,7 @@ function rollResultHtml(){const x=RL.res;const slT=(x.sl>0?'+':'')+x.sl;
  h+='<div class="rbig '+(x.ok?'ok':'fail')+' roll">'+String(x.d===100?'00':x.d).padStart(2,'0')+'</div>';
  h+='<div style="text-align:center" class="mut">порог '+x.T+' = '+x.base+(x.sum?(x.sum>0?' + ':' − ')+Math.abs(x.sum):'')+'</div>';
  h+='<div class="rverd '+(x.ok?'ok':'fail')+'">'+E(x.out)+'</div><div style="text-align:center;font-family:Kurale,serif;font-size:20px">Уровень успеха: <b>'+slT+'</b>'+(x.tal&&x.tal.length?' <span class="mut" title="'+E(x.tal.map(t=>t.t).join(', '))+'">(+ таланты: до +'+x.tal.reduce((a,t)=>a+t.n,0)+')</span>':'')+'</div>';
- if(x.over100)h+='<p class="mut" style="text-align:center">Значение выше 100: +'+x.over100+' УУ (стр. 151).</p>';if(x.d<=5&&x.rok!==false&&x.T<x.d)h+='<p class="mut" style="text-align:center">01–05 — всегда успех.</p>';if(x.d>=96&&!x.rok)h+='<p class="mut" style="text-align:center">96–00 — всегда провал.</p>';
+ if(x.over100)h+='<p class="mut" style="text-align:center">Значение выше 100: +'+x.over100+' УУ (стр. 151).</p>';if(x.d<=5)h+='<p class="mut" style="text-align:center"><b>01–05 — автоматический успех</b>'+(x.T<x.d?' (выше порога)':'')+'.</p>';if(x.d>=96)h+='<p class="mut" style="text-align:center"><b>96–00 — автоматический провал</b>'+(x.T>=x.d?' (даже при пороге '+x.T+')':'')+'.</p>';
  h+=oppResultHtml(x);h+=mgResultHtml(x);
  if(!x.attack&&!x.mg&&(x.dS||x.dF))h+='<p class="mut" style="text-align:center">Дубль ('+String(x.d===100?'00':x.d).padStart(2,'0')+'): '+(x.dS?'<b>удачный успех</b> — ведущий может добавить приятный бонус':'<b>неудачный провал</b> — ведущий может добавить неприятность')+' (стр. 152).</p>';
  if(RL.condRm&&x.rok&&condN(RL.c,RL.condRm))h+='<div class="note" style="text-align:center"><button class="btn s" id="rl-crm">Снять '+(1+Math.max(0,x.sl))+' — '+E(CMAP[RL.condRm].n)+'</button></div>';
@@ -123,7 +125,7 @@ function rollResultHtml(){const x=RL.res;const slT=(x.sl>0?'+':'')+x.sl;
   if(x.crit)h+='<div class="note warnn" style="text-align:center"><b>Удачное попадание:</b> противник получает травму'+(x.critWhy?' <span class="mut">('+E(x.critWhy)+')</span>':'')+'. <button class="btn s" id="rl-crit">🎲 Травма: '+x.hit.z+'</button><div id="rl-critr"></div></div>';
   h+='<p class="mut" style="text-align:center">Победа во встречной проверке даёт +1 преимущество. <button class="btn g s" id="rl-adv">+1 преимущество</button></p>';}
  if(x.attack&&!x.ok&&x.fumble)h+='<div class="note warnn" style="text-align:center"><b>Неудачный промах'+(x.fumbleWhy?' <span class="mut">('+E(x.fumbleWhy)+')</span>':'')+':</b> <button class="btn s" id="rl-fum">🎲 Таблица несчастий</button><div id="rl-fumr"></div>'+(x.boom?'<div style="margin-top:6px"><b>Взрывная осечка!</b> Оружие взрывается в руках: обычный урон по основной руке, УУ — по единицам кубика; оружие уничтожено.</div>':'')+'</div>';
- h+='<div class="mut" style="text-align:center;margin-top:8px;font-size:13px">'+(dcURL()?(x.dc==='ok'?'✓ отправлено в Discord':x.dc==='err'?'⚠ в Discord не ушло':'… отправляю в Discord'):'Discord не подключён — «⋯» → Discord')+'</div>';
+ h+='<div class="mut" style="text-align:center;margin-top:8px;font-size:13px">'+(dcURL(RL.c)?(x.dc==='ok'?'✓ отправлено в Discord':x.dc==='err'?'⚠ в Discord не ушло':'… отправляю в Discord'):'Discord не подключён — «⋯» → Discord')+'</div>';
  h+='<div class="rowx" style="justify-content:center;margin-top:14px"><button class="btn g" id="rl-again">Ещё раз</button>'+(RL.macro||RL.c.beast||x.mg?'':'<button class="btn g" id="rl-mac">☆ В макросы</button>')+'<button class="btn" id="rl-done">Готово</button></div>';
  return h;}
 function bindResult(){const box=q('rollbox'),c=RL.c,r=R();const back=()=>{box.remove();c.beast?bBack():renderSheet();};q('rl-x').onclick=q('rl-done').onclick=back;box.onclick=e=>{if(e.target===box)back();};
@@ -201,8 +203,11 @@ function bindActions(c){
  S.querySelectorAll('[data-rollw]').forEach(e=>e.onclick=()=>openRoll(c,{kind:'attack',weapon:+e.dataset.rollw,combat:true,action:isRanged(c.weapons[+e.dataset.rollw])?'Стрельба':'Атака в ближнем бою'}));}
 
 /* Discord и макросы */
-function dcURL(){try{return localStorage.getItem('rv_dc')||'';}catch(e){return '';}}
-function sendDiscord(c,x){const u=dcURL();if(!u)return;x.dc='wait';
+/* два вебхука: игроков (rv_dc) и мастера (rv_dc_gm). Существа, НИП и броски ширмы/таблиц мастера идут в канал мастера, если он задан */
+function dcGM(){try{return localStorage.getItem('rv_dc_gm')||'';}catch(e){return '';}}
+function dcIsGM(c){return c===null||!!(c&&(c.beast||c.npc||c.foe||c.gmRoll));}
+function dcURL(c){let u='';try{u=localStorage.getItem('rv_dc')||'';}catch(e){}const g=dcGM();if(g&&(arguments.length&&dcIsGM(c)))return g;return u;}
+function sendDiscord(c,x){const u=dcURL(c);if(!u)return;x.dc='wait';
  const f=[];if(x.attack&&x.ok){f.push({name:'Зона',value:x.hit.z,inline:true});if(x.dmg!=null)f.push({name:'Урон',value:String(x.dmg),inline:true});}
  if(x.opp)f.push({name:'Встречная',value:'против '+x.opp.name+': его УУ '+x.opp.sl+' → '+(x.opp.win===true?'победа':x.opp.win===false?'поражение':'ничья')+' (разница '+x.opp.diff+')',inline:false});
  if(x.crit)f.push({name:'Удачное попадание',value:'противник получает травму',inline:false});if(x.fumble)f.push({name:'Неудачный промах',value:'бросок по таблице несчастий',inline:false});mgDcFields(x,f);
@@ -220,6 +225,10 @@ function discordDlg(){let box=q('rollbox');if(!box){box=document.createElement('
  const ok=v=>/^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+/.test(v);
  q('dc-s').onclick=()=>{const v=q('dc-u').value.trim();if(!ok(v)){q('dc-m').textContent='Это не похоже на адрес вебхука Discord';return;}try{localStorage.setItem('rv_dc',v);}catch(e){}q('dc-m').textContent='Сохранено ✓';};
  q('dc-off').onclick=()=>{try{localStorage.removeItem('rv_dc');}catch(e){}q('dc-u').value='';q('dc-m').textContent='Отключено';};
+ if(isGM()){const pd=box.querySelector('.rolld'),d=document.createElement('div');d.innerHTML='<hr style="margin:14px 0;border:0;border-top:1px solid rgba(165,120,44,.4)"><h3 style="margin:0 0 4px">🗝 Канал мастера</h3><p class="mut" style="font-size:14px">Сюда пойдут броски существ из бестиария, НИП и врагов, проверки на ширме, Театр войны и таблицы раздела «Ведущий». Броски героев — в канал выше. Пусто — всё идёт в один канал.</p><input id="dcg-u" placeholder="https://discord.com/api/webhooks/…" value="'+E(dcGM())+'"><div class="rowx" style="gap:6px;margin-top:6px"><button class="btn g s" id="dcg-t">Проверить</button><button class="btn s" id="dcg-s">Сохранить</button><button class="btn g s" id="dcg-off">Отключить</button></div><p id="dcg-m" class="mut"></p>';pd.appendChild(d);
+  q('dcg-s').onclick=()=>{const v=q('dcg-u').value.trim();if(!ok(v)){q('dcg-m').textContent='Это не похоже на адрес вебхука Discord';return;}try{localStorage.setItem('rv_dc_gm',v);}catch(e){}q('dcg-m').textContent='Сохранено ✓';};
+  q('dcg-off').onclick=()=>{try{localStorage.removeItem('rv_dc_gm');}catch(e){}q('dcg-u').value='';q('dcg-m').textContent='Отключено — броски мастера пойдут в общий канал';};
+  q('dcg-t').onclick=()=>{const v=q('dcg-u').value.trim();if(!ok(v)){q('dcg-m').textContent='Это не похоже на адрес вебхука Discord';return;}q('dcg-m').textContent='Отправляю…';fetch(v,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'Рубеж веков · мастер',content:'🗝 Броски мастера будут приходить в этот канал.'})}).then(r=>q('dcg-m').textContent=r.ok?'Пришло? Если да — нажми «Сохранить» ✓':'Discord ответил ошибкой '+r.status).catch(()=>q('dcg-m').textContent='Не удалось связаться с Discord');};}
  q('dc-t').onclick=()=>{const v=q('dc-u').value.trim();if(!ok(v)){q('dc-m').textContent='Это не похоже на адрес вебхука Discord';return;}q('dc-m').textContent='Отправляю…';fetch(v,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'Рубеж веков',content:'⚔ Книга героев подключена к этому каналу.'})}).then(r=>q('dc-m').textContent=r.ok?'Пришло? Если да — нажми «Сохранить» ✓':'Discord ответил ошибкой '+r.status).catch(()=>q('dc-m').textContent='Не удалось связаться с Discord');};}
 function macroCfg(){return JSON.parse(JSON.stringify({kind:RL.kind,sel:RL.sel,weapon:RL.weapon,diff:RL.diff,mods:RL.mods,custom:RL.custom,preset:RL.preset||[],adv:RL.adv,action:RL.action,combat:RL.combat,customN:RL.customN,customT:RL.customT,tsize:RL.tsize,opp:RL.opp}));}
 function runMacro(c,i){const m=(c.macros||[])[i];if(!m)return;openRoll(c,Object.assign({},m.cfg,{macro:m.n}));if(rollTargetBase()==null){toast('Макрос устарел: нет навыка или оружия');return;}doRoll();}

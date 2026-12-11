@@ -186,7 +186,7 @@ function mgResultHtml(x){const g=x.mg;if(!g)return '';let h='';const c=RL.c;
 function mgBindResult(){const x=RL.res,c=RL.c;if(!x||!x.mg)return;
  if(q('mg-mis'))q('mg-mis').onclick=()=>{q('mg-misr').innerHTML=mgTblRoll(x.mg.lvl===2?'miscMajor':'miscMinor');q('mg-mis').disabled=true;mgDc(c,'Отдача — '+x.mg.name,q('mg-misr').innerText);};
  if(q('mg-wr'))q('mg-wr').onclick=()=>{const w=wrathRoll(x.mg.sin);q('mg-wrr').innerHTML=w.h+'<p class="mut">Греховность: '+(c.sin||0)+' → '+Math.max(0,(c.sin||0)-1)+'</p>';c.sin=Math.max(0,(c.sin||0)-1);svc(c);q('mg-wr').disabled=true;mgDc(c,'Божественный гнев',q('mg-wrr').innerText);};}
-function mgDc(c,title,text){const u=dcURL();if(!u)return;fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:(c.name||'Герой').slice(0,80),embeds:[{title,description:text.slice(0,1900),color:0x5b2a86,footer:{text:'Рубеж веков · WFRP 4e'}}]})}).catch(()=>{});}
+function mgDc(c,title,text){const u=dcURL(c);if(!u)return;fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:(c.name||'Герой').slice(0,80),embeds:[{title,description:text.slice(0,1900),color:0x5b2a86,footer:{text:'Рубеж веков · WFRP 4e'}}]})}).catch(()=>{});}
 function mgDcFields(x,f){const g=x.mg;if(!g)return;
  if(g.m==='cast'){f.push({name:'Порог сотворения',value:String(g.cn),inline:true});if(g.hit)f.push({name:'Снаряд',value:g.hit.z+', урон '+g.dmg,inline:true});if(g.crit)f.push({name:'Удачное сотворение',value:'всплеск энергии / магическая травма / неотвратимая мощь',inline:false});}
  if(g.m==='chan')f.push({name:'Концентрация',value:g.acc+' из '+g.cn+(g.ready?' — готово':''),inline:true});
