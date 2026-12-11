@@ -103,12 +103,17 @@ const WINDS_V=[[-30,'1'],[-10,'2–3'],[0,'4–7'],[10,'8–9'],[30,'10']];
 function mgRowSpell(s){const x=s.sid?mgGet(s.sid):null;const cn=parseInt(x?x.cn:s.cn);const d=x?x.d:(s.eff||'');const m=d.match(/магическ\S* снаряд\S*[^.]*?уроном\s*\+?(\d+)/i);
  return {sid:s.sid||('u:'+s.name),name:s.name||(x&&x.n)||'Заклинание',cn:isNaN(cn)?0:cn,missile:m?+m[1]:null,sch:x?x.sch:(s.sch||''),t:x?x.t:(s.sch==='Благословение'?'b':s.sch==='Чудо'?'m':s.sch?'s':/^\s*\d+\s*$/.test(String(s.cn||''))?'s':/чудо/i.test(s.cn||'')?'m':/благ/i.test(s.cn||'')?'b':'s'),lrn:s.lrn||'x'};}
 function mgRowT(s){return mgRowSpell(s).t;}
+/* доспех мешает Ветрам (стр. 237): −1 УУ за каждый пункт КБ самой защищённой зоны; Металл не страдает от металла, Звери — от кожи */
+function armMat(a){const t=lc((a.type||'')+' '+(a.name||''));return /кож/.test(t)?'leather':/кольч|лат|шлем|пластин|сталь|желез|металл|бригант|чешу/.test(t)?'metal':'other';}
+function castArm(c,sch){const ig=/Металл/.test(sch||'')?'metal':/Звер/.test(sch||'')?'leather':'';const Z={};(c.armour||[]).forEach(a=>{if(ig&&armMat(a)===ig)return;const L=lc(a.loc||''),v=+a.ap||0;const add=z=>Z[z]=(Z[z]||0)+v;if(L.includes('голов'))add('h');if(L.includes('рук'))add('a');if(L.includes('торс'))add('t');if(L.includes('ног'))add('l');});
+ const mx=Math.max(0,...Object.values(Z));return {pen:mx,ig};}
+function mgArmInit(c,sp){const a=castArm(c,sp.sch);RL.mo.armAuto=a.pen;RL.mo.armIg=a.ig;if(!RL.mo.armMan)RL.mo.arm=-a.pen;RL.mo.robe=c.robeOff?false:true;}
 function castOpen(c,s){const sp=mgRowSpell(s);const k=skillKey(c,'Язык (магический)');if(!k){toast('Нужен навык «Язык (магический)»');return;}
- RL.mo=RL.mo&&RL.mo.sid===sp.sid?RL.mo:{sid:sp.sid,grim:false,ingr:false,taint:false,winds:0,arm:0};RL.mo.grim=sp.lrn==='g';if(RL.mo.armAuto==null){const AP=apByLoc(c),mx=Math.max(0,...Object.values(AP));RL.mo.armAuto=/металл/i.test(sp.sch||'')?0:mx;RL.mo.arm=-Math.min(5,RL.mo.armAuto);}
+ RL.mo=RL.mo&&RL.mo.sid===sp.sid?RL.mo:{sid:sp.sid,grim:false,ingr:false,taint:false,winds:0,arm:0};RL.mo.grim=sp.lrn==='g';mgArmInit(c,sp);
  openRoll(c,{kind:'skill',sel:k,spell:sp,combat:true,action:'Сотворить: '+sp.name});}
 function chanOpen(c,s){const sp=mgRowSpell(s);const k=Object.keys(c.skills||{}).find(x=>lc(base(x))==='концентрация');if(!k){toast('Нужен навык «Концентрация»');return;}
  RL.mo=RL.mo&&RL.mo.sid===sp.sid?RL.mo:{sid:sp.sid,grim:false,ingr:false,taint:false,winds:0,arm:0};
- openRoll(c,{kind:'skill',sel:k,chan:sp,action:'Концентрация: '+sp.name});}
+ mgArmInit(c,sp);openRoll(c,{kind:'skill',sel:k,chan:sp,action:'Концентрация: '+sp.name});}
 function prayOpen(c,s){const sp=mgRowSpell(s);if(!skillKey(c,'Молитвословие')){toast('Нужен навык «Молитвословие»');return;}
  openRoll(c,{kind:'skill',sel:skillKey(c,'Молитвословие'),pray:sp,action:(sp.t==='m'?'Чудо: ':'Благословение: ')+sp.name});}
 function chanAcc(c,sid){return c.chanl&&c.chanl.sid===sid?c.chanl:null;}
@@ -123,17 +128,20 @@ function mgPanel(){const c=RL.c,m=mgMode();if(!m)return '';const o=RL.mo||{};let
   h+='<div class="mut" style="font-size:13px;margin-top:4px">Продолжительная проверка (стр. 154, 236–237): УУ копятся, ниже 0 — всё сначала. Провал с дублем или с 0 на единицах — сильная отдача. Преимущество не помогает. Отвлекли (урон, грохот) — Хладнокровие −20, иначе слабая отдача и сброс.</div>';
   h+='<div style="margin-top:6px">'+opt('taint','Рядом источник скверны — «8» на единицах = отдача (стр. 236)')+'</div>';}
  if(m!=='pray'){h+='<div class="rpick" style="margin-top:6px"><span class="mut" style="align-self:center">Неспокойные ветра (стр. 238), скажет ведущий:</span>'+WINDS_V.map(w=>'<span class="opt'+((o.winds||0)===w[0]?' on':'')+'" data-mgw="'+w[0]+'" title="d10: '+w[1]+'">'+(w[0]>0?'+':'')+w[0]+'</span>').join('')+'</div>';
-  h+='<div class="rpick"><span class="mut" style="align-self:center" title="−1 УУ за неподходящую одежду; в доспехе — −1 УУ за каждый пункт брони на самой защищённой зоне. Школа Металла не страдает от металла, Школа Зверей — от кожи.">Одежда и доспех мешают (стр. 237):</span>'+(o.armAuto?'<span class="mut" style="align-self:center;font-size:12px">(предложено по броне: макс. КБ '+o.armAuto+')</span>':'')+[0,-1,-2,-3,-4,-5].map(v=>'<span class="opt'+((o.arm||0)===v?' on':'')+'" data-mga="'+v+'">'+(v||'нет')+(v?' УУ':'')+'</span>').join('')+'</div>';}
+  h+='<div class="rpick"><span class="mut" style="align-self:center">Доспех мешает Ветрам (стр. 237):</span>'+[0,-1,-2,-3,-4,-5,-6].map(v=>'<span class="opt'+((o.arm||0)===v?' on':'')+'" data-mga="'+v+'">'+(v||'нет')+(v?' УУ':'')+'</span>').join('')+'</div><div class="mut" style="font-size:12px;margin:-2px 0 4px">Посчитано по броне: самая защищённая зона — КБ '+(o.armAuto||0)+(o.armIg==='metal'?' (металл Школе Металла не мешает)':o.armIg==='leather'?' (кожа Школе Зверей не мешает)':'')+(o.armMan?' · <b>изменено вручную</b>':'')+'</div>';
+  h+='<label class="cml"><input type="checkbox" data-mgr'+(o.robe!==false?' checked':'')+'> Одет подобающе своему Ветру (облачение Ордена) — иначе −1 УУ (стр. 237)</label>';}
  if(m==='pray'){const sin=c.sin||0;h+='<b>'+(RL.pray.t==='m'?'Чудо':'Благословение')+' · Греховность: <span class="chv">'+sin+'</span></b> <button class="plus" data-sin="-1">−</button><button class="plus" data-sin="1">+</button>';
   h+='<div class="mut" style="font-size:13px;margin-top:4px">Провал с дублем — божественный гнев. '+(sin?'Если на единицах выпадет '+(sin>=10?'что угодно':sin===1?'1':'от 1 до '+sin)+' — гнев даже при успехе (стр. 218; 0 на единицах считаю за 10).':'Пока греховности нет, гнев только при неудачном провале.')+'</div>';}
  return h+'</div>';}
 function mgModsAdd(out){const m=mgMode(),o=RL.mo||{};if(!m||m==='pray')return;
  if(o.winds)out.push({k:'mgw',label:'Неспокойные ветра',v:o.winds,on:true,lock:true});
- if(o.arm)out.push({k:'mga',label:'Одежда/доспех мешают Ветрам',v:0,sl:o.arm,on:true,lock:true});}
+ if(o.arm)out.push({k:'mga',label:'Доспех мешает Ветрам',v:0,sl:o.arm,on:true,lock:true});
+ if(o.robe===false)out.push({k:'mgr',label:'Одет неподобающе своему Ветру',v:0,sl:-1,on:true,lock:true});}
 function mgBindPanel(){const box=q('rollbox'),c=RL.c;if(!box)return;
  box.querySelectorAll('[data-mgo]').forEach(e=>e.onchange=()=>{RL.mo[e.dataset.mgo]=e.checked;drawRoll();});
  box.querySelectorAll('[data-mgw]').forEach(e=>e.onclick=()=>{RL.mo.winds=+e.dataset.mgw;drawRoll();});
- box.querySelectorAll('[data-mga]').forEach(e=>e.onclick=()=>{RL.mo.arm=+e.dataset.mga;drawRoll();});
+ box.querySelectorAll('[data-mga]').forEach(e=>e.onclick=()=>{RL.mo.arm=+e.dataset.mga;RL.mo.armMan=RL.mo.arm!==-(RL.mo.armAuto||0);drawRoll();});
+ box.querySelectorAll('[data-mgr]').forEach(e=>e.onchange=()=>{RL.mo.robe=e.checked;c.robeOff=!e.checked;svc(c);drawRoll();});
  box.querySelectorAll('[data-sin]').forEach(e=>e.onclick=()=>{c.sin=Math.max(0,(c.sin||0)+(+e.dataset.sin));svc(c);drawRoll();});
  if(q('mg-chr'))q('mg-chr').onclick=()=>{delete c.chanl;svc(c);drawRoll();};}
 /* итог броска */

@@ -79,14 +79,14 @@ async function refresh(soft){
 function chBonusTal(c,i){const r=R();let b=0;for(const t in r.bonusTalents)if(r.bonusTalents[t]===i&&hasTal(c,t))b+=5;return b;}
 function hasTal(c,name){const k=lc(name);return Object.keys(c.talents||{}).some(t=>lc(base(t))===k&&(c.talents[t]||0)>0);}
 function talLvl(c,name){const k=lc(name);let n=0;for(const t in c.talents||{})if(lc(base(t))===k)n+=c.talents[t]||0;return n;}
-function chVal(c,i){const x=c.ch[CK[i]]||{};return (x.init||0)+(x.adv||0)+chBonusTal(c,i);}
+function chVal(c,i){const x=c.ch[CK[i]]||{};return (x.init||0)+(x.adv||0)+chBonusTal(c,i)+mutMod(c,i);}
 const B=v=>Math.floor(v/10);
 function raceOf(c){const r=R(),x=r.races[c.race];if(!x||!x.clans||!c.clan||c.clan==='none')return x;const cl=x.clans.find(k=>k.id===c.clan);if(!cl)return x;
  return Object.assign({},x,{skills:x.clanBase.skills.concat(cl.sk),talents:x.clanBase.talents.concat([cl.t]),rand:x.clanBase.rand,clanName:cl.n});}
 function raceName(c){const x=R().races[c.race];if(!x)return '';const cl=x.clans&&c.clan&&x.clans.find(k=>k.id===c.clan);return x.name+(cl?' · клан '+cl.n:'');}
 function maxWounds(c){const r=R(),race=r.races[c.race]||r.races.human;const SB=B(chVal(c,2)),TB=B(chVal(c,3)),WPB=B(chVal(c,8));
  let w=(race.wounds==='noS'?0:SB)+2*TB+WPB;if(race.wounds==='x15')w=Math.floor(w*1.5);w+=talLvl(c,'Здоровяк')*TB;return w+(c.woundsMod||0);}
-function moveV(c){const r=R();return ((r.races[c.race]||{}).move||4)+talLvl(c,'Быстрые ноги');}
+function moveV(c){const r=R();return Math.max(1,((r.races[c.race]||{}).move||4)+talLvl(c,'Быстрые ноги')+mutMod(c,'move'));}
 function career(c){return R().cmap[c.careerId];}
 function lvl(c){return career(c)?career(c).levels[(c.level||1)-1]:null;}
 function careerChars(c){const k=career(c);if(!k)return[];return k.scheme.map((s,i)=>s&&s<=(c.level||1)?i:-1).filter(i=>i>=0);}
@@ -444,7 +444,8 @@ function armourPanel(c,ed){const AP=apByLoc(c),ov=c.apOver||{},TB=B(chVal(c,3));
  h+='<div class="az" style="left:8%;top:84%"><div class="azd">&nbsp;</div><div class="azsh"><svg viewBox="0 0 40 46"><path d="M20 2 L37 8 C37 26 31 38 20 44 C9 38 3 26 3 8 Z" fill="rgba(165,120,44,.18)" stroke="#7a5a32" stroke-width="2"/></svg><input class="azb" data-ap="sh" value="'+E(sv)+'"'+(ed?'':' readonly')+'></div><div class="azl">Щит</div></div>';
  return h+'</div>';}
 const FIG='<svg class="armsil" viewBox="0 0 120 240" aria-hidden="true"><g fill="rgba(80,55,30,.17)" stroke="rgba(80,55,30,.38)" stroke-width="1.1" stroke-linejoin="round"><ellipse cx="60" cy="20" rx="10.5" ry="13.5"/><path d="M55 32h10v9h-10z"/><path d="M40 44Q60 38 80 44Q85 46 84 54L81 84Q80 102 78 118H42Q40 102 39 84L36 54Q35 46 40 44Z"/><path d="M37 46Q30 47 29 56L26 92L25 116Q25 123 28 126Q32 128 33 122L34 96L38 66Z"/><path d="M83 46Q90 47 91 56L94 92L95 116Q95 123 92 126Q88 128 87 122L86 96L82 66Z"/><path d="M42 117H59L58 170L57 222Q56 228 50 228Q45 228 45 222L44 170Z"/><path d="M61 117H78L76 170L75 222Q75 228 70 228Q64 228 63 222L62 170Z"/><path d="M44 226Q42 232 49 233H57Q58 229 56 226Z"/><path d="M64 226Q62 229 63 233H71Q78 232 76 226Z"/><path d="M41 112H79" fill="none"/></g></svg>';
-function apByLoc(c){const out={};const add=(z,v)=>out[z]=(out[z]||0)+v;(c.armour||[]).forEach(a=>{const L=lc(a.loc||''),v=+a.ap||0;if(L.includes('голов'))add('Голова',v);if(L.includes('рук')){add('Левая рука',v);add('Правая рука',v);}if(L.includes('торс'))add('Торс',v);if(L.includes('ног')){add('Левая нога',v);add('Правая нога',v);}});return out;}
+function apByLoc0(c){const out={};const add=(z,v)=>out[z]=(out[z]||0)+v;(c.armour||[]).forEach(a=>{const L=lc(a.loc||''),v=+a.ap||0;if(L.includes('голов'))add('Голова',v);if(L.includes('рук')){add('Левая рука',v);add('Правая рука',v);}if(L.includes('торс'))add('Торс',v);if(L.includes('ног')){add('Левая нога',v);add('Правая нога',v);}});return out;}
+function apByLoc(c){const o=apByLoc0(c),a=mutMod(c,'ap'),h=mutMod(c,'aphead');if(a||h){['Голова','Левая рука','Правая рука','Торс','Левая нога','Правая нога'].forEach(z=>o[z]=(o[z]||0)+a+(z==='Голова'?h:0));}return o;}
 function skillTable(c,basic,ed){const r=R();let rows=[];
  if(basic){r.basic.forEach(b=>{const keys=Object.keys(c.skills).filter(s=>lc(base(s))===lc(b));if(keys.length)keys.forEach(k=>rows.push(k));else if(!r.groups.includes(b)||b==='Рукопашный бой')rows.push(b==='Рукопашный бой'?'Рукопашный бой (основное)':b);});
   rows=[...new Set(rows)];}

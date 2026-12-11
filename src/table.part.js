@@ -143,8 +143,9 @@ function renderGM(){H.view='gm';H.enc=H.enc||encLoad();const e=H.enc,L=encList()
   ((e.out||[]).length?'<span class="sp"></span><span class="mut">Вне боя: '+(e.out||[]).map(id=>{const c=H.list.find(x=>x.id===id);return c?'<a href="#" data-gin="'+id+'">'+E(c.name||'—')+'</a>':'';}).join(', ')+'</span>':'')+'</div>';
  if(e.log&&e.log.length)h+='<details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Журнал боя ('+e.log.length+')</summary><ul class="eorl">'+e.log.slice(-40).reverse().map(l=>'<li>'+E(l)+'</li>').join('')+'</ul></details>';
  h+='<details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Магия и молитвы: таблицы для ведущего</summary><div style="margin-top:6px">'+mgGmTables()+'</div></details>';
+ h+='<details style="margin-top:8px"><summary class="mut" style="cursor:pointer">⚔ Театр войны: Сила армий</summary><div style="margin-top:6px">'+warHtml()+'</div></details>';
  h+='</div>';
- q('hz').innerHTML=h;bindGM();mgGmBind(q('hz'));}
+ q('hz').innerHTML=h;bindGM();mgGmBind(q('hz'));warBind(q('hz'));}
 function gmFind(t,id){return t==='h'?H.list.find(c=>c.id===id):H.enc.foes.find(f=>f.id===id)||npcLoad().find(f=>f.id===id);}
 function gmTouch(t,o){if(t==='h')heroSave(o);else if(npcLoad().includes(o))npcSave();else encSave();}
 function bindGM(){const e=H.enc,Z=q('hz');
