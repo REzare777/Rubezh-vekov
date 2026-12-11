@@ -11,12 +11,12 @@ const mgLocked=x=>x&&x.t==='s'&&mgLockedCat(x.sch)&&!isGM();
 function mgGet(id){return mgAll().find(x=>x.id===id);}
 function mgCats(){const r=R(),L=mgAll(),C=[];const seen={};L.forEach(x=>{if(!seen[x.cat]){seen[x.cat]={n:x.cat,k:0,t:x.t};C.push(seen[x.cat]);}seen[x.cat].k++;});return C;}
 /* цвета школ */
-const MG_COL=[[/Небес/,'#2f5fa8','✦','Азир'],[/Огн/,'#c2410c','🔥','Акши'],[/Звер/,'#9a5b16','🐾','Гарр'],[/Металл/,'#a67c00','⚙','Шамон'],[/Свет/,'#b8a75a','☀','Хиш'],[/Жизн/,'#2e7d32','🌿','Гайран'],[/Смерт/,'#6a3d9a','⏳','Шайиш'],[/Тен/,'#5f6368','🌑','Улгу'],
+const MG_COL=[[/льда|Лёд/i,'#3f8fb8','❄','Лёд'],[/Небес/,'#2f5fa8','✦','Азир'],[/Огн/,'#c2410c','🔥','Акши'],[/Звер/,'#9a5b16','🐾','Гарр'],[/Металл/,'#a67c00','⚙','Шамон'],[/Свет/,'#b8a75a','☀','Хиш'],[/Жизн/,'#2e7d32','🌿','Гайран'],[/Смерт/,'#6a3d9a','⏳','Шайиш'],[/Тен/,'#5f6368','🌑','Улгу'],
  [/Простейш/,'#7a6a55','✧',''],[/Общие/,'#2f7f8c','✶',''],[/Ведьмов/,'#4a3b5c','🌙',''],[/Знахар/,'#6b7d2a','🌾',''],[/Демон/,'#8b1a1a','👁',''],[/Некроман/,'#3d4a3a','💀',''],[/Нургл|чумы/,'#6b8e23','☣',''],[/Слаанеш/,'#c2185b','♡',''],[/Тзинч/,'#1e78c8','✴',''],
  [/Вааагх/,'#4c7a2a','✊',''],[/Пасти/,'#8d5524','🍖',''],[/Скавен|разрушения|скрытности/,'#5a6b2f','🐀',''],[/танца меча/,'#3a7ca5','⚔',''],[/^Благослов/,'#b08a2e','✨',''],[/^Чудо|Чудеса/,'#8e2116','🙏','']];
 function mgCol(sch){const m=MG_COL.find(x=>x[0].test(sch||''));return m?{c:m[1],i:m[2],w:m[3]}:{c:'#7a5a32',i:'✧',w:''};}
 function mgSchOf(x){return x.t==='s'?x.sch:x.t==='b'?'Благословение':'Чудо';}
-const MG_SCHOOLS=['Простейшие заклинания','Общие заклинания','Школа Небес','Школа Огня','Школа Зверей','Школа Металла','Школа Света','Школа Жизни','Школа Смерти','Школа Теней','Школа Ведьмовства','Школа Знахарства','Школа Демонологии','Школа Некромантии','Школа Нургла','Школа Слаанеша','Школа Тзинча','Благословение','Чудо'];
+const MG_SCHOOLS=['Простейшие заклинания','Общие заклинания','Школа Небес','Школа Огня','Школа Зверей','Школа Металла','Школа Света','Школа Жизни','Школа Смерти','Школа Теней','Школа Ведьмовства','Школа Знахарства','Школа Демонологии','Школа Некромантии','Школа Нургла','Школа Слаанеша','Школа Тзинча','Школа льда','Благословение','Чудо'];
 const MG_KIND={s:'Заклинание',b:'Благословение',m:'Чудо'};
 function mgMeta(x){return [x.t==='s'&&x.cn!==''?'<span><b>Порог</b> '+E(x.cn)+'</span>':'',x.rg?'<span><b>Дальность</b> '+E(x.rg)+'</span>':'',x.tg?'<span><b>Цель</b> '+E(x.tg)+'</span>':'',x.dur?'<span><b>Длительность</b> '+E(x.dur)+'</span>':''].filter(Boolean).join('');}
 function mgCardMini(x){const k=mgCol(mgSchOf(x));return '<a href="#" class="parch mgc" style="--mc:'+k.c+'" data-mg="'+E(x.id)+'"><div class="mgn">'+E(x.n)+(x.t==='s'&&x.cn!==''?'<span class="mgcn" title="Порог сотворения">'+E(x.cn)+'</span>':'')+'</div><div class="mut mgs"><span class="mgdot">'+k.i+'</span> '+E(x.t==='s'?x.sch:x.t==='b'?(x.gods||[]).join(', '):x.god)+' · '+E(x.src)+'</div><div class="mgd">'+E(x.d.length>150?x.d.slice(0,150)+'…':x.d)+'</div></a>';}
@@ -127,6 +127,7 @@ function mgPanel(){const c=RL.c,m=mgMode();if(!m)return '';const o=RL.mo||{};let
  if(m==='chan'){const sp=RL.chan,ch=chanAcc(c,sp.sid);h+='<b>Цель: '+sp.cn+' УУ для «'+E(sp.name)+'»</b> <span class="mut">· накоплено '+(ch?ch.sl:0)+(ch&&ch.ok?' (готово — удачная концентрация)':'')+'</span>'+(ch?' <button class="btn g s" id="mg-chr">Сбросить</button>':'');
   h+='<div class="mut" style="font-size:13px;margin-top:4px">Продолжительная проверка (стр. 154, 236–237): УУ копятся, ниже 0 — всё сначала. Провал с дублем или с 0 на единицах — сильная отдача. Преимущество не помогает. Отвлекли (урон, грохот) — Хладнокровие −20, иначе слабая отдача и сброс.</div>';
   h+='<div style="margin-top:6px">'+opt('taint','Рядом источник скверны — «8» на единицах = отдача (стр. 236)')+'</div>';}
+ {const sp0=RL.spell||RL.chan;if(m!=='pray'&&sp0&&/льда/i.test(sp0.sch||'')){h+='<div class="rpick" style="margin-top:6px"><span class="mut" style="align-self:center">❄ Холод (своё правило):</span>'+[[10,'зима, снег, север +10'],[0,'обычно'],[-10,'жара, лето, огонь −10']].map(x=>'<span class="opt'+((o.cold||0)===x[0]?' on':'')+'" data-mgcold="'+x[0]+'">'+x[1]+'</span>').join('')+'</div>';}}
  if(m!=='pray'){h+='<div class="rpick" style="margin-top:6px"><span class="mut" style="align-self:center">Неспокойные ветра (стр. 238), скажет ведущий:</span>'+WINDS_V.map(w=>'<span class="opt'+((o.winds||0)===w[0]?' on':'')+'" data-mgw="'+w[0]+'" title="d10: '+w[1]+'">'+(w[0]>0?'+':'')+w[0]+'</span>').join('')+'</div>';
   h+='<div class="rpick"><span class="mut" style="align-self:center">Доспех мешает Ветрам (стр. 237):</span>'+[0,-1,-2,-3,-4,-5,-6].map(v=>'<span class="opt'+((o.arm||0)===v?' on':'')+'" data-mga="'+v+'">'+(v||'нет')+(v?' УУ':'')+'</span>').join('')+'</div><div class="mut" style="font-size:12px;margin:-2px 0 4px">Посчитано по броне: самая защищённая зона — КБ '+(o.armAuto||0)+(o.armIg==='metal'?' (металл Школе Металла не мешает)':o.armIg==='leather'?' (кожа Школе Зверей не мешает)':'')+(o.armMan?' · <b>изменено вручную</b>':'')+'</div>';
   h+='<label class="cml"><input type="checkbox" data-mgr'+(o.robe!==false?' checked':'')+'> Одет подобающе своему Ветру (облачение Ордена) — иначе −1 УУ (стр. 237)</label>';}
@@ -135,10 +136,12 @@ function mgPanel(){const c=RL.c,m=mgMode();if(!m)return '';const o=RL.mo||{};let
  return h+'</div>';}
 function mgModsAdd(out){const m=mgMode(),o=RL.mo||{};if(!m||m==='pray')return;
  if(o.winds)out.push({k:'mgw',label:'Неспокойные ветра',v:o.winds,on:true,lock:true});
+ if(o.cold)out.push({k:'mgcold',label:o.cold>0?'Холод помогает льду':'Жара мешает льду',v:o.cold,on:true,lock:true});
  if(o.arm)out.push({k:'mga',label:'Доспех мешает Ветрам',v:0,sl:o.arm,on:true,lock:true});
  if(o.robe===false)out.push({k:'mgr',label:'Одет неподобающе своему Ветру',v:0,sl:-1,on:true,lock:true});}
 function mgBindPanel(){const box=q('rollbox'),c=RL.c;if(!box)return;
  box.querySelectorAll('[data-mgo]').forEach(e=>e.onchange=()=>{RL.mo[e.dataset.mgo]=e.checked;drawRoll();});
+ box.querySelectorAll('[data-mgcold]').forEach(e=>e.onclick=()=>{RL.mo.cold=+e.dataset.mgcold;drawRoll();});
  box.querySelectorAll('[data-mgw]').forEach(e=>e.onclick=()=>{RL.mo.winds=+e.dataset.mgw;drawRoll();});
  box.querySelectorAll('[data-mga]').forEach(e=>e.onclick=()=>{RL.mo.arm=+e.dataset.mga;RL.mo.armMan=RL.mo.arm!==-(RL.mo.armAuto||0);drawRoll();});
  box.querySelectorAll('[data-mgr]').forEach(e=>e.onchange=()=>{RL.mo.robe=e.checked;c.robeOff=!e.checked;svc(c);drawRoll();});
@@ -176,7 +179,8 @@ function wrathRoll(sin){const r=R(),d=d100(),v=d+10*sin,x=r.wrath.find(t=>v>=t[0
 function mgResultHtml(x){const g=x.mg;if(!g)return '';let h='';const c=RL.c;
  if(g.m==='cast'){if(g.crit)h+='<div class="note warnn" style="text-align:center"><b>Удачное сотворение (стр. 234)</b> — выбери одно:<br>⚡ <b>Всплеск энергии</b>: сработало при любом УУ (ниже 0 считается 0), развеять можно;<br>🩸 <b>Магическая травма</b>: если наносит урон — ещё и травма;<br>🛡 <b>Неотвратимая мощь</b>: развеять нельзя.</div>';
   if(g.cast&&g.over)h+='<p class="mut" style="text-align:center">Избыток магии (стр. 238): <b>'+g.over+'</b> — по +1 исходной дальности, области, длительности или целей за каждый.</p>';
-  if(g.cast&&g.hit)h+='<div class="note" style="text-align:center">Магический снаряд: зона <b>'+g.hit.z+'</b>, урон <b>'+g.dmg+'</b> <span class="mut">= урон заклинания + УУ + бонус СВ; цель вычтет БВ и броню</span></div>';}
+  if(g.cast&&RL.spell&&/льда/i.test(RL.spell.sch||''))h+='<p class="mut" style="text-align:center">❄ Если заклинание нанесло урон: цель проходит <b>Стойкость (+0)</b>, провал — <b>1 Усталость</b>.</p>';
+ if(g.cast&&g.hit)h+='<div class="note" style="text-align:center">Магический снаряд: зона <b>'+g.hit.z+'</b>, урон <b>'+g.dmg+'</b> <span class="mut">= урон заклинания + УУ + бонус СВ; цель вычтет БВ и броню</span></div>';}
  if(g.m==='chan'){h+='<p style="text-align:center">Накоплено: <b>'+g.acc+'</b> из '+g.cn+(g.ready?' — <b>готово</b>: в следующем раунде порог 0, но провал = слабая отдача':'')+'</p>';}
  if(g.m==='pray'&&g.cast&&g.over)h+='<p class="mut" style="text-align:center">За каждые +2 УУ (стр. '+(g.t==='m'?'222':'220')+'): '+(g.t==='m'?'ещё одна исходная дальность, длительность или цель':'+6 ярдов, +1 цель или +6 раундов')+' — всего <b>'+g.over+'</b>.</p>';
  if(g.lvl){h+='<div class="note warnn" style="text-align:center"><b>'+(g.lvl===2?'Сильная':'Слабая')+' магическая отдача!</b><br><span class="mut">'+g.notes.map(E).join('; ')+'</span><br><button class="btn s" id="mg-mis">🎲 Таблица '+(g.lvl===2?'сильной (стр. 235)':'слабой (стр. 234)')+' отдачи</button><div id="mg-misr"></div></div>';}
