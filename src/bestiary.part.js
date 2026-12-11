@@ -153,9 +153,10 @@ function navCur(){if(!document.body.classList.contains('heroes'))return {pg:'map
  if(v==='journal')return H.jid?{pg:'jedit',id:H.jid}:{pg:'journal'};
  if(v==='best'||v==='bestlock')return {pg:'best',bg:H.bg||'',bq:H.bq||'',bsel:H.bsel||null,bopen:!!H.bopen};
  if(v==='wiz')return {pg:'wiz'};
+ if(v==='gmh'||v==='gmhlock')return {pg:'gmh',sec:H.gsec||''};
  if(v==='magic')return {pg:'magic',mtab:H.mtab||'s',mg:H.mg||'',mq:H.mq||'',msel:H.msel||null,mopen:!!H.mopen};
  return null;}
-function navKey(s){return s.pg==='map'?'map:'+s.map:s.pg==='list'?'list:'+s.ltab:s.pg==='sheet'?'sheet:'+s.id:s.pg==='jedit'?'jedit:'+s.id:s.pg==='best'?'best:'+(s.bopen?'o:'+s.bsel:s.bq?'q':'g:'+s.bg):s.pg==='magic'?'magic:'+s.mtab+(s.mopen?'o:'+s.msel:s.mq?'q':'g:'+s.mg):s.pg;}
+function navKey(s){return s.pg==='map'?'map:'+s.map:s.pg==='list'?'list:'+s.ltab:s.pg==='sheet'?'sheet:'+s.id:s.pg==='jedit'?'jedit:'+s.id:s.pg==='best'?'best:'+(s.bopen?'o:'+s.bsel:s.bq?'q':'g:'+s.bg):s.pg==='magic'?'magic:'+s.mtab+(s.mopen?'o:'+s.msel:s.mq?'q':'g:'+s.mg):s.pg==='gmh'?'gmh:'+s.sec:s.pg;}
 function navMark(){if(NAV.busy)return;const s=navCur();if(!s)return;const k=navKey(s);
  if(s.pg==='map'&&window.map&&map.getCenter){try{s.c=map.getCenter();s.z=map.getZoom();}catch(e){}}
  try{if(!NAV.init||k===NAV.key)history.replaceState({rv:s},'');else{const o=history.state&&history.state.rv;if(o&&o.pg==='map'&&window.map){o.c=map.getCenter();o.z=map.getZoom();history.replaceState({rv:o},'');}history.pushState({rv:s},'');}}catch(e){}
@@ -163,8 +164,8 @@ function navMark(){if(NAV.busy)return;const s=navCur();if(!s)return;const k=navK
 async function navApply(s){NAV.busy=true;try{const box=q('rollbox');if(box)box.remove();
  if(s.pg==='map'){if(document.body.classList.contains('heroes'))show(false);if(s.map&&D.MAPS[s.map]&&S.map!==s.map){if(HIST.length&&HIST[HIST.length-1].m===s.map)HIST.pop();load(s.map,null,true);}
   if(s.c&&s.z!=null)try{map.setView(s.c,s.z,{animate:false});}catch(e){}return;}
- if(!document.body.classList.contains('heroes')||!H.rulesOK){await show(true,s.pg==='best'?'best':s.pg==='magic'?'magic':undefined);if(!H.rulesOK)return;}
- railOn(s.pg==='best'?'r-best':s.pg==='magic'?'r-mag':'r-her');
+ if(!document.body.classList.contains('heroes')||!H.rulesOK){await show(true,s.pg==='best'?'best':s.pg==='magic'?'magic':s.pg==='gmh'?'gmh':undefined);if(!H.rulesOK)return;}
+ railOn(s.pg==='best'?'r-best':s.pg==='magic'?'r-mag':s.pg==='gmh'?'r-gmh':'r-her');
  if(s.pg==='list'){H.ltab=s.ltab;renderList();}
  else if(s.pg==='sheet'){H.cur=H.list.find(c=>c.id===s.id);H.adv=false;if(s.tab)H.tab=s.tab;if(H.cur)renderSheet();else renderList();}
  else if(s.pg==='gm')renderGM();
@@ -172,11 +173,12 @@ async function navApply(s){NAV.busy=true;try{const box=q('rollbox');if(box)box.r
  else if(s.pg==='jedit')jEdit(s.id);
  else if(s.pg==='best'){H.bg=s.bg;H.bq=s.bq;H.bsel=s.bsel;H.bopen=s.bopen;if(isGM())renderBest();else{NAV.busy=false;await showBest();}}
  else if(s.pg==='magic'){H.mtab=s.mtab||'s';H.mg=s.mg;H.mq=s.mq;H.msel=s.msel;H.mopen=s.mopen;renderMagic();}
+ else if(s.pg==='gmh'){H.gsec=s.sec||'';if(isGM())renderGMH();else{NAV.busy=false;await showGMH();}}
  else if(s.pg==='wiz'){if(H.wiz)renderWiz();else renderList();}
  }finally{NAV.busy=false;const c=navCur();if(c){NAV.key=navKey(c);try{history.replaceState({rv:c},'');}catch(e){}}}}
 window.addEventListener('popstate',e=>{const s=e.state&&e.state.rv;if(s)navApply(s);});
 /* после каждого перехода — отметка в истории */
-[['renderList'],['renderSheet'],['renderGM'],['renderJournal',()=>{H.jid=null;}],['jEdit',null,a=>{H.jid=a[0];}],['renderBest'],['renderWiz'],['renderMagic'],['load']].forEach(([n,pre,preA])=>{
+[['renderList'],['renderSheet'],['renderGM'],['renderJournal',()=>{H.jid=null;}],['jEdit',null,a=>{H.jid=a[0];}],['renderBest'],['renderWiz'],['renderMagic'],['renderGMH'],['load']].forEach(([n,pre,preA])=>{
  const f=window[n]||(typeof eval(n)==='function'?eval(n):null);if(!f)return;
  const w=function(...a){if(pre)pre();if(preA)preA(a);const r=f.apply(this,a);navMark();return r;};
  try{eval(n+'=w');}catch(e){}});
@@ -184,7 +186,7 @@ window.addEventListener('popstate',e=>{const s=e.state&&e.state.rv;if(s)navApply
 navMark();
 
 /* ===================== РЕЗЕРВНАЯ КОПИЯ ДАННЫХ МАСТЕРА ===================== */
-const BAK_KEYS=[['rv_heroes','Герои (если книга хранится на этом устройстве)'],['rv_npc','Враги, НПС и спутники'],['rv_bcust','Свои существа'],['rv_bart','Арты существ'],['rv_bhp','Раны в бестиарии'],['rv_enc','Текущий бой'],['rv_sess','Журнал сессий']];
+const BAK_KEYS=[['rv_gmnotes','Заметки ведущего'],['rv_gmfav','Закладки ведущего'],['rv_heroes','Герои (если книга хранится на этом устройстве)'],['rv_npc','Враги, НПС и спутники'],['rv_bcust','Свои существа'],['rv_bart','Арты существ'],['rv_bhp','Раны в бестиарии'],['rv_enc','Текущий бой'],['rv_sess','Журнал сессий']];
 function bakDlg(){let box=q('rollbox');if(!box){box=document.createElement('div');box.id='rollbox';document.body.appendChild(box);}box.className='rollwrap';
  const sz=k=>{try{return (localStorage.getItem(k)||'').length;}catch(e){return 0;}};let last=0;try{last=+localStorage.getItem('rv_bak_t')||0;}catch(e){}
  const days=last?Math.floor((Date.now()-last)/864e5):null;
