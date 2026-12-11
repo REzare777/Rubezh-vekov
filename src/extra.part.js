@@ -206,6 +206,8 @@ function gmSections(){const r=R();const S=[];const add=(id,ic,t,body,tags)=>S.pu
  add('mount','🐎','Бой верхом (стр. 163)','<ul>'+r.mounted.map(m=>'<li>'+E(m)+'</li>').join('')+'</ul>','верхом всадник конь скакун');
  add('status','👑','Статус и лоск','<table class="ht gmt"><tr><th>Статус</th><th>Расходы в день</th></tr>'+[['Медный 2','1 пенни'],['Медный 4','2 пенни'],['Серебряный 2','1 шиллинг'],['Серебряный 4','2 шиллинга'],['Золотой 2','1 крона']].map(x=>'<tr><td>'+x[0]+'</td><td>'+x[1]+'</td></tr>').join('')+'</table>'+r.statusRules.map(g=>'<p><b>'+E(g[0])+'.</b> '+E(g[1])+'</p>').join(''),'статус сословие положение лоск расходы');
  add('reik','🏰','Рейкланд',r.reikland.map((g,i)=>'<p'+(i===0?' class="note warnn"':'')+'><b>'+E(g[0])+'.</b> '+E(g[1])+'</p>').join(''),'рейкланд альтдорф провинция');
+ add('intr','🕸','Интриги (для любого двора)',inRules()+'<p><button class="btn s" id="gin-lev">🎲 Рычаг давления (1d100)</button> <span id="gin-out"></span></p>','интрига двор убеждение рычаг повестка');
+ add('goods','🍃','Эльфийский рынок',goodsHtml(),'травы эльфы зачарованные вещи');
  add('items','🔮','Магические предметы (Архивы II)','<button class="btn" id="mi-go">🎲 Случайный магический предмет</button><div id="mi-out" class="note" style="'+(H.mio?'':'display:none')+'">'+(H.mio||'')+'</div><details class="gdet"><summary>Все правила и таблицы (стр. 51–67)</summary>'+mdHtml(r.itemsMd,'it')+'</details>','магический предмет артефакт причуда проклятие оружие кольцо свиток');
  add('war','⚔','Театр войны (Архивы II)',warHtml()+'<details class="gdet"><summary>Правила: занятия перед битвой, сцены, обстановка, машины (стр. 82–91)</summary>'+mdHtml(r.warMd,'war')+'</details>','война армия битва сила осада');
  add('hosp','🏥','Великая больница Шаллии',mdHtml(r.hospiceMd,'hs'),'больница шаллия фредерхайм безумие');
@@ -227,6 +229,7 @@ function renderGMH(){H.view='gmh';const S=gmSections(),fav=gmfLoad(),N=gmnLoad()
   fav.forEach(id=>{const s=S.find(x=>x.id===id);if(s)h+=body(s);});}
  h+='</div></div>';q('hz').innerHTML=h;bindGMH();}
 function bindGMH(){const Z=q('hz'),r=R();
+ const gl=q('gin-lev');if(gl)gl.onclick=()=>{const I=r.intrigue,v=d100(),l=I.lev.find(t=>v>=t[0]&&v<=t[1]);q('gin-out').innerHTML='<b>'+v+'</b>: '+E(l[2])+' — цель '+E(l[3])+' (+'+l[4]+' УУ)'+(d100()<=5?' · ⚠ сейчас сработает наоборот':'');};
  const gq=q('gh-q');gq.oninput=()=>{H.gq=gq.value;H.gsec='';renderGMH();const n=q('gh-q');n.focus();n.setSelectionRange(n.value.length,n.value.length);};
  Z.querySelectorAll('[data-gs]').forEach(a=>a.onclick=e=>{e.preventDefault();H.gsec=a.dataset.gs;H.gq='';renderGMH();Z.scrollTop=0;});
  Z.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{let f=gmfLoad();const id=b.dataset.gf;f=f.includes(id)?f.filter(x=>x!==id):f.concat([id]);gmfSave(f);renderGMH();});
@@ -297,3 +300,63 @@ function warBind(Z){const w=warLoad(),re=()=>{warSave(w);const box=Z.querySelect
   const msg='Раунд '+w.rd+': мы '+A.d+'/'+A.T+' (УУ '+A.sl+') → враг −'+A.hit+'; враг '+En.d+'/'+En.T+' (УУ '+En.sl+') → мы −'+En.hit+'. Итог <b>'+w.a+' : '+w.e+'</b>'+(w.a<=0||w.e<=0?' — <b>'+(w.a>w.e?'враг сломлен!':w.e>w.a?'наша армия сломлена!':'взаимное истребление')+'</b>':'');w.log.push(msg);dcPost(null,'Театр войны',strip(msg),0x8e2116);re();};
  const env=Z.querySelector('#war-env');if(env)env.onclick=()=>{const m=(R().warMd||'').match(/\| d10 \| Обстановка \|[\s\S]*?(?=\n\n|$)/);if(!m)return;const rows=m[0].split('\n').slice(2),v=roll(1,10),row=rows.find(r=>r.split('|')[1].trim()===String(v));w.log.push('Обстановка '+v+': '+(row?mdInline(row.split('|')[2].trim()):''));re();};
  const rs=Z.querySelector('#war-rs');if(rs)rs.onclick=()=>{if(!confirm('Начать новую битву?'))return;Object.assign(w,{a:w.a0||50,e:w.e0||50,rd:0,log:[]});re();};}
+
+/* ===================== ИНТРИГИ («Эльфы», гл. 6) — для любых дворов Империи ===================== */
+const IN_ST={ok3:'🏆 устойчивый приоритет цели',ok2:'✔ твёрдая приверженность',ok1:'✔ мимолётный интерес',sym:'≈ сочувствует, но не берёт',plus:'… обдумывает (+1 УУ дальше)',none:'— равнодушна',fail:'✖ раскрыто',run:'идёт'};
+const IN_SZ={'м':'малая','с':'средняя','к':'крупная'};
+function inRow(T,sl){return T.find(r=>sl>=r[0])||T[T.length-1];}
+function inRules(){const I=R().intrigue;if(!I)return '';const tb=(rows,h)=>'<table class="ht"><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.join('')+'</table>';
+ const slT=(a,i,T)=>{const lo=T[i+1]?T[i+1][0]+1:null;return a[0]===-99?(lo!=null?'≤ '+(T[i-1][0]-1):'хуже'):(i===0?'+'+a[0]+' и выше':(a[0]<0?a[0]:'+'+a[0])+'…'+(T[i-1][0]-1>0?'+':'')+(T[i-1][0]-1));};
+ let h='<p class="mut">Интрига — склонить важное лицо к своей позиции, не раскрывая намерений: намёки, «случайные» разговоры, подстроенные события. Правила годятся для любого двора — Альтдорф, курфюрсты, храмы, гильдии, Мариенбург. Если игрок убедил отыгрышем — правила не нужны.</p>';
+ h+='<h4>Шаги</h4><ol class="mut"><li><b>Цель и повестка</b> — на кого влияем и что она должна поддержать (повестка должна подходить характеру цели — иначе не примет никогда).</li><li><b>Сложность</b> (решает мастер): '+Object.values(I.size).map(x=>'<br>• '+E(x)).join('')+'</li><li><b>Тактика</b> — навык проверки убеждения (ниже).</li><li><b>Проверка убеждения</b> — не чаще раза в 48 часов (в бурные времена и на больших событиях — чаще); учитываются рычаги и арена.</li><li><b>Развитие</b> — по таблице результатов; интриган не знает итога, пока не проверит реакцию цели.</li></ol>';
+ h+='<h4>Тактики</h4>'+tb(I.tac.map(t=>'<tr><td><b>'+E(t[0])+'</b></td><td class="mut">'+E(t[1])+'</td></tr>'),['Навык','Суть']);
+ h+='<h4>Рычаги давления</h4><p class="mut">Слабость цели к определённой тактике: +УУ к убеждению, если выбрать подходящую (но признаться, что знаешь рычаг, — выдать себя). Разведать: понаблюдать и пройти Наблюдательность+Интуицию (−20) или Сплетничество (−10). Иногда рычаг срабатывает наоборот (цель устала от лести, или не в настроении): +УУ становятся −УУ.</p>'+tb(I.scout.map((a,i)=>'<tr><td>'+slT(a,i,I.scout)+'</td><td class="mut">'+E(a[1])+(a[2]>0?' Шанс обратной реакции '+a[2]+'%.':'')+'</td></tr>'),['УУ разведки','Итог']);
+ h+='<details><summary class="mut" style="cursor:pointer">Таблица рычагов (1d100)</summary>'+tb(I.lev.map(l=>'<tr><td>'+String(l[0]).padStart(2,'0')+'–'+(l[1]===100?'00':String(l[1]).padStart(2,'0'))+'</td><td>'+E(l[2])+'</td><td class="mut">'+E(l[3])+'</td><td>+'+l[4]+' УУ</td></tr>'),['d100','Тактика','Цель…','Бонус'])+'</details>';
+ h+='<h4>Арены (примеры для Империи)</h4>'+tb(I.arena.map(a=>'<tr><td>'+E(a[0])+'</td><td class="mut">'+E(a[1])+'</td><td>'+(a[2]>0?'+':'')+a[2]+' УУ</td></tr>'),['Где и когда','Что продвигать','УУ']);
+ h+='<h4>Результат убеждения</h4>'+Object.keys(I.prog).map(k=>'<p><b>'+IN_SZ[k][0].toUpperCase()+IN_SZ[k].slice(1)+' интрига</b></p>'+tb(I.prog[k].map((a,i)=>'<tr><td>'+slT(a,i,I.prog[k])+'</td><td class="mut">'+E(a[1])+'</td></tr>'),['УУ','Итог'])).join('');
+ h+='<h4>Проверить реакцию цели</h4><p class="mut">Встречная Интуиция против цели — рискованно.</p>'+tb(I.susp.map((a,i)=>'<tr><td>'+slT(a,i,I.susp)+'</td><td class="mut">'+E(a[1])+'</td></tr>'),['УУ','Итог']);
+ h+='<p class="mut">Принятая повестка: мимолётный интерес → краткосрочная амбиция (месяцы); твёрдая приверженность → долгосрочная (около года); устойчивый приоритет → мотивация или одержимость. В Между приключениями интригу можно вести как занятие (без арен и разведки, если нет особого события).</p>';
+ return h;}
+function inHtml(c,ed){const I=R().intrigue;if(!I)return '<p class="mut">Нет данных об интригах.</p>';const L=c.intr=c.intr||[];const res=H.inres||{};
+ let h='<div class="parch" style="padding:12px"><h3><span>🕸 Интриги</span></h3>';
+ h+=L.length?'':'<p class="mut">Пока ни одной интриги. Заведи первую — кого и к чему склоняем.</p>';
+ L.forEach((x,i)=>{const st=x.state||'run',fin=['ok3','ok2','ok1','fail'].includes(st);
+  h+='<div class="intr'+(st==='fail'?' bad':fin?' good':'')+'" style="border:1px solid rgba(120,80,30,.35);border-radius:8px;padding:8px 10px;margin:8px 0">';
+  h+='<div class="grid g2"><div><label>Цель (кого склоняем)</label><input data-in="'+i+':tgt" value="'+E(x.tgt||'')+'"'+(ed?'':' readonly')+'></div><div><label>Повестка (к чему)</label><input data-in="'+i+':ag" value="'+E(x.ag||'')+'"'+(ed?'':' readonly')+'></div></div>';
+  h+='<div class="grid g4" style="margin-top:6px"><div><label>Сложность</label><select data-in="'+i+':size">'+Object.keys(IN_SZ).map(k=>'<option value="'+k+'"'+((x.size||'м')===k?' selected':'')+'>'+IN_SZ[k]+'</option>').join('')+'</select></div>'
+   +'<div><label>Тактика</label><select data-in="'+i+':tac">'+I.tac.map(t=>'<option'+((x.tac||'Обаяние')===t[0]?' selected':'')+'>'+E(t[0])+'</option>').join('')+'</select></div>'
+   +'<div><label>Рычаг, УУ</label><input type="number" data-in="'+i+':lev" value="'+(x.lev||0)+'" style="width:70px"></div>'
+   +'<div><label>Арена, УУ</label><select data-in="'+i+':ar"><option value="0">нет</option>'+I.arena.map((a,j)=>'<option value="'+(j+1)+'"'+(x.ar==j+1?' selected':'')+'>'+E(a[0]+': '+a[1])+' ('+(a[2]>0?'+':'')+a[2]+')</option>').join('')+'</select></div></div>';
+  h+='<p style="margin:6px 0"><b>Состояние:</b> '+E(IN_ST[st]||st)+(x.plus?' · копится +'+x.plus+' УУ':'')+(x.levTxt&&isGM()?' · <span class="mut">🗝 рычаг: '+E(x.levTxt)+'</span>':'')+'</p>';
+  h+='<div class="rowx" style="flex-wrap:wrap;gap:6px"><button class="btn s" data-inp="'+i+'">🎲 Убеждение</button><button class="btn g s" data-ins="'+i+'">🔍 Разведать рычаг</button><button class="btn g s" data-inr="'+i+'">👁 Реакция цели</button>'+(isGM()?'<button class="btn g s" data-inl="'+i+'">🗝 Бросить рычаг</button>':'')+(ed?'<button class="btn g s" data-ind="'+i+'">✕</button>':'')+'</div>';
+  if(res[i])h+='<div class="note" style="margin-top:6px">'+res[i]+'</div>';
+  if((x.log||[]).length)h+='<details style="margin-top:6px"><summary class="mut" style="cursor:pointer">Журнал ('+x.log.length+')</summary>'+x.log.map(l=>'<div class="mut">• '+E(l)+'</div>').join('')+'</details>';
+  h+='<textarea data-in="'+i+':note" placeholder="Заметки: что знаем о цели, кто ещё замешан…" rows="2" style="width:100%;margin-top:6px">'+E(x.note||'')+'</textarea></div>';});
+ h+=ed?'<button class="btn" id="in-new">+ Новая интрига</button>':'';
+ h+='</div><details class="parch" style="padding:12px;margin-top:12px"'+(L.length?'':' open')+'><summary style="cursor:pointer;font-family:Kurale;color:var(--rub)">📜 Правила интриг</summary>'+inRules()+'</details>';return h;}
+function inBind(c,Z){const I=R().intrigue;if(!I)return;const L=c.intr=c.intr||[];const done=()=>{svc(c);renderSheet();};H.inres=H.inres||{};
+ Z.querySelectorAll('[data-in]').forEach(e=>e.onchange=()=>{const [i,f]=e.dataset.in.split(':');let v=e.value;if(f==='lev'||f==='ar')v=+v||0;L[+i][f]=v;svc(c);});
+ const nw=q('in-new');if(nw)nw.onclick=()=>{L.push({tgt:'',ag:'',size:'м',tac:'Обаяние',lev:0,ar:0,state:'run',log:[]});done();};
+ const lg=(x,t)=>{(x.log=x.log||[]).unshift(new Date().toLocaleDateString('ru-RU')+': '+t);x.log=x.log.slice(0,30);};
+ Z.querySelectorAll('[data-ind]').forEach(b=>b.onclick=()=>{if(!confirm('Удалить интригу?'))return;L.splice(+b.dataset.ind,1);H.inres={};done();});
+ Z.querySelectorAll('[data-inp]').forEach(b=>b.onclick=()=>{const i=+b.dataset.inp,x=L[i];if(x.state==='fail'){toast('Интрига раскрыта');return;}
+  const sk=(x.tac||'Обаяние').replace(/\s*\(актёрство или сказительство\)/,' (актёрство)');const r=qroll(c,sk,0);const ar=x.ar?I.arena[x.ar-1][2]:0;const tot=r.sl+(x.lev||0)+ar+(x.plus||0);
+  const row=inRow(I.prog[x.size||'м'],tot);let eff=row[2];
+  if(['м','с','к'].includes(eff)){x.size=eff;x.state='run';}else if(eff==='plus'){x.plus=(x.plus||0)+1;x.state='run';}else x.state=eff;
+  if(['ok1','ok2','ok3'].includes(eff))x.plus=0;
+  const txt='Убеждение ('+E(sk)+'): '+qrTxt(r)+' · рычаг '+(x.lev||0)+', арена '+ar+(x.plus&&eff!=='plus'?', копилка':'')+' → <b>итог '+(tot>0?'+':'')+tot+' УУ</b><br>'+(isGM()?E(row[1]):'<span class="mut">Итог знает мастер — проверь реакцию цели, чтобы понять.</span>');
+  H.inres[i]=txt;lg(x,'убеждение '+(tot>0?'+':'')+tot+' УУ → '+row[1]);dcPost(c,'🕸 Интрига: '+(x.tgt||'цель'),strip(txt.replace(/<br>.*$/,''))+(x.ag?'\nПовестка: '+x.ag:''));
+  done();});
+ Z.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ins,x=L[i];const useG=confirm('Разведать через Сплетничество (−10)?\nОК — Сплетничество, Отмена — Наблюдательность (−20) (+ Интуиция по решению мастера)');
+  const r=useG?qroll(c,'Сплетничество',-10):qroll(c,'Наблюдательность',-20);const row=inRow(I.scout,r.sl<0&&!r.ok?r.sl:r.sl);
+  if(row[2]===-2){x.state='fail';}
+  const txt=(useG?'Сплетничество (−10)':'Наблюдательность (−20)')+': '+qrTxt(r)+'<br>'+E(row[1])+(row[2]>0?' Шанс обратной реакции '+row[2]+'%.':'')+(row[2]>=0&&row[2]<20?'<br><span class="mut">Мастер называет рычаг (или бросает его кнопкой 🗝).</span>':'');
+  H.inres[i]=txt;lg(x,'разведка: '+row[1]);done();});
+ Z.querySelectorAll('[data-inr]').forEach(b=>b.onclick=()=>{const i=+b.dataset.inr,x=L[i];const r=qroll(c,'Интуиция',0);const row=inRow(I.susp,r.sl);
+  let st=x.state||'run';const known=row[0]>=0;H.inres[i]='Интуиция (встречная, итог цели вычти сам): '+qrTxt(r)+'<br>'+E(row[1])+(known?'<br><b>Цель сейчас:</b> '+E(IN_ST[st]||st):'');
+  lg(x,'проверка реакции: '+row[1]);done();});
+ Z.querySelectorAll('[data-inl]').forEach(b=>b.onclick=()=>{const i=+b.dataset.inl,x=L[i];const v=d100();const l=I.lev.find(t=>v>=t[0]&&v<=t[1]);const back=d100()<=5;
+  x.levTxt=v+': '+l[2]+' — '+l[3]+' (+'+l[4]+' УУ)'+(back?' ⚠ обратная реакция: −'+l[4]+' УУ':'');if((x.tac||'').startsWith(l[2]))x.lev=back?-l[4]:l[4];
+  H.inres[i]='🗝 Рычаг цели: <b>'+E(x.levTxt)+'</b>'+((x.tac||'').startsWith(l[2])?'<br>Тактика совпала — бонус вписан.':'<br><span class="mut">Тактика другая — бонус не вписан.</span>');done();});}
+/* эльфийский рынок */
+function goodsHtml(){const G=R().goods||[];return '<p class="mut">'+E(R().goodsRule||'')+'</p><table class="ht"><tr><th>Товар</th><th>Цена</th><th>Вес</th><th>Доступность</th></tr>'+G.map(g=>'<tr><td><b>'+E(g.n)+'</b><div class="mut">'+E(g.d)+'</div></td><td>'+E(g.p)+'</td><td>'+E(g.w)+'</td><td>'+E(g.a)+'</td></tr>').join('')+'</table>';}
