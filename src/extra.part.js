@@ -11,10 +11,10 @@ const strip=h=>{const d=document.createElement('div');d.innerHTML=h;return d.inn
 function tblFind(T,v){return T.find(t=>v>=t[0]&&v<=t[1]);}
 function nearDiff(v){const D=R().difficulty.map(d=>d[1]);return D.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a,D[0]);}
 /* пароль мастера для любого раздела */
-function gmGate(title,after){q('hz').innerHTML='<div class="hbar"><h1>'+E(title)+'</h1></div><div class="parch" style="max-width:460px"><h2>Только для мастера</h2><p class="mut">Открывается паролем мастера.</p><label>Пароль</label><input type="password" id="gg-pw" autocomplete="current-password"><p id="gg-err" class="mut" style="color:var(--rub)"></p><div class="rowx" style="justify-content:flex-end"><button class="btn" id="gg-ok">Открыть</button></div></div>';
+function gmGate(title,after,back){q('hz').innerHTML='<div class="hbar"><button class="btn g s" id="gg-back">← Назад</button><h1>'+E(title)+'</h1></div><div class="parch" style="max-width:460px"><h2>Только для мастера</h2><p class="mut">Открывается паролем мастера.</p><label>Пароль</label><input type="password" id="gg-pw" autocomplete="current-password"><p id="gg-err" class="mut" style="color:var(--rub)"></p><div class="rowx" style="justify-content:flex-end"><button class="btn" id="gg-ok">Открыть</button></div></div>';
  const go=async()=>{const v=q('gg-pw').value;if(!v)return;q('gg-err').textContent='Проверяю…';let ok=false;try{ok=await unlock(v,true);}catch(e){}if(H.sb){try{if(await joinCloud(v))ok=ok||H.role==='gm';}catch(e){}}
   if(ok&&isGM())after();else q('gg-err').textContent='Неверный пароль';};
- q('gg-ok').onclick=go;q('gg-pw').onkeydown=e=>{if(e.key==='Enter')go();};q('gg-pw').focus();}
+ q('gg-back').onclick=()=>{if(back)back();else if(history.length>1)history.back();else renderList();};q('gg-ok').onclick=go;q('gg-pw').onkeydown=e=>{if(e.key==='Enter')go();};q('gg-pw').focus();}
 
 /* ---------- свойства оружия и брони ---------- */
 function qualFind(part){const Q=R().quals||{};const b=lc(String(part).replace(/\(.*?\)/g,'').replace(/[;—].*$/,'').trim());if(!b)return null;

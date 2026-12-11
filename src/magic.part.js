@@ -27,7 +27,7 @@ function mgDetail(x){const heroes=(H.list||[]).filter(c=>canEdit(c));
  return h+'</div>';}
 function mgToRow(x){return {sid:x.id,name:x.n,cn:x.t==='s'?x.cn:(x.t==='b'?'благ.':'чудо'),range:x.rg||'',target:x.tg||'',dur:x.dur||'',eff:x.d.length>140?x.d.slice(0,140)+'…':x.d};}
 function mgAddTo(c,x){c.spells=c.spells||[];if(c.spells.find(s=>s.sid===x.id)){toast('«'+x.n+'» уже есть в листе');return false;}c.spells.push(mgToRow(x));return true;}
-function renderMagic(){H.view='magic';const tab=H.mtab||'s',ALL=mgAll().filter(o=>!mgLocked(o)),all=ALL.filter(o=>tab==='s'?o.t==='s':o.t!=='s'),Mq=H.mq||'',Mg=H.mg||'',x=H.mopen?mgGet(H.msel):null;if(x&&mgLocked(x)){H.mopen=false;H.mg='';return gmGate('Книга магии',()=>{renderMagic();});}if(!x)H.mopen=false;if(H.mg&&mgLockedCat(H.mg)&&!isGM()){const g=H.mg;return gmGate('Книга магии: '+g,()=>renderMagic());}
+function renderMagic(){H.view='magic';const tab=H.mtab||'s',ALL=mgAll().filter(o=>!mgLocked(o)),all=ALL.filter(o=>tab==='s'?o.t==='s':o.t!=='s'),Mq=H.mq||'',Mg=H.mg||'',x=H.mopen?mgGet(H.msel):null;if(x&&mgLocked(x)){H.mopen=false;H.mg='';return gmGate('Книга магии',()=>{renderMagic();},()=>{H.mopen=false;H.mg='';renderMagic();});}if(!x)H.mopen=false;if(H.mg&&mgLockedCat(H.mg)&&!isGM()){const g=H.mg;return gmGate('Книга магии: '+g,()=>renderMagic(),()=>{H.mopen=false;H.mg='';renderMagic();});}
  const back=x?(Mq?'← К результатам поиска':'← Назад к «'+E(Mg||x.cat)+'»'):Mq?'✕ Сбросить поиск':Mg?'← Все разделы':'';
  const nS=ALL.filter(o=>o.t==='s').length,nP=ALL.length-nS;
  let h='<div class="hbar"><h1>Книга магии</h1><span class="sp"></span><input id="mg-q" placeholder="🔍 Найти '+(tab==='s'?'заклинание':'молитву')+'…" value="'+E(Mq)+'" style="width:260px"></div>';
