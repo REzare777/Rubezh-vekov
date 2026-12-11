@@ -156,7 +156,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=245359eb"></script>
+<script id="mapdata" src="data.js?v=69d7cbb8"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -760,7 +760,7 @@ async function loadRules(){
  if(H.rules)return H.rules;
  const k=window.GKEY_GET?window.GKEY_GET():null;
  if(!k)throw new Error('nokey');
- const buf=new Uint8Array(await (await fetch('maps/rules-b251e790aa.bin')).arrayBuffer());
+ const buf=new Uint8Array(await (await fetch('maps/rules-cfe77e197e.bin')).arrayBuffer());
  const key=await crypto.subtle.importKey('raw',ub64u(k),'AES-GCM',false,['decrypt']);
  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
  H.rules=JSON.parse(new TextDecoder().decode(pt));
