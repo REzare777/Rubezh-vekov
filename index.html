@@ -896,12 +896,21 @@ function renderList(){
  if(mine.length)h+=(other.length?'<h3 style="color:#e2c27c;font-family:Kurale">Мои герои</h3>':'')+'<div class="cards">'+mine.map(card).join('')+'</div>';
  if(other.length)h+='<h3 style="color:#e2c27c;font-family:Kurale;margin-top:28px">'+(isGM()?'Герои игроков':'Спутники')+'</h3><div class="cards">'+other.map(card).join('')+'</div>';
  const al=NP.filter(n=>n.tab==='h');if(al.length)h+='<h3 style="color:#e2c27c;font-family:Kurale;margin-top:28px">Спутники и союзники</h3><div class="ncards">'+al.map(npcCard).join('')+'</div>';}
- q('hz').innerHTML=h;
+ q('hz').innerHTML=h;if(H.mode==='cloud'&&tab==='h')moveBox();
  q('hz').querySelectorAll('[data-ht]').forEach(t=>t.onclick=()=>{H.ltab=t.dataset.ht;renderList();});npcBind(q('hz'),renderList);
  q('hz').querySelectorAll('.card').forEach(el=>el.onclick=()=>{H.cur=H.list.find(c=>c.id===el.dataset.id);H.adv=false;renderSheet();});
  q('h-new').onclick=()=>startWizard();
  if(q('h-claim'))q('h-claim').onclick=claimDlg;
  q('h-imp').onclick=importFile;if(q('h-gm'))q('h-gm').onclick=()=>renderGM();q('h-jr').onclick=()=>renderJournal();if(q('h-bak'))q('h-bak').onclick=bakDlg;}
+/* перенос героев, созданных до общей базы, из браузера в облако (локальная копия остаётся) */
+async function moveBox(){const L=(await Local.list()).filter(c=>!c._moved);if(!L.length||q('h-move'))return;
+ const d=document.createElement('div');d.className='parch';d.style.maxWidth='640px';d.style.marginBottom='16px';
+ d.innerHTML='<h2>☁ Герои на этом устройстве</h2><p>До общей книги здесь были созданы: <b>'+L.map(c=>E(c.name||'Безымянный')).join(', ')+'</b>. Их пока нет в общей книге — мастер их не видит.</p><button class="btn" id="h-move">Перенести в общую книгу</button> <button class="btn g s" id="h-moveno">Не переносить</button>';
+ const z=q('hz'),bar0=z.querySelector('.hbar');if(bar0)bar0.after(d);else z.prepend(d);
+ q('h-moveno').onclick=async()=>{for(const c of L){c._moved='skip';await Local.save(c);}d.remove();};
+ q('h-move').onclick=async()=>{q('h-move').disabled=true;let n=0;
+  for(const c of L){try{const x=JSON.parse(JSON.stringify(c));delete x.id;delete x._owner;delete x._upd;delete x._moved;x._new=true;await Cloud.save(x);c._moved=x.id;await Local.save(c);n++;}catch(e){toast('Не удалось перенести «'+(c.name||'')+'»: '+(e.message||e));}}
+  toast('Перенесено героев: '+n+'. Копии остались и на этом устройстве.');await refresh();};}
 async function claimDlg(){const id=prompt('Номер героя (из его листа, строка «Код переноса», первая часть):');if(!id)return;const code=prompt('Код переноса:');if(!code)return;
  const ok=await Cloud.claim(id.trim(),code.trim());toast(ok?'Герой теперь твой на этом устройстве':'Не подошло — проверь номер и код');await refresh();}
 function importFile(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const c=JSON.parse(await i.files[0].text());if(!c.ch||!c.race)throw 0;c.id=uuid();if(H.mode==='cloud')c._new=true;delete c._owner;await Store().save(c);toast('Герой загружен');await refresh();}catch(e){toast('Это не файл героя');}};i.click();}
