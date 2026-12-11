@@ -362,4 +362,5 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
 .gmt td,.gmt th{font-size:13.5px;vertical-align:top}.gror{margin-left:6px;font-size:14px}
 .warg{display:grid;grid-template-columns:1fr 1fr;gap:12px}.warside{border:1px solid rgba(165,120,44,.4);border-radius:8px;padding:8px;text-align:center}.warside.us{border-top:4px solid #2f5fa8}.warside.them{border-top:4px solid #8e2116}.warn{font-family:Kurale,serif;font-size:30px;min-width:52px}.warside.us .hpbar i{background:#2f5fa8}.warside.them .hpbar i{background:#8e2116}
 .gmt tr.hit td{background:rgba(166,124,0,.25)}.mdh{margin:12px 0 6px;color:#7a3a1a}.chase .corrn{color:#8e2116}
+.hbtag{display:inline-block;font-size:11px;padding:0 6px;border-radius:8px;background:#f6e2c4;color:#7a4a12;border:1px solid #d1a464;margin-left:4px}.hbtag.gm{background:#f3d6d2;color:#8e2116;border-color:#c98a80}
 </style>

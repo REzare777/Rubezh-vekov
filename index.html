@@ -736,6 +736,7 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
 .gmt td,.gmt th{font-size:13.5px;vertical-align:top}.gror{margin-left:6px;font-size:14px}
 .warg{display:grid;grid-template-columns:1fr 1fr;gap:12px}.warside{border:1px solid rgba(165,120,44,.4);border-radius:8px;padding:8px;text-align:center}.warside.us{border-top:4px solid #2f5fa8}.warside.them{border-top:4px solid #8e2116}.warn{font-family:Kurale,serif;font-size:30px;min-width:52px}.warside.us .hpbar i{background:#2f5fa8}.warside.them .hpbar i{background:#8e2116}
 .gmt tr.hit td{background:rgba(166,124,0,.25)}.mdh{margin:12px 0 6px;color:#7a3a1a}.chase .corrn{color:#8e2116}
+.hbtag{display:inline-block;font-size:11px;padding:0 6px;border-radius:8px;background:#f6e2c4;color:#7a4a12;border:1px solid #d1a464;margin-left:4px}.hbtag.gm{background:#f3d6d2;color:#8e2116;border-color:#c98a80}
 </style>
 <script id="heroes-js">
 /* ===== Книга героев: создание и листы персонажей WFRP 4e ===== */
@@ -759,7 +760,7 @@ async function loadRules(){
  if(H.rules)return H.rules;
  const k=window.GKEY_GET?window.GKEY_GET():null;
  if(!k)throw new Error('nokey');
- const buf=new Uint8Array(await (await fetch('maps/rules-cd71bc5792.bin')).arrayBuffer());
+ const buf=new Uint8Array(await (await fetch('maps/rules-17ebc31635.bin')).arrayBuffer());
  const key=await crypto.subtle.importKey('raw',ub64u(k),'AES-GCM',false,['decrypt']);
  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
  H.rules=JSON.parse(new TextDecoder().decode(pt));
@@ -820,9 +821,9 @@ function hasTal(c,name){const k=lc(name);return Object.keys(c.talents||{}).some(
 function talLvl(c,name){const k=lc(name);let n=0;for(const t in c.talents||{})if(lc(base(t))===k)n+=c.talents[t]||0;return n;}
 function chVal(c,i){const x=c.ch[CK[i]]||{};return (x.init||0)+(x.adv||0)+chBonusTal(c,i)+mutMod(c,i);}
 const B=v=>Math.floor(v/10);
-function raceOf(c){const r=R(),x=r.races[c.race];if(!x||!x.clans||!c.clan||c.clan==='none')return x;const cl=x.clans.find(k=>k.id===c.clan);if(!cl)return x;
+function raceOf(c){const r=R(),x=r.races[c.race];if(x&&x.vars&&c.clan){const v=x.vars.find(k=>k.id===c.clan);if(v)return Object.assign({},x,{skills:v.sk,talents:v.ta,rand:v.rand,clanName:v.n,plural:x.name+' · '+v.n});}if(!x||!x.clans||!c.clan||c.clan==='none')return x;const cl=x.clans.find(k=>k.id===c.clan);if(!cl)return x;
  return Object.assign({},x,{skills:x.clanBase.skills.concat(cl.sk),talents:x.clanBase.talents.concat([cl.t]),rand:x.clanBase.rand,clanName:cl.n});}
-function raceName(c){const x=R().races[c.race];if(!x)return '';const cl=x.clans&&c.clan&&x.clans.find(k=>k.id===c.clan);return x.name+(cl?' · клан '+cl.n:'');}
+function raceName(c){const x=R().races[c.race];if(!x)return '';const v=x.vars&&c.clan&&x.vars.find(k=>k.id===c.clan);if(v)return x.name+' · '+v.n;const cl=x.clans&&c.clan&&x.clans.find(k=>k.id===c.clan);return x.name+(cl?' · клан '+cl.n:'');}
 function maxWounds(c){const r=R(),race=r.races[c.race]||r.races.human;const SB=B(chVal(c,2)),TB=B(chVal(c,3)),WPB=B(chVal(c,8));
  let w=(race.wounds==='noS'?0:SB)+2*TB+WPB;if(race.wounds==='x15')w=Math.floor(w*1.5);w+=talLvl(c,'Здоровяк')*TB;return w+(c.woundsMod||0);}
 function moveV(c){const r=R();return Math.max(1,((r.races[c.race]||{}).move||4)+talLvl(c,'Быстрые ноги')+mutMod(c,'move'));}
@@ -943,6 +944,9 @@ function wRace(){const w=H.wiz,r=R();
  h+='</div><p class="mut" style="font-size:13px">Таблица стола (d100): '+r.raceRoll.map(x=>String(x[0]).padStart(2,'0')+'–'+(x[1]===100?'00':String(x[1]).padStart(2,'0'))+' '+r.races[x[2]].name).join(' · ')+'</p><div class="rowx"><button class="btn" id="rr">🎲 Бросить d100</button>'+(w.raceRolled?'<span class="die roll">'+w.raceRolled.v+'</span><span>Выпало: <b>'+E(r.races[w.raceRolled.k].name)+'</b>'+(r.races[w.raceRolled.k].gm?' <span class="mut" style="color:var(--rub)">— только с согласия мастера</span>':'')+(w.c.race===w.raceRolled.k?' — принято, +20 опыта':'')+'</span>':'')+'</div>';
  if(w.c.race){const x=raceOf(w.c);h+='<h3><span>'+E(x.plural)+'</span></h3><div class="grid g4"><div><label>Судьба</label>'+x.fate+'</div><div><label>Упорство</label>'+x.resil+'</div><div><label>Доп. пункты</label>'+x.extra+'</div><div><label>Скорость</label>'+x.move+'</div></div>'+
   '<p><b>Навыки народа:</b> '+E(x.skills.join(', '))+'</p><p><b>Таланты:</b> '+E(x.talents.map(t=>t.replace('|',' или ')).join(', '))+(x.rand?', случайных талантов: '+x.rand:'')+'</p>'+(x.note?'<p class="mut" style="border-left:3px solid var(--gild);padding-left:10px">'+E(x.note)+'</p>':'');}
+ if(w.c.race&&r.races[w.c.race].vars){const x=r.races[w.c.race],G=[...new Set(x.vars.map(v=>v.grp))];
+  h+='<h3><span>Происхождение</span></h3><p class="mut">Откуда герой родом. Меняет навыки и таланты народа, характеристики остаются. '+E(r.originRule||'')+'</p>';
+  G.forEach(g=>{h+='<div class="mut" style="margin:8px 0 4px;font-weight:600">'+E(g)+'</div><div class="clans">';x.vars.filter(v=>v.grp===g).forEach(k=>{h+='<div class="clan'+(w.c.clan===k.id?' on':'')+'" data-clan="'+k.id+'"><b>'+E(k.n)+'</b>'+(k.hb?' <span class="hbtag">своё правило</span>':'')+(k.gm?' <span class="hbtag gm">с разрешения мастера</span>':'')+'<div class="mut">'+E(k.d)+'</div><div><span class="cl">Навыки:</span> '+E(k.sk.join(', '))+'</div><div><span class="cl">Таланты:</span> '+E(k.ta.map(t=>t.replace(/\|/g,' или ')).join(', '))+(k.rand?'; случайных: '+k.rand:'')+'</div><div class="mut" style="font-size:11px">'+E(k.src)+'</div></div>';});h+='</div>';});}
  if(w.c.race&&r.races[w.c.race].clans){const x=r.races[w.c.race];
   h+='<h3><span>Клан</span></h3><p class="mut">Правило из «Архивов Империи I» (стр. 32). Если выбрать клан, навыки народа станут такими: '+E(x.clanBase.skills.join(', '))+' + 4 навыка клана; таланты: '+E(x.clanBase.talents.join(', '))+' + талант клана на выбор и 1 случайный (вместо 2).</p><div class="clans">';
   x.clans.forEach(k=>{h+='<div class="clan'+(w.c.clan===k.id?' on':'')+'" data-clan="'+k.id+'"><b>'+E(k.n)+'</b><div class="mut">'+E(k.d)+'</div><div><span class="cl">Навыки:</span> '+E(k.sk.join(', '))+'</div><div><span class="cl">Талант:</span> '+E(k.t.split('|').join(' или '))+'</div></div>';});
