@@ -31,7 +31,7 @@ function endRound(o,X){const m=[];let w=o.wounds==null?X.maxW:o.wounds;
  const b=condN(o,'bleed'),p=condN(o,'poison'),f=condN(o,'fire');
  if(f){const r=roll(1,10),dmg=Math.max(1,r+f-1-X.TB-X.AP);w=Math.max(0,w-dmg);m.push('🔥 Огонь: 1d10 = '+r+(f>1?' +'+(f-1):'')+' − РВ '+X.TB+' − КБ '+X.AP+' → −'+dmg+' ран');}
  if(p){if(w>0){w=Math.max(0,w-p);m.push('☠ Яд: −'+p+' ран');}else m.push('☠ Яд при 0 ран: раны не восстанавливаются, пока яд не снят'+(condN(o,'uncon')?'; через [РВ] раундов — проверка стойкости, провал — смерть':''));}
- if(b){if(w>0){w=Math.max(0,w-b);m.push('🩸 Кровотечение: −'+b+' ран');}
+ if(b){const sv=(o.talents&&typeof talLvl==='function')?talLvl(o,'Суровый'):0,bl=Math.max(0,b-sv);if(w>0){w=Math.max(0,w-bl);m.push('🩸 Кровотечение: −'+bl+' ран'+(sv?' (Суровый −'+Math.min(sv,b)+')':''));}
   else{const r=d100(),dbl=r%11===0||r===100;if(r<=b*10)m.push('🩸 Кровотечение при 0 ран: d100 = '+r+' ≤ '+b*10+' — персонаж умирает.');
    else{m.push('🩸 Кровотечение при 0 ран: d100 = '+r+' > '+b*10+' — жив'+(dbl?'; дубль — одно кровотечение снято':''));if(dbl)condSet(o,'bleed',b-1,true);}}}
  o.wounds=w;

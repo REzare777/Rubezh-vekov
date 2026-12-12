@@ -12,7 +12,7 @@ function weaponSkill(w){const g=lc(w.group||'');if(w.ranged||/луки|арба�
 function weaponDamage(c,w){const s=String(w.dmg||'').replace(/\s/g,'');const SB=B(chVal(c,2));let m=s.match(/^\+?РС\+?(-?\d+)?$/i);if(/РС/i.test(s)){const n=parseInt((s.match(/[+-]\d+$/)||['0'])[0]);return SB+n;}m=s.match(/^\+?(\d+)$/);return m?+m[1]:null;}
 function talentSL(c,skillName){const out=[];for(const t in c.talents||{}){const ti=talInfo(t);if(!ti||!ti.tests)continue;const tt=lc(ti.tests),b=lc(base(skillName));if(b&&tt.includes(b.split(' ')[0]))out.push({t,n:c.talents[t]||1});}return out;}
 
-function openRoll(c,opts){Object.assign(RL,{c,kind:'skill',sel:null,diff:0,mods:{},custom:[],adv:true,weapon:null,action:null,res:null,label:'',tsize:'A',preset:[],condRm:null,opp:null,spell:null,chan:null,pray:null},opts||{});drawRoll();}
+function openRoll(c,opts){Object.assign(RL,{c,kind:'skill',sel:null,diff:0,mods:{},custom:[],adv:true,weapon:null,action:null,res:null,label:'',tsize:'A',preset:[],condRm:null,opp:null,spell:null,chan:null,pray:null,medit:null},opts||{});drawRoll();}
 function rollTargetBase(){const c=RL.c;if((RL.kind==='char'||RL.kind==='skill')&&(RL.sel==null||RL.sel===''))return null;if(RL.kind==='char')return chVal(c,RL.sel);if(RL.kind==='skill'){const s=skillVal(c,RL.sel);return s.v;}if(RL.kind==='attack'){const w=(c.weapons||[])[RL.weapon];if(!w)return null;const s=skillVal(c,weaponSkill(w));return s.v!=null?s.v:chVal(c,s.ci);}return +RL.customT||0;}
 const svc=c=>c.beast?bAfter(c):save();
 /* стол: преимущество не выше рейтинга инициативы (Книга правил, стр. 164) */
@@ -71,7 +71,7 @@ function bindRoll(){const box=q('rollbox'),c=RL.c;
  box.querySelectorAll('[data-rw]').forEach(e=>e.onclick=()=>{RL.weapon=+e.dataset.rw;RL.opp=null;drawRoll();});
  box.querySelectorAll('[data-tz]').forEach(e=>e.onclick=()=>{RL.tsize=e.dataset.tz;drawRoll();});
  box.querySelectorAll('[data-rd]').forEach(e=>e.onclick=()=>{RL.diff=+e.dataset.rd;drawRoll();});
- box.querySelectorAll('[data-rm]').forEach(e=>e.onchange=()=>{const k=e.dataset.rm;if(k==='adv')RL.adv=e.checked;else if(k==='aim')RL.mods.aim=e.checked;else if(k[0]==='c'||k[0]==='o'||k==='dL'||k.startsWith('k_')||k.startsWith('tc_')||k.startsWith('t:')||k.startsWith('d:')||k.startsWith('m:'))RL.mods[k]=e.checked;else if(k[0]==='u')RL.custom[+k.slice(1)].on=e.checked;else if(k[0]==='p')RL.preset[+k.slice(1)].on=e.checked;drawRoll();});
+ box.querySelectorAll('[data-rm]').forEach(e=>e.onchange=()=>{const k=e.dataset.rm;if(k==='adv')RL.adv=e.checked;else if(k==='aim')RL.mods.aim=e.checked;else if(k[0]==='c'||k[0]==='o'||k==='dL'||k.startsWith('k_')||k.startsWith('tc_')||k.startsWith('t:')||k.startsWith('d:')||k.startsWith('m:')||k.startsWith('ma:'))RL.mods[k]=e.checked;else if(k[0]==='u')RL.custom[+k.slice(1)].on=e.checked;else if(k[0]==='p')RL.preset[+k.slice(1)].on=e.checked;drawRoll();});
  box.querySelectorAll('[data-rmd]').forEach(e=>e.onclick=()=>{RL.custom.splice(+e.dataset.rmd,1);drawRoll();});
  box.querySelectorAll('[data-cm]').forEach(e=>e.onchange=()=>{RL.mods['c'+e.dataset.cm]=e.checked;drawRoll();});
  box.querySelectorAll('[data-mv]').forEach(e=>e.onclick=()=>{RL.mv=(RL.mv||0)+(+e.dataset.mv);RL.ml=q('rl-ml').value;drawRoll();q('rl-ml').value=RL.ml||'';});
@@ -88,7 +88,7 @@ function doRoll(){const c=RL.c,r=R();const base0=rollTargetBase();if(base0==null
  if(ok&&sl<0)sl=0;if(!ok&&sl>0)sl=0;const slAdj=mods.filter(m=>m.sl).reduce((a,m)=>a+m.sl,0);sl+=slAdj;const over100=ok&&base0>100?Math.floor((base0-100)/10):0;sl+=over100;
  const dbl=d%11===0||d===100;const attack=RL.kind==='attack',w=attack?c.weapons[RL.weapon]:null;
  const res={d,T,base:base0,sum,mods:mods.map(m=>[m.label,m.sl!=null?m.sl+' УУ':m.v]).concat(over100?[['Навык выше 100 (стр. 151)','+'+over100+' УУ']]:[]),ok,rok:ok,sl,dbl,attack,slAdj,over100};
- if(attack&&w){const q0=lc(w.q||''),gq=!!skillKey(c,weaponSkill(w));if(gq&&/(^|[^е])точное/.test(q0)&&!/неточн/.test(q0)&&ok){sl+=1;res.sl=sl;res.mods.push(['Точное оружие','+1 УУ']);}if(/неточн/.test(q0)){sl-=1;res.sl=sl;res.mods.push(['Неточное оружие','−1 УУ']);}}
+ if(attack&&w){const maQ=' '+mods.filter(m=>m.maq).map(m=>m.maq).join(' ').toLowerCase(),maOn=talLvl(c,'Боевые искусства')&&isFist(w),q0=lc(w.q||'')+maQ,gq=!!skillKey(c,weaponSkill(w));if(gq&&/(^|[^е])точное/.test(q0)&&!/неточн/.test(q0)&&ok){sl+=1;res.sl=sl;res.mods.push(['Точное оружие','+1 УУ']);}if(/неточн/.test(q0)){sl-=1;res.sl=sl;res.mods.push(['Неточное оружие','−1 УУ']);}}
  if(ok&&tslM.length){const a=tslM.reduce((x,m)=>x+m.tsl,0);sl+=a;res.sl=sl;tslM.forEach(m=>res.mods.push([m.label.replace(/: \+\d+ УУ при успехе$/,''),'+'+m.tsl+' УУ']));}
  /* модификаторы УУ могут перевернуть результат: итог ниже 0 — провал, выше 0 — успех */
  if(ok&&sl<0){ok=false;res.ok=res.rok=false;res.flip='f';}else if(!ok&&sl>0){ok=true;res.ok=res.rok=true;res.flip='s';}res.sl=sl;
@@ -97,7 +97,7 @@ function doRoll(){const c=RL.c,r=R();const base0=rollTargetBase();if(base0==null
  if(opp){oppResolve(opp,sl,base0);res.opp=opp;}
  const win=opp?opp.win===true:ok;
  const sname=RL.kind==='skill'?RL.sel:attack?weaponSkill(w):null;res.tal=[];res.flipT=talFlipOpts(Object.assign({},res,{ok:win,opp}));res.unitT=talUnitOpts(Object.assign({},res,{ok:win}));res.tnotes=talNotes(c,Object.assign({},res,{ok:win}));
- if(attack){const qs=lc(w.q||''),soft=/щадящ/.test(qs)||!skillKey(c,weaponSkill(w)),heavy=/массивн/.test(qs);if(win){const eff=opp?Math.max(0,opp.diff):sl;res.hit=hitZone(d);const dm0=weaponDamage(c,w),dm=dm0!=null?dm0+dmgM.reduce((a,m)=>a+m.dmg,0):null;res.dmg=dm!=null?dm+eff:null;if(dmgM.length&&dm!=null)res.dmgTal=dmgM.map(m=>m.label.split(':')[0].replace('⚔ ','')+' +'+m.dmg).join(', ');res.crit=dbl&&ok;if(!res.crit&&ok&&skillKey(c,weaponSkill(w))&&/пронзающ/.test(qs)&&d%10===0){res.crit=true;res.critWhy='«Пронзающее»: результат кратен 10';}
+ if(attack){const maQ2=' '+mods.filter(m=>m.maq).map(m=>m.maq).join(' ').toLowerCase(),qs=lc(w.q||'')+maQ2,soft=(/щадящ/.test(qs)&&!(talLvl(c,'Боевые искусства')&&isFist(w)))||!skillKey(c,weaponSkill(w)),heavy=/массивн/.test(qs);if(win){const eff=opp?Math.max(0,opp.diff):sl;res.hit=hitZone(d);const dm0=weaponDamage(c,w),dm=dm0!=null?dm0+dmgM.reduce((a,m)=>a+m.dmg,0):null;res.dmg=dm!=null?dm+eff:null;if(dmgM.length&&dm!=null)res.dmgTal=dmgM.map(m=>m.label.split(':')[0].replace('⚔ ','')+' +'+m.dmg).join(', ');res.crit=dbl&&ok;if(!res.crit&&ok&&skillKey(c,weaponSkill(w))&&/пронзающ/.test(qs)&&d%10===0){res.crit=true;res.critWhy='«Пронзающее»: результат кратен 10';}
    const ts=RL.tsize||'A',big=heroSize(c)==='L',u=d%10;res.tsize=ts;
    if(big&&ts!=='L'&&dm!=null){const add=Math.max(eff,u);res.dmg=dm+add;res.dmgNote='урон оружия + '+(u>eff?'единицы на кубике ('+u+')':'УУ')+' — «грозное» против меньшего';
     if(ts==='S'){res.dmg=(dm+add+u)*2;res.dmgNote+=', + единицы ('+u+') — «сокрушающее», и всё ×2 против маленького';}
@@ -140,7 +140,7 @@ function bindResult(){const box=q('rollbox'),c=RL.c,r=R();const back=()=>{box.re
  if(q('rl-crit'))q('rl-crit').onclick=()=>{const z=RL.res.hit.z,v=d100(),T=r.injuries[z.includes('рук')?'Руки':z.includes('ног')?'Ноги':z],x=T.find(t=>v>=t[0]&&v<=t[1]);q('rl-critr').innerHTML='<p><b>'+v+': '+E(x[2])+'</b> (урон '+x[3]+') — '+E(x[4])+'</p>';q('rl-crit').disabled=true;};
  if(q('rl-fum'))q('rl-fum').onclick=()=>{const v=d100(),x=r.fumbles.find(t=>v>=t[0]&&v<=t[1]);q('rl-fumr').innerHTML='<p><b>'+v+':</b> '+E(x[2])+'</p>';q('rl-fum').disabled=true;};
  if(q('rl-adv'))q('rl-adv').onclick=()=>{advSet(c,(c.advantage||0)+1);svc(c);q('rl-adv').disabled=true;toast('Преимущество: '+c.advantage);};
- if(q('rl-tflip'))q('rl-tflip').onclick=()=>{const x=RL.res,dd=x.d===100?100:x.d,rv=(dd%10)*10+Math.floor(dd/10)%10,v=rv===0?100:rv;x.d=v;x.ok=x.rok=true;x.sl=Math.max(0,tens(x.T)-tens(v));x.out=outcomeLabel(x.sl)+' (перевёрнуто талантом '+x.flipT.map(f=>f.t).join('/')+')';x.flipT=[];x.unitT=talUnitOpts(x);drawRoll();};
+ if(q('rl-tflip'))q('rl-tflip').onclick=()=>{const x=RL.res,dd=x.d===100?100:x.d,rv=(dd%10)*10+Math.floor(dd/10)%10,v=rv===0?100:rv;x.d=v;x.ok=x.rok=true;x.sl=Math.max(0,tens(x.T)-tens(v));if(x.flipT.every(f=>f.t==='Полевая перевязка'||f.t==='Рулевой'))x.sl=Math.min(1,x.sl);x.out=outcomeLabel(x.sl)+' (перевёрнуто талантом '+x.flipT.map(f=>f.t).join('/')+')';x.flipT=[];x.unitT=talUnitOpts(x);drawRoll();};
  if(q('rl-tunit'))q('rl-tunit').onclick=()=>{const x=RL.res;x.sl=x.unitT[0].u;x.out=outcomeLabel(x.sl)+' (единицы кубика — '+x.unitT[0].t+')';x.unitT=[];drawRoll();};
  if(q('rl-crm'))q('rl-crm').onclick=()=>{const k=RL.condRm,n=1+Math.max(0,RL.res.sl);condSet(c,k,condN(c,k)-n);svc(c);q('rl-crm').disabled=true;q('rl-crm').textContent='Снято ✓';};}
 
@@ -313,8 +313,10 @@ const TSL={
 'Рокировка':[['Рукопашный бой','в защите']],
 'Рулевой':[['Гребля','опасные воды'],['Хождение под парусом','опасные воды']],
 'Рыбак':[['Выживание','рыбалка']],
+'Ритор':[['Обаяние','публичное выступление']],
+'Сильные ноги':[['Атлетика','прыжки']],
+'Сильная спина':[['Гребля',null],['Плавание',null],['ch:2','встречная проверка Силы'],['Атлетика','встречная проверка Силы']],
 'Свирепый натиск':[['Рукопашный бой','дополнительная атака']],
-'Сильная спина':[['Гребля',null],['Плавание',null]],
 'Скиталец':[['Скрытность (дик',null]],
 'Скорочтение':[['Книжные изыскания',null],['Язык','если важна скорость чтения']],
 'Снайпер':[['Стрельба','дальняя или предельная дистанция']],
@@ -375,19 +377,29 @@ const TUNIT={'Спорщик':['Обаяние','спор, дебаты'],'Иг�
 function tTarget(t,sname,chi){if(t.startsWith('ch:'))return chi!=null&&+t.slice(3)===chi;if(!sname)return false;const n=lc(sname);return t.split('|').some(x=>{const k=lc(x);return /\(/.test(k)?n.startsWith(k):(n===k||n.startsWith(k+' ('));});}
 function rollTarget(){const c=RL.c;if(RL.kind==='skill'&&RL.sel)return {s:String(RL.sel),ch:null};if(RL.kind==='char'&&RL.sel!=null)return {s:null,ch:+RL.sel};if(RL.kind==='attack'&&c.weapons&&c.weapons[RL.weapon])return {s:weaponSkill(c.weapons[RL.weapon]),ch:null};if(mgMode&&mgMode()&&RL.spell)return {s:RL.chan?'Концентрация':'Язык (магический)',ch:null};return null;}
 function talMods(out){const c=RL.c,tg=rollTarget();if(!tg||c.beast)return;
+ if(c.medit&&c.medit.t==='Святилище разума'&&talLvl(c,'Святилище разума')>=2&&tTarget('Книжные изыскания',tg.s,tg.ch))out.push({k:'t:med',label:'🧘 Святилище разума (медитация): +1 УУ при успехе',v:0,tsl:1,on:true,lock:true,tal:true});
  for(const t in c.talents||{}){const lv=c.talents[t]||0;if(lv<=0)continue;const L=TSL[base(t)];if(!L)continue;const sp=(t.match(/\((.*)\)/)||[])[1];
   L.forEach(([tt,cond],j)=>{if(!tTarget(tt,tg.s,tg.ch))return;const k='t:'+t+':'+j;out.push({k,label:'🎓 '+t+(lv>1?' ×'+lv:'')+(cond?' — '+cond+(sp?' ('+sp+')':''):'')+': +'+lv+' УУ при успехе',v:0,tsl:lv,on:RL.mods[k]!=null?RL.mods[k]!==false:!cond,tal:true});});}
  if(RL.kind==='attack'){const w=(c.weapons||[])[RL.weapon];if(!w)return;const rng=isRanged(w),fist=/кулачн/.test(lc(weaponSkill(w)||''))||/кулак|безоруж/.test(lc(w.name||''));
   const add=(name,lbl,dmg,cond)=>{const lv=talLvl(c,name);if(!lv)return;const k='d:'+name;out.push({k,label:'⚔ '+name+(lv>1?' ×'+lv:'')+': '+lbl,v:0,dmg:typeof dmg==='function'?dmg(lv):lv,on:RL.mods[k]!=null?RL.mods[k]!==false:!cond,tal:true});};
+  if(!rng&&c.frenzy)out.push({k:'d:frz',label:'🔥 Ярость: +1 к Бонусу Силы',v:0,dmg:1,on:true,lock:true,tal:true});
   if(!rng){add('Могучий удар','+'+talLvl(c,'Могучий удар')+' к урону');add('Яростный натиск','+'+talLvl(c,'Яростный натиск')+' к урону — атака с разгона',null,1);add('Целеустремлённость','+'+talLvl(c,'Целеустремлённость')+' к Бонусу Силы (урону) — атака с разгона',null,1);if(fist)add('Грязные приёмы','+'+talLvl(c,'Грязные приёмы')+' к урону кулачного (не в честном поединке)',null,1);add('Взлом с проникновением','+'+talLvl(c,'Взлом с проникновением')+' к урону по неподвижному предмету',null,1);}
   else add('Точный выстрел','+'+talLvl(c,'Точный выстрел')+' к урону');
+  const ma=talLvl(c,'Боевые искусства');if(fist&&ma){const chosen=Object.keys(RL.mods).filter(k=>k.startsWith('ma:')&&RL.mods[k]).length;['Бронебойное','Быстрое','Грозное','Защитное','Оттесняющее','Точное','Ошеломляющее'].forEach(qq=>{const k='ma:'+qq,on=!!RL.mods[k];if(on||chosen<ma)out.push({k,label:'🥋 Боевые искусства: «'+qq+'» до следующего хода'+(on?'':' (можно выбрать ещё '+(ma-chosen)+')'),v:0,maq:qq,on,tal:true});});}
   if(fist&&talLvl(c,'Быстрые руки')){const k='m:br',lv=talLvl(c,'Быстрые руки');out.push({k,label:'🎓 Быстрые руки: коснуться противника кулачным',v:10*lv,on:!!RL.mods[k],tal:true});}}}
 function talFlipOpts(res){const c=RL.c,tg=rollTarget();if(!tg||res.ok||res.opp)return [];const out=[];for(const t in TFLIP){if(!talLvl(c,t))continue;const [tt,cond]=TFLIP[t];if(!tTarget(tt,tg.s,tg.ch))continue;out.push({t,cond});}return out;}
 function talUnitOpts(res){const c=RL.c,tg=rollTarget();if(!tg||!res.ok)return [];const u=res.d%10,out=[];for(const t in TUNIT){if(!talLvl(c,t))continue;const [tt,cond]=TUNIT[t];if(!tTarget(tt,tg.s,tg.ch))continue;if(u>res.sl)out.push({t,cond,u});}return out;}
-function talNotes(c,res){const n=[];if(!res.attack||!res.ok)return n;const w=(c.weapons||[])[RL.weapon];const rng=w&&isRanged(w);
+function talNotes(c,res){const n=[];
+ if(RL.pray&&res.ok&&talLvl(c,'Праведный гнев')&&RL.pray.t==='m')n.push('🎓 Праведный гнев: +'+talLvl(c,'Праведный гнев')+' к урону, который наносит это чудо.');
+ if(RL.spell&&res.ok&&talLvl(c,'Высшая магия'))n.push('✧ Высшая магия: +'+talLvl(c,'Высшая магия')+' к УУ на избыток магии (заклинание любой из восьми школ, без доступа к нужному Ветру).');
+ if(RL.medit&&res.ok){const r1=1+Math.floor(Math.random()*10);let hrs=r1,parts=[r1];for(let i=0;i<Math.max(0,res.sl);i++){const x=1+Math.floor(Math.random()*10);hrs+=x;parts.push(x);}n.push('🧘 '+RL.medit+': медитация держится '+hrs+' ч ('+parts.join(' + ')+').');c.medit={t:RL.medit,h:hrs,at:Date.now()};}
+ if(RL.spell&&talLvl(c,'Боевой маг')){const cn=parseInt(RL.spell.cn);if(cn<=5)n.push('🎓 Боевой маг: заклинание с ПС '+cn+' можно сотворить свободным действием (но тогда больше ни одного в этот ход).');}
+ if(!res.attack||!res.ok)return n;const w=(c.weapons||[])[RL.weapon];const rng=w&&isRanged(w);
  const vs=talLvl(c,'Верный выстрел');if(vs&&rng)n.push('🎓 Верный выстрел: цель не учитывает '+vs+' пункт(а) КБ.');
- const vp=talLvl(c,'Выверенное попадание');if(vp)n.push('🎓 Выверенное попадание: можешь сдвинуть число зоны попадания на ±'+vp+'.');
+ const vp=talLvl(c,'Выверенное попадание');if(vp)n.push('🎓 Выверенное попадание: можешь сдвинуть число зоны попадания на любую величину до ±'+(10*vp)+'.');
  if(rng&&talLvl(c,'Меткий выстрел'))n.push('🎓 Меткий выстрел: можешь не переворачивать число и выбрать зону попадания сам.');
  if(res.crit&&talLvl(c,'Безжалостный удар'))n.push('🎓 Безжалостный удар: +'+talLvl(c,'Безжалостный удар')+' к урону, который цель получает вместе с травмой.');
  if(!rng&&talLvl(c,'Убийца чудовищ'))n.push('🎓 Убийца чудовищ: если Бонус Выносливости цели выше твоего Бонуса Силы, считай урон с ним; по цели на 2+ размера крупнее урон удачного попадания умножается.');
  return n;}
+
+function isFist(w){return !!w&&(/кулачн/.test(lc(weaponSkill(w)||''))||/кулак|безоруж|кастет/.test(lc(w.name||'')));}
