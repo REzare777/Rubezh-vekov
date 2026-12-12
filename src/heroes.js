@@ -264,8 +264,8 @@ function bindCareer(){const w=H.wiz,c=w.c;
  q('wbody').querySelectorAll('[data-cf]').forEach(e=>e.onclick=()=>pick(e.dataset.cf,0));}
 
 function wChars(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c),k=r.cmap[c.careerId];
- let h='<h2>Характеристики</h2><p class="mut">Брось 2d10 на каждую из десяти характеристик и прибавь модификатор народа. Примешь как выпало — +50 опыта. Переставишь значения местами — +25. Перебросишь или распределишь 100 очков сам (от 4 до 18 на каждую) — без награды.</p>';
- h+='<div class="rowx" style="flex-wrap:wrap;margin:10px 0"><button class="btn" id="chr">🎲 Бросить 2d10 ×10</button>'+(w.chRolls?'<span class="opt'+(w.chMode==='accept'?' on':'')+'" data-m="accept">Принять как есть (+50)</span><span class="opt'+(w.chMode==='swap'?' on':'')+'" data-m="swap">Переставить (+25)</span>':'')+'<span class="opt'+(w.chMode==='points'?' on':'')+'" data-m="points">Распределить 100 очков</span></div>';
+ let h='<h2>Характеристики</h2><p class="mut">Брось 2d10 на каждую из десяти характеристик и прибавь модификатор народа. Примешь как выпало — +50 опыта. Переставишь значения местами — +25. Перебросишь — без награды.</p>';
+ h+='<div class="rowx" style="flex-wrap:wrap;margin:10px 0"><button class="btn" id="chr">🎲 Бросить 2d10 ×10</button>'+(w.chRolls?'<span class="opt'+(w.chMode==='accept'?' on':'')+'" data-m="accept">Принять как есть (+50)</span><span class="opt'+(w.chMode==='swap'?' on':'')+'" data-m="swap">Переставить (+25)</span>':'')+'</div>';
  if(w.chMode==='swap')h+='<p class="note">Нажми на два значения подряд, чтобы поменять их местами.</p>';
  h+='<table class="ht ch"><tr><th>Характеристика</th>'+CK.map(x=>'<th>'+x+'</th>').join('')+'</tr>';
  h+='<tr><td class="mut">Народ</td>'+race.ch.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
