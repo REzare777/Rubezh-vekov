@@ -141,6 +141,7 @@ function baHtml(c,ed){const r=R(),hc=heroCareer(c),b=c.btw=c.btw||{n:0,log:[],to
  if(res.inc)h+='<div class="note">'+res.inc+'</div>';
  h+='<p class="mut" style="font-size:13px">'+E(r.incomeRule)+'</p>';
  if(hc){const half=Math.max(1,Math.floor(hc.stand/2)),u={b:'пенни',s:'шиллинг(а)',g:'крон(ы)'}[hc.tier];h+='<h3><span>👑 Статус и лоск</span></h3><p>Чтобы держать статус <b>'+STAT[hc.tier]+' '+hc.stand+'</b>, тратить в день не меньше <b>'+half+' '+u+'</b> (стр. 51). Не держишь — для окружающих Положение −1 в неделю; на 0 — сословие ниже.</p><div class="rowx" style="gap:6px;align-items:center"><span>Видимое Положение:</span><button class="plus" data-bst="-1">−</button><b class="chv">'+(b.seen??hc.stand)+'</b><button class="plus" data-bst="1">+</button><span class="mut" style="font-size:12px">(инкогнито — медный 3)</span></div>';}
+ const stn=[];if(talLvl(c,'Благородная кровь'))stn.push('Благородная кровь: подобающе одетый — Статус считается выше, чем у любого вокруг (кроме других благородных).');if(talLvl(c,'Преступник'))stn.push('Преступник ×'+talLvl(c,'Преступник')+': окружающие считают его Статус ниже своего (кроме других преступников); стража подозрительна.'+(talLvl(c,'Большая шишка')?' Большая шишка: этот урон Статусу можно не учитывать.':''));if(talLvl(c,'Простолюдин'))stn.push('Простолюдин: знать не замечает его, пока это уместно; знатные противники не получают Преимуществ, атакуя его.');if(talLvl(c,'Альтер эго'))stn.push('Альтер эго: в роли — Статус выбранной карьеры.');if(stn.length)h+='<div class="note">🎓 '+stn.map(E).join('<br>🎓 ')+'</div>';
  /* сбережения */
  const bk=b.bank||{},st=b.stash||0;
  h+='<h3><span>🏦 Сбережения</span></h3><div class="grid g2"><div><label>Вклад, шиллингов</label><input id="ba-bs" type="number" class="num" value="'+(bk.sum||0)+'"'+(ed?'':' readonly')+'></div><div><label>Процент (= риск)</label><input id="ba-bp" type="number" class="num" value="'+(bk.pct||0)+'"'+(ed?'':' readonly')+'></div></div><div class="rowx" style="gap:6px;margin-top:4px"><button class="btn g s" id="ba-bpct">🎲 d10 процент</button><button class="btn s" id="ba-bout">🎲 Снять вклад</button></div>';
@@ -167,7 +168,15 @@ function baBind(c,Z){const r=R(),b=c.btw=c.btw||{n:0,log:[],tok:[]},done=()=>{sv
  if(q('ba-inc'))q('ba-inc').onclick=()=>{const s=q('ba-ws').value,y=qroll(c,skillKey(c,s)||s,20),inc=r.income[hc.tier]||r.income.b;let per=hc.tier==='b'?roll(2,10):hc.tier==='s'?roll(1,10):1,sum=per*hc.stand;
   if(!y.ok)sum=y.sl<=-6?0:Math.floor(sum/2);const unit=hc.tier==='b'?'b':hc.tier==='s'?'s':'g';
   const t=s+' (+20): '+qrTxt(y)+' — '+(y.sl<=-6&&!y.ok?'<b>ужасная неделя, ничего</b>':'<b>'+sum+' '+inc[1]+'</b>'+(y.ok?'':' (половина)'))+' <button class="btn g s" id="ba-take" data-sum="'+sum+'" data-u="'+unit+'">В кошелёк</button>';
-  setR('inc',t);log('заработок: '+sum+' '+inc[1]);dcPost(c,'Заработок',strip(t).replace('В кошелёк',''),0xa67c00);done();};
+  const tx=talIncome(c);const t2=tx.length?'<br>'+tx.map(x=>'🎓 '+x[2]+': <b>'+x[0]+' '+UNITN[x[1]]+'</b> <button class="btn g s" data-take="'+x[0]+'" data-u="'+x[1]+'">В кошелёк</button>').join('<br>'):'';
+  const t3=talLvl(c,'Расхититель')?'<br>🎓 Расхититель: <button class="btn s" id="ba-emb">Прикарманить у нанимателя (встречная Интеллекта)</button>':'';
+  setR('inc',t+t2+t3);log('заработок: '+sum+' '+inc[1]);dcPost(c,'Заработок',strip(t).replace('В кошелёк',''),0xa67c00);done();};
+ Z.querySelectorAll('[data-take]').forEach(x=>x.onclick=()=>{const s=+x.dataset.take,u=x.dataset.u;c.money=c.money||{g:0,s:0,b:0};c.money[u]=(+c.money[u]||0)+s;x.replaceWith('✓');log('в кошелёк '+s+' '+UNITN[u]);svc(c);});
+ if(q('ba-emb'))q('ba-emb').onclick=()=>{const v=prompt('Интеллект нанимателя (порог его проверки)?','35');if(v==null)return;const T=chVal(c,7),me=d100(),op=d100(),oT=+v||35,sl=Math.floor(T/10)-Math.floor(me/10),osl=Math.floor(oT/10)-Math.floor(op/10),win=sl>osl||(sl===osl&&T>oT),net=sl-osl;
+  let out='Расхититель: ты '+me+' / '+T+' (УУ '+(sl>=0?'+':'')+sl+'), наниматель '+op+' / '+oT+' (УУ '+(osl>=0?'+':'')+osl+'). ';
+  if(win){const tier=hc?hc.tier:'b',S=Math.max(0,sl),amt=tier==='b'?roll(2,10)+S:tier==='s'?roll(1,10)+S:1+S,u=tier==='b'?'b':tier==='s'?'s':'g';out+='<b>Незаметно прикарманил '+amt+' '+UNITN[u]+'.</b> <button class="btn g s" data-take="'+amt+'" data-u="'+u+'">В кошелёк</button>';}
+  else out+=(-net>=6?'<b>Наниматель раскрыл хищение</b> (его итог +6 УУ и выше) — деньги ты получил, но последствия на усмотрение ведущего.':'Ничего не вышло, но никто не заметил.');
+  setR('inc',(H.bares.inc||'')+'<br>'+out);log('расхищение: '+(win?'успех':'неудача'));dcPost(c,'Расхититель',strip(out).replace('В кошелёк',''),0xa67c00);done();};
  if(q('ba-take'))q('ba-take').onclick=e=>{const s=+e.target.dataset.sum,u=e.target.dataset.u;c.money=c.money||{g:0,s:0,b:0};c.money[u]=(+c.money[u]||0)+s;setR('inc',(H.bares.inc||'').replace(/<button.*$/,'')+' ✓ в кошельке');done();};
  const num=id=>+(q(id)||{}).value||0;
  ['ba-bs','ba-bp','ba-st'].forEach(id=>{if(q(id))q(id).onchange=()=>{b.bank=b.bank||{};b.bank.sum=num('ba-bs');b.bank.pct=Math.min(10,Math.max(0,num('ba-bp')));b.stash=num('ba-st');svc(c);};});
@@ -538,3 +547,9 @@ function starBdBind(c,rer,wiz){const sel=q('st-bd');if(sel)sel.onchange=()=>{c.s
 async function calAddBd(c){if(!c||!c.star||c.star.bd==null||!c.id)return;await CalStore.load();const old=bdEv(c);
  const e={y:-9999,doy:c.star.bd,t:'День рождения — '+(c.name||'герой'),d:'Созвездие «'+((starOf(c)||{}).n||'')+'»',ic:'bd',col:'#b04f8f',sc:'all',rep:true,by:calWho(),hero:c.id,ok:isGM()};
  if(old){if(old.doy===e.doy)return;await CalStore.upd(old.id,Object.assign({},old,{doy:e.doy,t:e.t,d:e.d,ok:isGM()}));}else await CalStore.add(e);await CalStore.load();}
+
+const UNITN={b:'медных пенни',s:'серебряных шиллингов',g:'золотых крон'};
+/* доход от талантов при заработке и «Извлечении прибыли» */
+function talIncome(c){const o=[],lv=+(c.level||1);const rich=talLvl(c,'Богач');if(rich)o.push([rich,'g','Богач ×'+rich]);
+ const cr=talLvl(c,'Преступник');if(cr){let sum=0;for(let i=0;i<cr;i++)sum+=lv<=1?roll(2,10):lv===2?roll(1,10):lv===3?roll(2,10):1;o.push([sum,lv<=1?'b':lv>=4?'g':'s','Преступник ×'+cr+' (ступень '+lv+')']);}
+ return o;}
