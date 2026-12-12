@@ -120,7 +120,7 @@ function oppResultHtml(x){const o=x.opp;if(!o)return '';const f=v=>(v>0?'+':'')+
 function encLoad(){try{return JSON.parse(localStorage.getItem('rv_enc')||'null')||{rnd:0,turn:0,foes:[],out:[]};}catch(e){return {rnd:0,turn:0,foes:[],out:[]};}}
 function encSave(){try{localStorage.setItem('rv_enc',JSON.stringify(H.enc));}catch(e){}}
 function encList(){const e=H.enc,out=new Set(e.out||[]);
- const hs=H.list.filter(c=>!out.has(c.id)).map(c=>({t:'h',id:c.id,o:c,name:c.name||'Безымянный',I:chVal(c,4),Ag:chVal(c,5),w:curW(c),wm:maxWounds(c)}));
+ const hs=H.list.filter(c=>!out.has(c.id)).map(c=>({t:'h',id:c.id,o:c,name:c.name||'Безымянный',I:chVal(c,4)+10*talLvl(c,'Быстрая реакция'),Ag:chVal(c,5),w:curW(c),wm:maxWounds(c)}));
  const fs=e.foes.concat(typeof npcLoad==='function'?npcLoad().filter(n=>n.fight):[]).map(f=>({t:'f',id:f.id,o:f,name:f.name||'Противник',I:+f.I||0,Ag:+f.Ag||0,w:f.wounds==null?+f.wm||0:f.wounds,wm:+f.wm||0}));
  return hs.concat(fs).sort((a,b)=>b.I-a.I||b.Ag-a.Ag||a.name.localeCompare(b.name,'ru'));}
 function renderGM(){H.view='gm';H.enc=H.enc||encLoad();const e=H.enc,L=encList();if(e.turn>=L.length)e.turn=0;

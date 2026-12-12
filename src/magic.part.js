@@ -211,6 +211,9 @@ function mgSheetName(c,s,i,ed,inner){const t=mgRowT(s);let b='';
 function mgSheetBtns(c,s,i){const t=mgRowT(s);return t==='s'?'<button class="plus" data-cast="'+i+'" title="Сотворить">🎲</button><button class="plus" data-chan="'+i+'" title="Концентрация (накопить силу)">🌀</button>':'<button class="plus" data-pray="'+i+'" title="Молиться">🙏</button>';}
 function mgSheetBind(c,root){root.querySelectorAll('[data-sch]').forEach(e=>e.onchange=()=>{c.spells[+e.dataset.sch].sch=e.value;save();renderSheet();});root.querySelectorAll('[data-lrn]').forEach(e=>e.onclick=()=>{const s=c.spells[+e.dataset.lrn];s.lrn=s.lrn==='g'?'x':'g';save();renderSheet();});
  root.querySelectorAll('[data-cast]').forEach(e=>e.onclick=()=>castOpen(c,c.spells[+e.dataset.cast]));
+ const wb=root.querySelector('#s-witch');if(wb)wb.onclick=()=>{if((c.resil||0)<1){toast('Нет Упорства');return;}
+  const n0=(c.spells||[]).length;mgPick(c,{title:'Ведьма: выбери заклинание',note:'Любое заклинание из книги. После выбора спишется 1 Упорство, заклинание запомнится бесплатно, и откроется бросок сотворения.',filter:x=>x.t==='s',save:()=>{}},()=>{
+   if((c.spells||[]).length>n0){const sp=c.spells[c.spells.length-1];sp.lrn='x';sp.witch=true;c.resil=Math.max(0,(c.resil||0)-1);c.witchUsed=(c.witchUsed||0)+1;(c.log=c.log||[]).push({t:Date.now(),x:0,w:'Ведьма: '+(sp.name||'заклинание')+' (−1 Упорство)'});save();renderSheet();toast('−1 Упорство · '+(sp.name||'заклинание')+' запомнено');setTimeout(()=>castOpen(c,sp),50);}});};
  root.querySelectorAll('[data-chan]').forEach(e=>e.onclick=()=>chanOpen(c,c.spells[+e.dataset.chan]));
  root.querySelectorAll('[data-pray]').forEach(e=>e.onclick=()=>prayOpen(c,c.spells[+e.dataset.pray]));}
 
@@ -228,4 +231,6 @@ function mgSheetHtml(c,ed){const L=(c.spells||[]).map((s,i)=>({s,i,t:mgRowT(s)})
  let h='<h3><span>✨ Заклинания</span></h3>'+(sp.length?'<div class="spg">'+sp.map(card).join('')+'</div>':'<p class="mut">Заклинаний нет.</p>');
  h+='<h3><span>🙏 Молитвы</span></h3><div class="rowx" style="justify-content:flex-end;margin:-4px 0 6px"><span>Греховность: </span>'+(ed?'<input data-f="sin" value="'+E(c.sin||0)+'" style="width:50px">':'<b class="chv">'+(c.sin||0)+'</b>')+'</div>'+(pr.length?'<div class="spg">'+pr.map(card).join('')+'</div>':'<p class="mut">Молитв нет.</p>');
  if(ed)h+='<div class="rowx edonly" style="margin-top:8px"><button class="btn s" id="s-smg">📖 Из книги магии</button><button class="btn g s" id="s-sadd">+ Своё</button></div>';
+
+ const wl=talLvl(c,'Ведьма');if(wl){const left=wl-(c.witchUsed||0);h+='<div class="note" style="margin-top:10px">🧙 <b>Ведьма</b> ×'+wl+': за 1 Упорство можно немедленно сотворить <b>любое</b> заклинание — оно навсегда запоминается бесплатно, как заклинание твоей школы. Осталось применений: <b>'+Math.max(0,left)+'</b> из '+wl+' (по одному на уровень таланта). Упорство: <b>'+(c.resil||0)+'</b>.'+(ed&&left>0?' <button class="btn s" id="s-witch">Потратить 1 Упорство</button>':'')+'</div>';}
  return h;}

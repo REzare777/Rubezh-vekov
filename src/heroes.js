@@ -92,7 +92,14 @@ function lvl(c){return career(c)?career(c).levels[(c.level||1)-1]:null;}
 function careerChars(c){const k=career(c);if(!k)return[];return k.scheme.map((s,i)=>s&&s<=(c.level||1)?i:-1).filter(i=>i>=0);}
 function careerSkills(c){const k=career(c);if(!k)return[];const out=[];k.levels.slice(0,c.level||1).forEach(l=>l.skills.forEach(s=>out.push(s)));return out;}
 function careerTalents(c){const l=lvl(c);return l?l.talents:[];}
-function skillInCareer(c,name){const b=lc(base(name)),full=lc(name);return careerSkills(c).some(s=>{const sb=lc(base(s));if(sb!==b)return false;const sp=(s.match(/\((.*)\)/)||[])[1];if(!sp||/люб|или/.test(sp))return true;return lc(s)===full||!/\(/.test(name);});}
+function skillInCareer(c,name){if(talSkill(c,name))return true;return skillInCareer0(c,name);}
+function skillInCareer0(c,name){const b=lc(base(name)),full=lc(name);return careerSkills(c).some(s=>{const sb=lc(base(s));if(sb!==b)return false;const sp=(s.match(/\((.*)\)/)||[])[1];if(!sp||/люб|или/.test(sp))return true;return lc(s)===full||!/\(/.test(name);});}
+/* таланты, которые вводят навык в схему всех карьер (Ведьма, Умелец, Бывалый путешественник) */
+function talSkill(c,name){const n=lc(name);for(const t in c.talents||{}){if(!(c.talents[t]>0))continue;const b=base(t),sp=lc((t.match(/\((.*)\)/)||[])[1]||'');
+  if(b==='Ведьма'&&n.startsWith('язык (магич'))return b;
+  if(b==='Умелец'&&n.startsWith('ремесло')&&(!sp||n.includes(sp)))return b;
+  if(b==='Бывалый путешественник'&&n.startsWith('знание')&&(!sp||n.includes(sp)))return b;}return null;}
+function skillCost(c,s,a){const r=R(),inC=skillInCareer(c,s);let cost=xpCost(r.xpSkill,a)*(inC?1:2);const t=talSkill(c,s);if(t&&skillInCareer0(c,s))cost=Math.max(0,cost-5);return cost;}
 function talInCareer(c,name){const b=lc(base(name));return careerTalents(c).some(t=>lc(base(t))===b);}
 /* огры: домашние правила стола */
 const isOgre=c=>c&&c.race==='ogre';
@@ -106,7 +113,7 @@ function ogreOK(c,name,isTal){return !ogreBlocked(c,name,isTal)||confirm('Огр
 function chCost(c,i,a,inC){const r=R();return xpCost(r.xpChar,a)*(inC?1:2)*(isOgre(c)&&OGRE_SOFT.includes(i)?2:1);}
 function xpCost(table,adv){for(const [lim,cost] of table)if(adv<lim)return cost;return table[table.length-1][1];}
 function encTotal(c){let s=0;const n=x=>parseFloat(String(x).replace(',', '.'))||0;(c.weapons||[]).forEach(w=>s+=n(w.enc));(c.armour||[]).forEach(a=>s+=n(a.enc));(c.trappings||[]).forEach(t=>s+=n(t.enc));return s;}
-function encLimit(c){return B(chVal(c,2))+B(chVal(c,3))+2*talLvl(c,'Бугай');}
+function encLimit(c){return B(chVal(c,2))+B(chVal(c,3))+2*talLvl(c,'Бугай')+talLvl(c,'Сильная спина');}
 function levelDone(c){const k=career(c);if(!k)return false;const L=c.level||1,need=5*L;
  const chOK=careerChars(c).every(i=>((c.ch[CK[i]]||{}).adv||0)>=need);
  const sk=careerSkills(c);let n=0;sk.forEach(s=>{const key=Object.keys(c.skills||{}).find(x=>lc(base(x))===lc(base(s))&&(!/\(/.test(s)||/люб|или/.test(s)||lc(x)===lc(s)));if(key&&(c.skills[key]||0)>=need)n++;});
@@ -350,7 +357,7 @@ function buildFinal(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c),k=r.cmap[c.career
  race.talents.forEach((t,i)=>addT(t.includes('|')?w.rtal[i]:t));
  w.randT.forEach(x=>addT(specName(x.t,'t:'+x.t)));
  if(w.ctal)addT(specName(w.ctal,'ct:'+w.ctal));
- c.fate=race.fate+w.extra.fate;c.fortune=c.fate+talLvl(c,'Фортуна');c.resil=race.resil+w.extra.resil;c.resolve=c.resil;
+ c.fate=race.fate+w.extra.fate;c.fortune=c.fate+talLvl(c,'Фортуна');c.resil=race.resil+w.extra.resil;c.resolve=c.resil+talLvl(c,'Твёрдость духа');
  c.level=1;c.path=[{id:k.id,level:1}];c.xp={cur:bonusXP(),spent:0};c.wounds=null;
  c.trappings=(w.gear||[]).filter(g=>g.name.trim()).map(g=>({name:g.name.trim(),enc:''}));
  c.weapons=[];c.armour=[];
@@ -375,7 +382,7 @@ function undoable(c){const L=c.log||[],seen=new Set(),out=[];let lastLvl=-1;for(
 function undoSpend(c,i){const e=c.log[i],u=e.u,cost=-e.x;
  if(u){if(u.k==='ch'){const x=c.ch[CK[u.i]];if(!(x.adv>0)){toast('Нечего отменять');return;}x.adv--;}
   else if(u.k==='sk'){const a=c.skills[u.s]||0;if(a<=0){toast('Нечего отменять');return;}c.skills[u.s]=a-1;}
-  else if(u.k==='ta'){const n=c.talents[u.t]||0;if(n<=0){toast('Нечего отменять');return;}if(n>1)c.talents[u.t]=n-1;else delete c.talents[u.t];if(base(u.t)==='Фортуна')c.fortune=Math.max(0,(c.fortune||0)-1);}
+  else if(u.k==='ta'){const n=c.talents[u.t]||0;if(n<=0){toast('Нечего отменять');return;}if(n>1)c.talents[u.t]=n-1;else delete c.talents[u.t];if(base(u.t)==='Фортуна')c.fortune=Math.max(0,(c.fortune||0)-1);if(base(u.t)==='Твёрдость духа')c.resolve=Math.max(0,(c.resolve||0)-1);}
   else if(u.k==='lvl'){c.careerId=u.prev.careerId;c.level=u.prev.level;if(c.path&&c.path.length>1)c.path.pop();}}
  c.xp.cur=(c.xp.cur||0)+cost;c.xp.spent=Math.max(0,(c.xp.spent||0)-cost);e.undone=1;c.log.push({t:Date.now(),x:cost,w:'отмена: '+e.w});}
 function xpLogDlg(c){const ed=canEdit(c);const box=document.createElement('div');box.className='parch';box.style.cssText='position:fixed;z-index:2500;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:84vh;overflow:auto';
@@ -471,7 +478,7 @@ function skillTable(c,basic,ed){const r=R();let rows=[];
   rows=[...new Set(rows)];}
  else rows=Object.keys(c.skills).filter(s=>!isBasic(s));
  let h='<div><table class="ht"><tr><th>'+(basic?'Общие навыки':'Профессиональные навыки и специализации')+'</th><th class="n">Хар.</th><th class="n">Шаги</th><th class="n">Значение</th></tr>';
- rows.forEach(s=>{const ci=CK.indexOf(skillChar(s)),a=c.skills[s]||0,v=chVal(c,ci)+a+markSk(c,s),inC=skillInCareer(c,s),cost=xpCost(r.xpSkill,a)*(inC?1:2);
+ rows.forEach(s=>{const ci=CK.indexOf(skillChar(s)),a=c.skills[s]||0,v=chVal(c,ci)+a+markSk(c,s),inC=skillInCareer(c,s),cost=skillCost(c,s,a);
   h+='<tr><td class="'+(inC?'incar':'')+'">'+(ed&&!H.adv&&/\(/.test(s)?E(base(s))+' (<input class="spin" data-ren="'+E(s)+'" value="'+E((s.match(/\((.*)\)/)||[])[1]||'')+'" title="Уточни специализацию">)':E(s))+(ed&&!H.adv&&removable(s)?'<button class="rm edonly skrm" data-skd="'+E(s)+'" title="Убрать навык">✕</button>':'')+'</td><td class="n mut">'+skillChar(s)+'</td><td class="n">'+(ed&&!H.adv?'<input type="number" data-sa="'+E(s)+'" value="'+a+'" style="width:42px">':a)+(H.adv&&ed?' <button class="plus" data-sk="'+E(s)+'" title="'+cost+' опыта">+</button><span class="cost"> '+cost+'</span>':'')+'</td><td class="n chv'+(ed?' rollv" data-rollsk="'+E(s)+'" title="Бросок: '+E(s):'')+'" style="font-size:17px">'+v+'</td></tr>';});
  return h+'</table></div>';}
 function removable(s){if(!isBasic(s))return true;const b=base(s);return /\(/.test(s)&&!(b==='Рукопашный бой'&&/основн/.test(s));}
@@ -502,8 +509,8 @@ function bindSheet(){const c=H.cur,r=R(),S=q('sheet');
  if(q('s-vice'))q('s-vice').onclick=()=>openRoll(c,{kind:'char',sel:8,action:'Порок (еда)',preset:(c.viceDays?[{l:'Дней без обжорства: '+c.viceDays,v:-20*c.viceDays}]:[])});
  S.querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>{const mw=maxWounds(c);let v=(c.wounds==null?mw:c.wounds)+(+e.dataset.w);c.wounds=Math.max(0,Math.min(mw,v));save();renderSheet();});
  S.querySelectorAll('[data-ca]').forEach(e=>e.onclick=()=>{const i=+e.dataset.ca,x=c.ch[CK[i]],inC=careerChars(c).includes(i),cost=chCost(c,i,x.adv||0,inC);if(!inC&&!confirm('Это вне карьеры — двойная цена ('+cost+'). Продолжить?'))return;if(isOgre(c)&&OGRE_SOFT.includes(i)&&chVal(c,i)>=35&&!confirm('Огр: '+r.chars[i][1]+' выше 35 — только с разрешения мастера (домашнее правило). Мастер разрешил?'))return;if(spend(cost,CK[i]+' +1',{k:'ch',i})){x.adv=(x.adv||0)+1;save();renderSheet();}});
- S.querySelectorAll('[data-sk]').forEach(e=>e.onclick=()=>{const s=e.dataset.sk,a=c.skills[s]||0,inC=skillInCareer(c,s),cost=xpCost(r.xpSkill,a)*(inC?1:2);if(a===0&&!ogreOK(c,s,false))return;if(!inC&&!confirm('Навык вне карьеры — двойная цена ('+cost+'). Продолжить?'))return;if(spend(cost,s+' +1',{k:'sk',s})){c.skills[s]=a+1;save();renderSheet();}});
- S.querySelectorAll('[data-ta]').forEach(e=>e.onclick=()=>{let t=e.dataset.ta;if(needsSpec(t)){const sp=prompt('Уточни: '+t);if(!sp)return;t=base(t)+' ('+sp+')';}const n=talLvl(c,base(t)),cost=100*(n+1);if(!ogreOK(c,t,true))return;if(spend(cost,t,{k:'ta',t})){c.talents[t]=(c.talents[t]||0)+1;if(base(t)==='Фортуна')c.fortune=(c.fortune||0)+1;save();renderSheet();}});
+ S.querySelectorAll('[data-sk]').forEach(e=>e.onclick=()=>{const s=e.dataset.sk,a=c.skills[s]||0,inC=skillInCareer(c,s),cost=skillCost(c,s,a);if(a===0&&!ogreOK(c,s,false))return;if(!inC&&!confirm('Навык вне карьеры — двойная цена ('+cost+'). Продолжить?'))return;if(spend(cost,s+' +1',{k:'sk',s})){c.skills[s]=a+1;save();renderSheet();}});
+ S.querySelectorAll('[data-ta]').forEach(e=>e.onclick=()=>{let t=e.dataset.ta;if(needsSpec(t)){const sp=prompt('Уточни: '+t);if(!sp)return;t=base(t)+' ('+sp+')';}const n=talLvl(c,base(t)),cost=100*(n+1);if(!ogreOK(c,t,true))return;if(hasTal(c,'Устойчивость к магии')&&['Школа магии','Магия Хаоса','Благословение','Божественное вмешательство','Простейшая магия','Ведьма'].includes(base(t))){toast('«Устойчивость к магии» не даёт изучить «'+base(t)+'»');return;}if(spend(cost,t,{k:'ta',t})){c.talents[t]=(c.talents[t]||0)+1;if(base(t)==='Фортуна')c.fortune=(c.fortune||0)+1;if(base(t)==='Твёрдость духа')c.resolve=(c.resolve||0)+1;save();renderSheet();}});
  const injTab=z=>R().injuries[z.includes('рук')?'Руки':z.includes('ног')?'Ноги':z];
  const fillPick=()=>{const sel=q('s-ipick');if(!sel)return;const T=injTab(q('s-izone').value);sel.innerHTML='<option value="">— или выбрать из таблицы —</option>'+T.map((x,i)=>'<option value="'+i+'">'+String(x[0]).padStart(2,'0')+'–'+(x[1]===100?'00':x[1])+' '+E(x[2])+' (урон '+x[3]+')</option>').join('');};
  const addInj=(z,x,v)=>{(c.injuries=c.injuries||[]).push({zone:z,name:x[2],dmg:String(x[3]),eff:x[4],heal:'',roll:v||null});if(typeof x[3]==='number'){const mw=maxWounds(c);c.wounds=Math.max(0,(c.wounds==null?mw:c.wounds)-x[3]);}save();renderSheet();toast((v?'Выпало '+v+': ':'')+x[2]+(typeof x[3]==='number'?' — −'+x[3]+' здоровья':' — смерть'));};
