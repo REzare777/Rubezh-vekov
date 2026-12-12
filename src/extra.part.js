@@ -381,3 +381,35 @@ function markHtml(c,ed){const m=markOf(c),gm=isGM();let h='';
 function markBind(c,Z){const done=()=>{svc(c);renderSheet();};
  Z.querySelectorAll('[data-mkw]').forEach(b=>b.onclick=()=>{const m=markOf(c);if(!m)return;if(b.dataset.mkw==='ok'){c.mark.wk=0;toast('Метка насыщена');}else{c.mark.wk=(c.mark.wk||0)+1;if(c.mark.g==='khorne'){c.corr=(c.corr||0)+c.mark.wk;toast('+'+c.mark.wk+' Скверна: Кровавый бог голоден');}else toast('Метка не утолена: −10 ко всем проверкам');}done();});
  const st=q('mk-gmset');if(st)st.onclick=()=>{const k=q('mk-gm').value;if(!k){if(c.mark&&!confirm('Снять метку с героя?'))return;delete c.mark;}else{const m=R().marks[k];c.mark={g:k,tal:m.tal[0]||'',wk:0};markApply(c);}done();};}
+
+/* ---------- Созвездия («Архивы Империи II») ---------- */
+const STAR_CK=['ББ','ДБ','С','В','И','Пр','Л','Инт','СВ','Х'];
+function starOf(c){return c&&c.star&&(R().stars||[]).find(s=>s.id===c.star.id)||null;}
+function starD10(s,c){return s&&s.d10&&c.star&&c.star.d10?s.d10.find(x=>c.star.d10>=x[0]&&c.star.d10<=x[1]):null;}
+function starCh(c,i){const s=starOf(c);if(!s)return 0;let v=s.ch[i]||0;const d=starD10(s,c);if(d&&i===2)v+=d[3];return v;}
+function starTals(c){const s=starOf(c);if(!s)return [];const d=starD10(s,c);return d?[d[2]]:s.tal;}
+function starFx(s,c){const p=[];Object.keys(s.ch).sort((x,y)=>(s.ch[y]>0)-(s.ch[x]>0)||x-y).forEach(i=>p.push(STAR_CK[i]+' '+(s.ch[i]>0?'+':'−')+Math.abs(s.ch[i])));
+ if(s.d10){const d=c&&starD10(s,c);if(d)p.push('Талант «'+d[2]+'»'+(d[3]?', С −'+(-d[3]):'')+' (d10 = '+c.star.d10+')');else p.push('d10: 1–3 «Шестое чувство»; 4–6 «Второе зрение», С −3; 7–9 «Простейшая магия», С −3; 10 «Ведьма», С −5');}
+ s.tal.forEach(t=>p.unshift('Талант «'+t+'»'));return p.join(', ');}
+function starSvg(s,sz){sz=sz||96;let g='';(s.ln||[]).forEach(l=>{const a=s.pts[l[0]],b=s.pts[l[1]];g+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="#9fb6e8" stroke-opacity=".55" stroke-width="1.2"/>';});
+ (s.pts||[]).forEach((p,i)=>{const big=s.pts.length===1,r=big?5:(i%3?1.8:2.6);g+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r*3)+'" fill="#c9d8ff" opacity=".18"/><circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" fill="#f4f7ff"/>';});
+ if(!(s.pts||[]).length)g+='<text x="48" y="54" text-anchor="middle" font-size="9" fill="#7d8bb0" font-style="italic">пустота</text>';
+ return '<svg viewBox="0 0 96 96" width="'+sz+'" height="'+sz+'" style="flex:none;border-radius:10px;background:radial-gradient(circle at 40% 35%,#2b3358,#0d0f1e 75%)">'+g+'</svg>';}
+function starCard(s,c,full){return '<div class="clan on" style="display:flex;gap:12px;align-items:flex-start;cursor:default">'+starSvg(s,full?110:72)+'<div style="flex:1;min-width:0"><b style="font-family:Kurale;font-size:1.1em">✶ '+E(s.n)+'</b> <span class="mut">('+E(s.en)+') · '+E(s.sign)+'</span><div style="margin:4px 0"><span class="cl">Эффект:</span> <b>'+E(starFx(s,c))+'</b></div>'+(s.note?'<div class="mut">'+E(s.note)+'</div>':'')+
+ (full?'<div style="margin-top:6px;white-space:pre-line">'+E(s.desc)+'</div>':'')+'<div class="mut" style="margin-top:6px">Покровитель: '+E(s.god)+' · '+E(s.dates)+' ('+E(s.when.toLowerCase())+') · Вид на небе: '+E(s.look.toLowerCase())+'</div></div></div>';}
+function starPick(c,id,rolled,d100){const s=(R().stars||[]).find(x=>x.id===id);if(!s){delete c.star;return;}c.star={id,rolled:!!rolled};if(d100)c.star.d100=d100;if(s.d10)c.star.d10=1+Math.floor(Math.random()*10);}
+function wStars(){const w=H.wiz,c=w.c,S=R().stars||[],s=starOf(c);
+ let h='<h2>Созвездие</h2><p class="mut">'+E(R().starsRule||'')+' Правило из «Архивов Империи II».</p><div class="rowx" style="flex-wrap:wrap;gap:8px;margin:8px 0"><button class="btn" id="st-roll"'+(c.star&&c.star.rolled?' disabled':'')+'>🎲 Бросить d100</button><select id="st-sel" style="max-width:320px"><option value="">— выбрать вручную (без +25 ПО) —</option>'+S.map(x=>'<option value="'+x.id+'"'+(s&&s.id===x.id&&!c.star.rolled?' selected':'')+'>'+String(x.r[0]).padStart(2,'0')+'–'+(x.r[1]===100?'00':String(x.r[1]).padStart(2,'0'))+' · '+E(x.n)+'</option>').join('')+'</select>'+(s?'<button class="btn g s" id="st-clear">Без созвездия</button>':'')+'</div>';
+ if(s)h+=(c.star.rolled?'<p>Выпало <b>'+String(c.star.d100).padStart(2,'0')+'</b> — герой родился под этим знаком. <b style="color:#f0d79a">+25 ПО</b> за доверие к звёздам.</p>':'<p class="mut">Выбрано вручную — без бонусного опыта.</p>')+starCard(s,c,true);
+ else h+='<p class="mut">Можно пропустить — тогда у героя нет созвездия.</p>';
+ h+='<details style="margin-top:12px"><summary>Таблица созвездий</summary><table class="ht"><tr><th>d100</th><th>Созвездие</th><th>Эффект</th></tr>'+S.map(x=>'<tr><td>'+String(x.r[0]).padStart(2,'0')+'–'+(x.r[1]===100?'00':String(x.r[1]).padStart(2,'0'))+'</td><td>'+E(x.n)+'</td><td>'+E(starFx(x,null))+'</td></tr>').join('')+'</table></details>';return h;}
+function bindStars(){const w=H.wiz,c=w.c;
+ q('st-roll').onclick=()=>{const d=d100(),s=(R().stars||[]).find(x=>d>=x.r[0]&&d<=x.r[1]);starPick(c,s.id,true,d);w.bonus.star=25;renderWiz();};
+ q('st-sel').onchange=e=>{if(!e.target.value)return;starPick(c,e.target.value,false);w.bonus.star=0;renderWiz();};
+ if(q('st-clear'))q('st-clear').onclick=()=>{delete c.star;w.bonus.star=0;renderWiz();};}
+function starApply(c){c.talents=c.talents||{};starTals(c).forEach(t=>{c.talents[t]=(c.talents[t]||0)+1;});}
+function starSheetHtml(c,ed){const s=starOf(c),gm=isGM();let h='<h3><span>✶ Созвездие</span></h3>';
+ h+=s?starCard(s,c,true):'<p class="mut">Герой родился под неизвестными звёздами.</p>';
+ if(gm)h+='<details style="margin-top:6px"><summary>🗝 Мастер: созвездие</summary><div class="rowx" style="gap:6px;margin-top:6px"><select id="st-gm"><option value="">— нет —</option>'+(R().stars||[]).map(x=>'<option value="'+x.id+'"'+(s&&s.id===x.id?' selected':'')+'>'+E(x.n)+'</option>').join('')+'</select><button class="btn s" id="st-gmset">Поставить</button></div><p class="mut">Меняет характеристики сразу; таланты созвездия добавь или убери вручную во вкладке «Навыки и таланты».</p></details>';
+ return h;}
+function starBind(c,root){const b=root&&root.querySelector('#st-gmset');if(b)b.onclick=()=>{const v=root.querySelector('#st-gm').value;if(v){const keep=c.star&&c.star.id===v?c.star:null;if(keep)return;starPick(c,v,false);}else delete c.star;save();renderSheet();};}
