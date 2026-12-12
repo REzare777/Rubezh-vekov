@@ -209,6 +209,7 @@ function canNext(){const w=H.wiz,c=w.c,r=R();
  if(w.step===1&&!c.careerId)return 'Выбери карьеру';
  if(w.step===2){if(!w.chMode)return 'Определи характеристики';const used=Object.values(w.startAdv).reduce((a,b)=>a+b,0);if(used!==5)return 'Распредели 5 шагов развития характеристик карьеры (сейчас '+used+')';
   if(w.extra.fate+w.extra.resil!==raceOf(c).extra)return 'Распредели дополнительные пункты между Судьбой и Упорством';}
+ if(w.step===4&&!starOf(c))return 'Выбери созвездие: брось d100 или выбери вручную';
  if(w.step===3){const v=Object.values(w.rsk);if(v.filter(x=>x===5).length!==3||v.filter(x=>x===3).length!==3)return 'Отметь навыки народа: три по +5 и три по +3';
   const race=raceOf(c);for(let i=0;i<race.talents.length;i++)if(race.talents[i].includes('|')&&!w.rtal[i])return 'Выбери таланты народа, где есть «или»';
   if(w.randT.length<race.rand)return 'Брось случайные таланты ('+w.randT.length+' из '+race.rand+')';

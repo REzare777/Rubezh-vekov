@@ -156,7 +156,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=d9669d0a"></script>
+<script id="mapdata" src="data.js?v=af85d81a"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -949,6 +949,7 @@ function canNext(){const w=H.wiz,c=w.c,r=R();
  if(w.step===1&&!c.careerId)return 'Выбери карьеру';
  if(w.step===2){if(!w.chMode)return 'Определи характеристики';const used=Object.values(w.startAdv).reduce((a,b)=>a+b,0);if(used!==5)return 'Распредели 5 шагов развития характеристик карьеры (сейчас '+used+')';
   if(w.extra.fate+w.extra.resil!==raceOf(c).extra)return 'Распредели дополнительные пункты между Судьбой и Упорством';}
+ if(w.step===4&&!starOf(c))return 'Выбери созвездие: брось d100 или выбери вручную';
  if(w.step===3){const v=Object.values(w.rsk);if(v.filter(x=>x===5).length!==3||v.filter(x=>x===3).length!==3)return 'Отметь навыки народа: три по +5 и три по +3';
   const race=raceOf(c);for(let i=0;i<race.talents.length;i++)if(race.talents[i].includes('|')&&!w.rtal[i])return 'Выбери таланты народа, где есть «или»';
   if(w.randT.length<race.rand)return 'Брось случайные таланты ('+w.randT.length+' из '+race.rand+')';
@@ -2832,9 +2833,9 @@ function starCard(s,c,full){return '<div class="clan on" style="display:flex;gap
  (full?'<div style="margin-top:6px;white-space:pre-line">'+E(s.desc)+'</div>':'')+'<div class="mut" style="margin-top:6px">Покровитель: '+E(s.god)+' · '+E(s.dates)+' ('+E(s.when.toLowerCase())+') · Вид на небе: '+E(s.look.toLowerCase())+'</div></div></div>';}
 function starPick(c,id,rolled,d100){const s=(R().stars||[]).find(x=>x.id===id);if(!s){delete c.star;return;}const ob=c.star&&c.star.bd;c.star={id,rolled:!!rolled};if(ob!=null&&starRange(s).includes(ob))c.star.bd=ob;if(d100)c.star.d100=d100;if(s.d10)c.star.d10=1+Math.floor(Math.random()*10);}
 function wStars(){const w=H.wiz,c=w.c,S=R().stars||[],s=starOf(c);
- let h='<h2>Созвездие</h2><p class="mut">'+E(R().starsRule||'')+' Правило из «Архивов Империи II».</p><div class="rowx" style="flex-wrap:wrap;gap:8px;margin:8px 0"><button class="btn" id="st-roll"'+(c.star&&c.star.rolled?' disabled':'')+'>🎲 Бросить d100</button><select id="st-sel" style="max-width:320px"><option value="">— выбрать вручную (без +25 ПО) —</option>'+S.map(x=>'<option value="'+x.id+'"'+(s&&s.id===x.id&&!c.star.rolled?' selected':'')+'>'+String(x.r[0]).padStart(2,'0')+'–'+(x.r[1]===100?'00':String(x.r[1]).padStart(2,'0'))+' · '+E(x.n)+'</option>').join('')+'</select>'+(s?'<button class="btn g s" id="st-clear">Без созвездия</button>':'')+'</div>';
+ let h='<h2>Созвездие</h2><p class="mut">'+E(R().starsRule||'')+' Правило из «Архивов Империи II».</p><div class="rowx" style="flex-wrap:wrap;gap:8px;margin:8px 0"><button class="btn" id="st-roll"'+(c.star&&c.star.rolled?' disabled':'')+'>🎲 Бросить d100</button><select id="st-sel" style="max-width:320px"><option value="">— выбрать вручную (без +25 ПО) —</option>'+S.map(x=>'<option value="'+x.id+'"'+(s&&s.id===x.id&&!c.star.rolled?' selected':'')+'>'+String(x.r[0]).padStart(2,'0')+'–'+(x.r[1]===100?'00':String(x.r[1]).padStart(2,'0'))+' · '+E(x.n)+'</option>').join('')+'</select>'+'</div>';
  if(s)h+=(c.star.rolled?'<p>Выпало <b>'+String(c.star.d100).padStart(2,'0')+'</b> — герой родился под этим знаком. <b style="color:#f0d79a">+25 ПО</b> за доверие к звёздам.</p>':'<p class="mut">Выбрано вручную — без бонусного опыта.</p>')+starCard(s,c,true)+starBdHtml(c,s,true,true);
- else h+='<p class="mut">Можно пропустить — тогда у героя нет созвездия.</p>';
+ else h+='<p class="mut">Каждый рождён под каким-то знаком — брось кубик или выбери вручную.</p>';
  h+='<details style="margin-top:12px"><summary>Таблица созвездий</summary><table class="ht"><tr><th>d100</th><th>Созвездие</th><th>Эффект</th></tr>'+S.map(x=>'<tr><td>'+String(x.r[0]).padStart(2,'0')+'–'+(x.r[1]===100?'00':String(x.r[1]).padStart(2,'0'))+'</td><td>'+E(x.n)+'</td><td>'+E(starFx(x,null))+'</td></tr>').join('')+'</table></details>';return h;}
 function bindStars(){const w=H.wiz,c=w.c;
  q('st-roll').onclick=()=>{const d=d100(),s=(R().stars||[]).find(x=>d>=x.r[0]&&d<=x.r[1]);starPick(c,s.id,true,d);w.bonus.star=25;renderWiz();};
@@ -2844,7 +2845,7 @@ function bindStars(){const w=H.wiz,c=w.c;
 function starApply(c){c.talents=c.talents||{};starTals(c).forEach(t=>{c.talents[t]=(c.talents[t]||0)+1;});}
 function starSheetHtml(c,ed){const s=starOf(c),gm=isGM();let h='<h3><span>✶ Созвездие</span></h3>';
  h+=s?starCard(s,c,true)+starBdHtml(c,s,ed,false):'<p class="mut">Герой родился под неизвестными звёздами.</p>';
- if(gm)h+='<details style="margin-top:6px"><summary>🗝 Мастер: созвездие</summary><div class="rowx" style="gap:6px;margin-top:6px"><select id="st-gm"><option value="">— нет —</option>'+(R().stars||[]).map(x=>'<option value="'+x.id+'"'+(s&&s.id===x.id?' selected':'')+'>'+E(x.n)+'</option>').join('')+'</select><button class="btn s" id="st-gmset">Поставить</button></div><p class="mut">Меняет характеристики сразу; таланты созвездия добавь или убери вручную во вкладке «Навыки и таланты».</p></details>';
+ if(gm)h+='<details style="margin-top:6px"><summary>🗝 Мастер: созвездие</summary><div class="rowx" style="gap:6px;margin-top:6px"><select id="st-gm">'+(R().stars||[]).map(x=>'<option value="'+x.id+'"'+(s&&s.id===x.id?' selected':'')+'>'+E(x.n)+'</option>').join('')+'</select><button class="btn s" id="st-gmset">Поставить</button></div><p class="mut">Меняет характеристики сразу; таланты созвездия добавь или убери вручную во вкладке «Навыки и таланты».</p></details>';
  return h;}
 function starBind(c,root){starBdBind(c,()=>renderSheet(),false);if(!H.cal&&!H.calLd&&starOf(c)){H.calLd=1;CalStore.load().then(()=>{if(H.view==='sheet'&&H.tab==='me')renderSheet();}).catch(()=>{});}
  const b=root&&root.querySelector('#st-gmset');if(b)b.onclick=()=>{const v=root.querySelector('#st-gm').value;if(v){const keep=c.star&&c.star.id===v?c.star:null;if(keep)return;starPick(c,v,false);}else delete c.star;save();renderSheet();};}
