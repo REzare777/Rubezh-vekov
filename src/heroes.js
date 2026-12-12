@@ -363,7 +363,7 @@ async function finishWiz(){const c=H.wiz.c;buildFinal();if(!c.name.trim()){toast
  if(c.mark&&c.mark.g){if(!confirm('У героя '+R().marks[c.mark.g].ico+' '+R().marks[c.mark.g].n+' ('+R().marks[c.mark.g].god+').\n\nМетка обговорена с мастером?'))return;markApply(c);}
  starApply(c);
  if(H.mode==='cloud')c._new=true;
- try{const s=await Store().save(c);H.cur=s;await refresh();H.cur=H.list.find(x=>x.id===s.id)||s;H.adv=false;renderSheet();toast('Герой вписан в книгу');}catch(e){toast('Не удалось сохранить: '+(e.message||e));}}
+ try{const s=await Store().save(c);H.cur=s;if(c.star&&c.star.bd!=null&&c.star.toCal!==false){try{await calAddBd(s);}catch(e){}}if(c.star)delete c.star.toCal;await refresh();H.cur=H.list.find(x=>x.id===s.id)||s;H.adv=false;renderSheet();toast('Герой вписан в книгу');}catch(e){toast('Не удалось сохранить: '+(e.message||e));}}
 
 /* ---------- лист героя ---------- */
 function save(){const c=H.cur;if(!c||!canEdit(c))return;clearTimeout(H.saveT);q('hsave')&&(q('hsave').textContent='сохраняю…');
