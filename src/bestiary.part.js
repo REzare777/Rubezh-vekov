@@ -50,7 +50,8 @@ function renderBest(){H.view='best';const all=bAll(),A=bArt(),Bq=H.bq||'',Bg=H.b
  const backL=b?(H.bq?'← К результатам поиска':'← Назад к «'+E(Bg||b.g)+'»'):Bq?'✕ Сбросить поиск':Bg?'← Все каталоги':'';
  h+='<div class="bcrumb">'+(backL?'<button class="btn bback" id="bs-up">'+backL+'</button>':'')+crumbs+'</div>';
  if(b)h+=bDetail(b,A);
- else if(Bq){const L=all.filter(x=>lc(x.n+' '+x.g+' '+(x.tr||[]).join(' ')).includes(lc(Bq)));h+=L.length?'<div class="bgrid">'+L.map(x=>bCardMini(x,A)).join('')+'</div>':'<p class="mut" style="color:#cbb58a">Ничего не нашлось.</p>';}
+ else if(Bq){const stem=w=>{w=w.replace(/ё/g,'е');let k=0;while(w.length>4&&k<2&&/[аеиоуыэюяйь]$/.test(w)){w=w.slice(0,-1);k++;}return w;};const Q=lc(Bq).split(/[\s,]+/).filter(Boolean).map(stem);
+  const L=all.filter(x=>{const t=lc(x.n+' '+x.g+' '+(x.tr||[]).join(' ')+' '+(x.opt||[]).join(' ')+' '+(x.note||'')).replace(/ё/g,'е');return Q.every(w=>t.includes(w));}).map(x=>[x,Q.every(w=>lc(x.n).replace(/ё/g,'е').includes(w))?0:1]).sort((a,b)=>a[1]-b[1]).map(z=>z[0]);h+=L.length?'<div class="bgrid">'+L.map(x=>bCardMini(x,A)).join('')+'</div>':'<p class="mut" style="color:#cbb58a">Ничего не нашлось.</p>';}
  else if(Bg){const L=all.filter(x=>x.g===Bg);h+='<div class="bgrid">'+L.map(x=>bCardMini(x,A)).join('')+'</div>';}
  else{const G=[...new Set(all.map(x=>x.g))];h+='<div class="bcats">'+G.map(g=>{const L=all.filter(x=>x.g===g),arts=L.filter(x=>A[x.id]).slice(0,3);
   return '<a href="#" class="parch bcat" data-bcat="'+E(g)+'"><div class="bcimg">'+(arts.length?arts.map(x=>'<img src="'+A[x.id]+'">').join(''):'<span>📜</span>')+'</div><div class="bcn">'+E(g)+'</div><div class="mut bcs">'+L.length+' '+(L.length%10===1&&L.length%100!==11?'запись':L.length%10>=2&&L.length%10<=4&&(L.length%100<10||L.length%100>=20)?'записи':'записей')+'</div></a>';}).join('')+'</div>';}
