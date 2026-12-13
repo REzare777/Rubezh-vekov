@@ -156,7 +156,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=60c1fe11"></script>
+<script id="mapdata" src="data.js?v=6ff387ae"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -973,7 +973,7 @@ function renderList(){
  const gmT=isGM(),NP=gmT?npcLoad():[];const pT=!gmT&&H.acct&&H.mode==='cloud';if(!gmT&&!pT)H.ltab='h';if(pT&&!['h','g'].includes(H.ltab))H.ltab='h';const tab=H.ltab||'h';
  if(pT)h+='<div class="htabs"><span class="htab'+(tab==='h'?' on':'')+'" data-ht="h">⚔ Мои герои <small>'+mine.length+'</small></span><span class="htab'+(tab==='g'?' on':'')+'" data-ht="g">👥 Группа <small>'+(H.party||[]).length+'</small></span></div>';
  if(gmT)h+='<div class="htabs"><span class="htab'+(tab==='h'?' on':'')+'" data-ht="h">⚔ Герои <small>'+(H.list.length+NP.filter(n=>n.tab==='h').length)+'</small></span>'+(H.acct?'<span class="htab'+(tab==='p'?' on':'')+'" data-ht="p">👥 По игрокам <small>'+(H.players||[]).filter(p=>p.role!=='gm').length+'</small></span>':'')+'<span class="htab'+(tab==='n'?' on':'')+'" data-ht="n">👹 Враги и НПС <small>'+NP.filter(n=>n.tab!=='h').length+'</small></span></div>';
- if(tab==='g'){const L=H.party||[];h+=L.length?'<p class="mut" style="margin:0 0 12px">Герои всей группы. Листы открывает только владелец и мастер.</p><div class="pcards">'+L.map(partyCard).join('')+'</div>':'<div class="parch" style="max-width:640px"><p>В группе пока нет героев.</p></div>';}
+ if(tab==='g'){const L=H.party||[];h+=L.length?'<p style="margin:0 0 12px;color:#b9a27a">Герои всей группы. Листы открывает только владелец и мастер.</p><div class="pcards">'+L.map(partyCard).join('')+'</div>':'<div class="parch" style="max-width:640px"><p>В группе пока нет героев.</p></div>';}
  else if(tab==='p'){const P=(H.players||[]).slice().sort((a,b)=>(a.role==='gm')-(b.role==='gm')||a.name.localeCompare(b.name,'ru'));
   const grp=(title,sub,L)=>'<div class="pgrp"><h3>'+title+' <small>'+sub+'</small></h3>'+(L.length?'<div class="cards">'+L.map(card).join('')+'</div>':'<p class="mut" style="margin:4px 0 0">Героев пока нет.</p>')+'</div>';
   h+=P.map(p=>{const L=H.list.filter(c=>c._owner===p.id);return grp((p.role==='gm'?'🛡 ':'👤 ')+E(p.name),p.role==='gm'?'мастер · '+L.length:'героев: '+L.length,L);}).join('');
