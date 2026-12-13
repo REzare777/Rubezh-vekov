@@ -504,7 +504,7 @@ function bindSheet(){const c=H.cur,r=R(),S=q('sheet');
  q('s-print').onclick=()=>printSheet();
  q('s-exp').onclick=()=>{const a=document.createElement('a');const d=Object.assign({},c);delete d._owner;delete d._upd;a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download=(c.name||'герой')+'.json';a.click();};
  if(q('s-code'))q('s-code').onclick=async()=>{const code=await Cloud.code(c.id);alert('Чтобы открыть этого героя на другом устройстве, в «Книге героев» нажми «Забрать героя по коду» и введи:\n\nНомер: '+c.id+'\nКод: '+code);};
- if(q('s-del'))q('s-del').onclick=async()=>{if(prompt('Чтобы удалить героя, напиши его имя:')!==(c.name||'')){toast('Не удалено');return;}await Store().del(c.id);H.cur=null;await refresh();};
+ if(q('s-del'))q('s-del').onclick=async()=>{const nm=(c.name||'').trim(),a=prompt('Чтобы удалить героя, напиши его имя: '+(nm||'(без имени — оставь поле пустым)'));if(a===null)return;if(a.trim().toLowerCase().replace(/ё/g,'е')!==nm.toLowerCase().replace(/ё/g,'е')){toast('Имя не совпало — герой не удалён');return;}try{await Store().del(c.id);}catch(e){toast('Не удалось удалить: '+(e.message||e));return;}H.cur=null;H.view='list';await refresh();renderList();toast('«'+(nm||'Безымянный')+'» удалён');};
  S.querySelectorAll('[data-f]').forEach(e=>e.oninput=()=>{const f=e.dataset.f;let v=e.value;if(['fate','fortune','resil','resolve','corr','sin','money.g','money.s','money.b'].includes(f))v=+v||0;setPath(c,f,v);save();});
  S.querySelectorAll('[data-ci]').forEach(e=>e.onchange=()=>{c.ch[e.dataset.ci].init=+e.value||0;save();renderSheet();});
  S.querySelectorAll('[data-sa]').forEach(e=>e.onchange=()=>{c.skills[e.dataset.sa]=Math.max(0,+e.value||0);save();renderSheet();});
