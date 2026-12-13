@@ -369,3 +369,4 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
 .lgf{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;max-width:420px}
 .parch .lgf label{margin:0}
 .card label.gmvis select{font:inherit;font-size:13px;padding:1px 4px;max-width:150px}
+.pgrp{margin:0 0 26px}.pgrp h3{color:#e2c27c;font-family:Kurale,serif;margin:0 0 10px;border-bottom:1px solid rgba(226,194,124,.25);padding-bottom:4px}.pgrp h3 small{font-size:.7em;color:#b9a27a;font-weight:normal;margin-left:6px}
