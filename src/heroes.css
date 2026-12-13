@@ -376,4 +376,10 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
 .pcard .pw{height:6px;background:rgba(90,60,30,.2);border-radius:3px;margin-top:8px;overflow:hidden}.pcard .pw span{display:block;height:100%}
 .pcard .who{font-size:12px;color:var(--ink2);margin-top:4px}
 .card.frozen{cursor:default;filter:saturate(.35);opacity:.92}.card.frozen:hover{transform:none}
+.btrs{display:flex;flex-direction:column;gap:3px}
+.btr{display:flex;align-items:flex-start;gap:6px;padding:3px 6px;border-radius:6px;background:rgba(165,120,44,.08)}.btr.added{background:rgba(70,120,50,.14)}
+.btr details{flex:1;min-width:0}.btr summary{cursor:pointer;list-style:none;font-size:14.5px;line-height:1.35}.btr summary::-webkit-details-marker{display:none}
+.btr details.short summary{cursor:default}.btr .btf{color:var(--ink2);font-size:13.5px}.btr details[open] .btf{display:none}
+.btr .btd{font-size:13.5px;line-height:1.45;margin:4px 0 4px 2px;color:var(--ink)}.btr .btadd{flex:none;padding:0 8px;min-width:28px}
+.betr{margin:6px 0}.betr .btn{margin:2px 2px 0 0}.beref{max-height:260px;overflow:auto;font-size:13px;line-height:1.35;border:1px solid rgba(90,60,30,.25);padding:6px;border-radius:6px;margin-top:4px}.beref>div{margin:2px 0}
 </style>

@@ -136,7 +136,7 @@ function renderGM(){H.view='gm';H.enc=H.enc||encLoad();const e=H.enc,L=encList()
   '<span class="gmw"><button class="plus dmgb" data-gd="'+x.t+':'+x.id+'" title="Нанести урон: вычтет РВ и броню">💥</button><button class="plus" data-gw="'+pre+'-1">−</button><b>'+x.w+'</b>/'+(x.t==='h'?x.wm:'<input class="num" data-gf="'+x.id+':wm" value="'+E(o.wm||'')+'" style="width:40px">')+'<button class="plus" data-gw="'+pre+'1">+</button></span>'+
   '<span class="gmw"><button class="plus" data-ga="'+pre+'-1">−</button><b title="Не выше рейтинга инициативы">'+(o.advantage||0)+'<small class="mut">/'+(advCap(x.t==='h'?o:o)>50?'–':advCap(o))+'</small></b><button class="plus" data-ga="'+pre+'1">+</button></span>'+
   '<span class="gmc">'+condChips(o,true,pre)+condSelect('',pre)+(pen?'<small class="mut">к проверкам '+pen.v+'</small>':'')+'</span>'+
-  '<span class="mut" style="font-size:13px">'+(x.t==='h'?'Судьба '+(o.fate||0)+' · Удача '+(o.fortune||0)+'<br>Упорство '+(o.resil||0)+' · Решимость '+(o.resolve||0):(o.bid&&bGet(o.bid)?'<button class="btn s" data-groll="'+x.id+'" title="Бросок за существо">🎲</button> <a href="#" data-gbs="'+E(o.bid)+'" title="Открыть в бестиарии">📜</a>':'Пр '+(o.Ag||'—')))+'</span>'+
+  '<span class="mut" style="font-size:13px">'+(x.t==='h'?'Судьба '+(o.fate||0)+' · Удача '+(o.fortune||0)+'<br>Упорство '+(o.resil||0)+' · Решимость '+(o.resolve||0):(o.bid&&bOf(o)?'<button class="btn s" data-groll="'+x.id+'" title="Бросок за существо">🎲</button> <a href="#" data-gbs="'+E(o.bid)+'" title="Открыть в бестиарии">📜</a>':'Пр '+(o.Ag||'—')))+'</span>'+
   '<span>'+(x.t==='h'?'<button class="rm" data-gout="'+x.id+'" title="Убрать из боя">✕</button>':'<button class="rm" data-gdel="'+x.id+'" title="Удалить противника">✕</button>')+'</span></div>';});
  if(!L.length)h+='<p class="mut">Пусто. Добавь противников ниже или создай героев.</p>';
  h+='</div><div class="rowx" style="margin-top:10px;flex-wrap:wrap;gap:6px"><input id="gm-fn" placeholder="Имя противника" style="width:180px"><input id="gm-fi" type="number" class="num" placeholder="И" style="width:60px"><input id="gm-fw" type="number" class="num" placeholder="Раны" style="width:70px"><input id="gm-fx" type="number" class="num" placeholder="Сколько" value="1" style="width:70px"><button class="btn g" id="gm-fadd">+ Противник</button>'+
@@ -150,7 +150,7 @@ function gmFind(t,id){return t==='h'?H.list.find(c=>c.id===id):H.enc.foes.find(f
 function gmTouch(t,o){if(t==='h')heroSave(o);else if(npcLoad().includes(o))npcSave();else encSave();}
 function bindGM(){const e=H.enc,Z=q('hz');
  q('gm-back').onclick=()=>renderList();q('gm-j').onclick=()=>renderJournal();q('gm-b').onclick=()=>showBest();
- Z.querySelectorAll('[data-groll]').forEach(b=>b.onclick=()=>{const f=gmFind('f',b.dataset.groll),bb=f&&bGet(f.bid);if(bb)bRoll(bb,f);});
+ Z.querySelectorAll('[data-groll]').forEach(b=>b.onclick=()=>{const f=gmFind('f',b.dataset.groll),bb=bOf(f);if(bb)bRoll(bb,f);});
  Z.querySelectorAll('[data-gbs]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.bsel=a.dataset.gbs;H.bopen=true;showBest();});
  q('gm-new').onclick=()=>{if(e.rnd&&!confirm('Начать новый бой? Счёт раундов и журнал боя сбросятся.'))return;const keep=(e.foes.length||npcLoad().some(n=>n.fight))&&confirm('Оставить текущих противников?');e.rnd=1;e.turn=0;e.log=[];if(!keep){e.foes=[];npcLoad().forEach(n=>n.fight=false);npcSave();}encSave();renderGM();};
  q('gm-next').onclick=()=>{const L=encList();e.turn++;if(e.turn>=L.length){e.turn=0;toast('Все походили — нажми «Конец раунда»');}encSave();renderGM();};
@@ -220,7 +220,7 @@ function dl(name,text,type){const a=document.createElement('a');a.href=URL.creat
 const ZONES6=['Голова','Левая рука','Правая рука','Торс','Левая нога','Правая нога'];
 function injRoll(z){const r=R(),v=d100(),T=r.injuries[z.includes('рук')?'Руки':z.includes('ног')?'Ноги':z],x=T&&T.find(t=>v>=t[0]&&v<=t[1]);return x?{v,n:x[2],d:x[3],e:x[4]}:null;}
 /* o — герой или противник; t — 'h' (герой) или 'f' */
-function hitDlg(o,t,done){const isH=t==='h',b=!isH&&o.bid?bGet(o.bid):null;
+function hitDlg(o,t,done){const isH=t==='h',b=!isH&&o.bid?bOf(o):null;
  const maxW=isH?maxWounds(o):(+o.wm||0),w0=o.wounds==null?maxW:o.wounds;
  const TB0=isH?B(chVal(o,3)):b?B(b.ch[4]||0):(+o.tb||0);
  const apOf=z=>isH?(apByLoc(o)[z]||0):b?bArmour(b):(+o.ap||0);

@@ -16,7 +16,7 @@ function openRoll(c,opts){Object.assign(RL,{c,kind:'skill',sel:null,diff:0,mods:
 function rollTargetBase(){const c=RL.c;if((RL.kind==='char'||RL.kind==='skill')&&(RL.sel==null||RL.sel===''))return null;if(RL.kind==='char')return chVal(c,RL.sel);if(RL.kind==='skill'){const s=skillVal(c,RL.sel);return s.v;}if(RL.kind==='attack'){const w=(c.weapons||[])[RL.weapon];if(!w)return null;const s=skillVal(c,weaponSkill(w));return s.v!=null?s.v:chVal(c,s.ci);}return +RL.customT||0;}
 const svc=c=>c.beast?bAfter(c):save();
 /* стол: преимущество не выше рейтинга инициативы (Книга правил, стр. 164) */
-function advCap(o){if(!o)return 99;if(o.beast)return B(chVal(o,4));if(o.ch&&o.ch[CK[4]])return B(chVal(o,4));if(o.bid&&typeof bGet==='function'){const b=bGet(o.bid);if(b)return B(b.ch[5]||0);}const I=parseInt(o.I);return isNaN(I)?99:B(I);}
+function advCap(o){if(!o)return 99;if(o.beast)return B(chVal(o,4));if(o.ch&&o.ch[CK[4]])return B(chVal(o,4));if(o.bid&&typeof bGet==='function'){const b=o.ov||bGet(o.bid);if(b)return B(b.ch[5]||0);}const I=parseInt(o.I);return isNaN(I)?99:B(I);}
 function advSet(o,v){const cap=advCap(o),n=Math.max(0,Math.min(cap,v));if(v>cap&&typeof toast==='function')toast('Преимущество не выше рейтинга инициативы ('+cap+')');o.advantage=n;return n;}
 const heroSize=c=>c.size||((R().races[c.race]||{}).size)||(c.race==='halfling'?'S':'A');
 const SIZE_N={A:'обычная',L:'крупная (огр, тролль)',S:'маленькая (полурослик)'};

@@ -7,15 +7,31 @@ function bArtSave(A){try{localStorage.setItem('rv_bart',JSON.stringify(A));retur
 function bAll(){return bCustom().concat(R().bestiary||[]);}
 function bGet(id){return bAll().find(b=>b.id===id);}
 const bBase=t=>lc(String(t).replace(/\s*\+\s*\d+.*$/,'').replace(/\s*\(.*$/,'').trim());
-function bTraitInfo(t){const T=R().btraits||{},k=bBase(t);if(T[k])return T[k];let best='';for(const x in T)if(k.startsWith(x)&&x.length>best.length)best=x;return best?T[best]:'';}
-function bSize(b){const s=(b.tr||[]).map(lc).find(t=>t.startsWith('размер'))||'';return /большой|огромный|чудовищный/.test(s)?'L':/маленький|крошечный|небольшой/.test(s)?'S':'A';}
+function bTraitInfo(t){const T=R().btraits||{},k=bBase(t);if(T[k])return T[k];let best='';for(const x in T)if(k.startsWith(x)&&x.length>best.length)best=x;if(!best)for(const x in T)if(x.length>3&&k.includes(x.slice(0,-1))&&x.length>best.length)best=x;return best?T[best]:'';}
+/* существо в работе: книжное, вариант с добавленными чертами или свой экземпляр */
+const bOf=o=>o&&(o.ov||(o.bid?bGet(o.bid):null));
+const BSZ={'крохотный':0,'крошечный':0,'маленький':1,'небольшой':2,'средний':3,'большой':4,'огромный':5,'чудовищный':6};
+function bSizeN(b){const s=(b.tr||[]).map(lc).find(t=>t.startsWith('размер'))||'';for(const k in BSZ)if(s.includes(k))return BSZ[k];return 3;}
+function bWcalc(ch,sz){const S=B(ch[3]||0),T=B(ch[4]||0),W=B(ch[9]||0),base=S+2*T+W;return sz===0?1:sz===1?T:sz===2?2*T+W:sz===3?base:base*[2,4,8][sz-4];}
+/* что черта меняет в характеристиках, когда её добавляют: индекс → прибавка (0 — скорость) */
+const TRFX={'быстрый':{0:1,6:10},'верзила':{0:-1,6:-10,3:10,4:10},'острый ум':{8:20,5:10},'хитрость':{10:10,8:10,5:10}};
+function bAddTraits(b,add){if(!add||!add.length)return b;const x=JSON.parse(JSON.stringify(b)),sz0=bSizeN(b),w0=bWcalc(b.ch,sz0);
+ x.tr=(x.tr||[]).concat(add);x.opt=(x.opt||[]).filter(t=>!add.includes(t));
+ add.forEach(t=>{const fx=TRFX[bBase(t)];if(fx)for(const i in fx)if(x.ch[i]!=null)x.ch[i]=+x.ch[i]+fx[i];});
+ if(x.ch[11]!=null){let w=+x.ch[11]+bWcalc(x.ch,bSizeN(x))-w0;if(add.some(t=>bBase(t)==='здоровяк'))w+=B(x.ch[4]||0)*([1,1,1,1,2,4,8][bSizeN(x)]);x.ch[11]=Math.max(1,w);}
+ return x;}
+function bEff(b){const add=b&&H.bvar&&H.bvar[b.id];if(!add||!add.length)return b;const x=bAddTraits(b,add);x._var=add.slice();return x;}
+function bTraitRows(L,kind,b){return (L||[]).map(t=>{const d=bTraitInfo(t)||'Описания нет.',first=d.split(/(?<=[.!?])\s/)[0],more=d.length>first.length;
+  const btn=kind==='opt'?'<button class="btn s btadd" data-badd="'+E(t)+'" title="Добавить к основным чертам">＋</button>':kind==='add'?'<button class="btn g s btadd" data-brem="'+E(t)+'" title="Убрать">−</button>':'';
+  return '<div class="btr'+(kind==='add'?' added':'')+'">'+btn+'<details'+(more?'':' class="short"')+'><summary><b>'+E(t)+'</b>'+(kind==='add'?' <span class="ntag">добавлено</span>':'')+'<span class="btf"> — '+E(first)+'</span></summary>'+(more?'<div class="btd">'+E(d).replace(/\n/g,'<br>')+'</div>':'')+'</details></div>';}).join('');}
+function bSize(b){const s=(b.tr||[]).map(lc).find(t=>t.startsWith('размер'))||'';return /маленький|крошечный|крохотный|небольшой/.test(s)?'S':/большой|огромный|чудовищный/.test(s)?'L':'A';}
 function bArmour(b){let a=0;(b.tr||[]).forEach(t=>{const m=lc(t).match(/^броня\s*\((\d+)\)/)||lc(t).match(/^броня.*?(\d+)\s*$/);if(m)a=Math.max(a,+m[1]);});return a;}
 /* оружие из черт: «оружие +7», «рога +10», «оружие (дубина +9, кастет +9)», «стрельба +8 (50)» */
 function bWeapons(b){const W=[];(b.tr||[]).forEach(t=>{const s=String(t),l=lc(s);
   const inner=s.match(/^оружие\s*\((.*)\)\s*$/i);
   if(inner){inner[1].split(/,\s*/).forEach(p=>{const m=p.match(/^(.*?)\s*\+\s*(\d+)/);if(m){const rg=/лук|арбалет|праща|пистол|ружь|мушкет/.test(lc(m[1]));W.push({name:m[1].trim(),dmg:'+'+m[2],group:rg?(/лук/.test(lc(m[1]))?'луки':'метательное'):'основное',ranged:rg});}});return;}
   const m=s.match(/^(.*?)\s*\+\s*(\d+)\s*(?:\(([^)]*)\))?/);if(!m||/^(магическ|ярость|броня)/.test(l))return;
-  const nm=m[1].trim(),rg=/^(стрельба|смертоносное дыхание|атака языком|плевок|отрыжка)/.test(lc(nm));
+  const nm=m[1].trim(),rg=/^(стрельба|смертоносное дыхание|атака языком|плевок|отрыжка|духовая трубка|короткий лук|длинный лук|лук|арбалет|праща|мушкет|пистол|ружь|метательн|дротик)/.test(lc(nm));
   W.push({name:nm[0].toUpperCase()+nm.slice(1)+(m[3]?' ('+m[3]+')':''),dmg:'+'+m[2],group:rg?'метательное':'основное',ranged:rg,reach:rg?(m[3]||'').replace(/\D.*$/,''):''});});
  return W;}
 /* герой-заменитель: бросок существа идёт через обычное окно броска */
@@ -44,7 +60,7 @@ function bStatTable(b){return '<table class="bst"><tr>'+BCH.map((x,i)=>'<th'+(i=
 function bChips(L,cls){return (L||[]).map(t=>{const d=bTraitInfo(t);return '<span class="bchip'+(cls?' '+cls:'')+'"'+(d?' title="'+E(d)+'"':'')+'>'+E(t)+(d?' <i>ⓘ</i>':'')+'</span>';}).join(' ');}
 function bCardMini(x,A){return '<a href="#" class="parch bcardm" data-bs="'+E(x.id)+'">'+(A[x.id]?'<img src="'+A[x.id]+'">':'<div class="bph">'+E(x.n[0])+'</div>')+'<div class="bcn">'+E(x.n)+'</div><div class="mut bcs"><span class="hp">❤ '+(x.ch[11]??'–')+'</span> · ББ '+(x.ch[1]??'–')+' · В '+(x.ch[4]??'–')+(x.custom?' · своё':'')+'</div></a>';}
 function renderBest(){H.view='best';const all=bAll(),A=bArt(),Bq=H.bq||'',Bg=H.bg||'';
- const b=H.bopen?bGet(H.bsel):null;if(!b)H.bopen=false;
+ const b=H.bopen?bEff(bGet(H.bsel)):null;if(!b)H.bopen=false;
  let crumbs='<a href="#" data-bcat="">Каталоги</a>'+(Bg?' › <a href="#" data-bcat="'+E(Bg)+'">'+E(Bg)+'</a>':'')+(b?' › '+E(b.n):'');
  let h='<div class="hbar"><h1>Бестиарий</h1><button class="btn g s" id="bs-gm">🛡 Экран мастера</button> <button class="btn g s" id="bs-new">+ Своё существо</button><span class="sp"></span><input id="bs-q" placeholder="🔍 Найти: имя, черта…" value="'+E(Bq)+'" style="width:240px"></div>';
  const backL=b?(H.bq?'← К результатам поиска':'← Назад к «'+E(Bg||b.g)+'»'):Bq?'✕ Сбросить поиск':Bg?'← Все каталоги':'';
@@ -64,13 +80,15 @@ function bDetail(b,A){const W=bWeapons(b),ap=bArmour(b);
  {const m=+b.ch[11]||0,HP=bHp(),w=HP[b.id]==null?m:HP[b.id];h+=hpBlock(w,m,'b',w!==m?' <button class="plus" data-hp="b:0" title="Снова полное здоровье">↺</button>':'');}
  h+='<div class="bsum mut">Бонус силы '+B(b.ch[3]||0)+' · Бонус выносливости '+B(b.ch[4]||0)+' · Броня '+ap+' · Размер: '+SIZE_N[bSize(b)]+'</div>';
  if(W.length)h+='<h3><span>Атаки</span></h3><div class="rowx" style="flex-wrap:wrap;gap:6px">'+W.map((w,i)=>'<span class="opt" data-bw="'+i+'">🎲 '+E(w.name)+' <b>урон '+E(w.dmg.replace('+',''))+'</b></span>').join('')+'</div>';
- h+='<h3><span>Черты</span></h3><div>'+bChips(b.tr)+'</div>';
- if((b.opt||[]).length)h+='<h3><span>Дополнительные черты</span></h3><div class="mut" style="font-size:13px;margin-bottom:4px">Мастер может дать их отдельному существу.</div><div>'+bChips(b.opt,'o')+'</div>';
+ {const add=b._var||[],main=(b.tr||[]).filter(t=>!add.includes(t));
+ h+='<h3><span>Черты</span></h3><div class="mut" style="font-size:12.5px;margin-bottom:4px">Нажми на черту — откроется полное описание.</div><div class="btrs">'+bTraitRows(main,'main',b)+bTraitRows(add,'add',b)+'</div>';
+ if(add.length)h+='<div class="note">Это <b>вариант</b>: к книжному существу добавлено '+add.length+' '+(add.length===1?'черта':'черты')+'. Характеристики и здоровье пересчитаны, где черта их меняет. Бросок, «В бой» и «В Книгу героев» берут этот вариант. <button class="btn g s" id="bs-vres">↺ Как в книге</button> <button class="btn s" id="bs-vsave">💾 Сохранить как своё существо</button></div>';
+ if((b.opt||[]).length)h+='<h3><span>Дополнительные черты</span></h3><div class="mut" style="font-size:12.5px;margin-bottom:4px">Можно дать отдельному существу: нажми «＋», и черта встанет к основным.</div><div class="btrs">'+bTraitRows(b.opt,'opt',b)+'</div>';}
  if(b.sk&&Object.keys(b.sk).length)h+='<h3><span>Навыки</span></h3><div class="rowx" style="flex-wrap:wrap;gap:6px">'+Object.keys(b.sk).map(s=>'<span class="opt" data-bk="'+E(s)+'">'+E(s)+' <b>'+b.sk[s]+'</b></span>').join('')+'</div>';
  if((b.tal||[]).length)h+='<h3><span>Таланты</span></h3><p>'+E(b.tal.join(', '))+'</p>';
  if(b.eq)h+='<h3><span>Имущество</span></h3><p>'+E(b.eq)+'</p>';
  if(b.note)h+='<div class="note">'+E(b.note)+'</div>';
- return h+'<p class="mut" style="font-size:12.5px;margin-top:12px">Наведи на черту — покажется её описание. При броске игроки в Discord видят имя существа и твой арт. Арт и свои существа хранятся только на этом устройстве.</p></div>';}
+ return h+'<p class="mut" style="font-size:12.5px;margin-top:12px">Нажми на черту — покажется её описание. При броске игроки в Discord видят имя существа и твой арт. Арт и свои существа хранятся только на этом устройстве.</p></div>';}
 function bUp(){if(H.bopen){H.bopen=false;}else if(H.bq)H.bq='';else H.bg='';renderBest();}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&H.view==='best'&&!q('rollbox')&&(H.bopen||H.bg||H.bq)&&document.activeElement.id!=='bs-q')bUp();});
 function bindBest(b){const Z=q('hz');
@@ -81,6 +99,11 @@ function bindBest(b){const Z=q('hz');
  Z.querySelectorAll('[data-bs]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.bsel=a.dataset.bs;H.bopen=true;const x=bGet(H.bsel);if(x&&!H.bq)H.bg=x.g;renderBest();Z.scrollTop=0;});
  if(!b)return;
  q('bs-roll').onclick=()=>bRoll(b);
+ {const base=bGet(H.bsel),key=base&&base.id;H.bvar=H.bvar||{};
+  Z.querySelectorAll('[data-badd]').forEach(e=>e.onclick=ev=>{ev.preventDefault();ev.stopPropagation();const L=H.bvar[key]=H.bvar[key]||[];if(!L.includes(e.dataset.badd))L.push(e.dataset.badd);renderBest();});
+  Z.querySelectorAll('[data-brem]').forEach(e=>e.onclick=ev=>{ev.preventDefault();ev.stopPropagation();H.bvar[key]=(H.bvar[key]||[]).filter(t=>t!==e.dataset.brem);renderBest();});
+  if(q('bs-vres'))q('bs-vres').onclick=()=>{delete H.bvar[key];renderBest();};
+  if(q('bs-vsave'))q('bs-vsave').onclick=()=>bEdit(b);}
  Z.querySelectorAll('[data-hp^="b:"]').forEach(e=>e.onclick=()=>{const d=+e.dataset.hp.split(':')[1],m=+b.ch[11]||0,HP=bHp(),w=HP[b.id]==null?m:HP[b.id];const v=d===0?m:Math.max(0,Math.min(m,w+d));if(v===m)delete HP[b.id];else HP[b.id]=v;bHpSave(HP);renderBest();});
  Z.querySelectorAll('[data-bw]').forEach(e=>e.onclick=()=>{const p=bProxy(b);openRoll(p,{kind:'attack',weapon:+e.dataset.bw,combat:true});});
  Z.querySelectorAll('[data-bk]').forEach(e=>e.onclick=()=>openRoll(bProxy(b),{kind:'skill',sel:e.dataset.bk}));
@@ -91,24 +114,32 @@ function bindBest(b){const Z=q('hz');
  q('bs-copy').onclick=()=>bEdit(b);
  if(q('bs-del'))q('bs-del').onclick=()=>{if(!confirm('Удалить «'+b.n+'»?'))return;bCustomSave(bCustom().filter(x=>x.id!==b.id));H.bopen=false;renderBest();};}
 function bToFight(b,k){H.enc=H.enc||encLoad();const e=H.enc,base=b.n.split(' — ')[0].split(',')[0];const same=e.foes.filter(f=>f.bid===b.id).length;
- for(let i=1;i<=k;i++){const n=k>1||same?base+' '+(same+i):base;e.foes.push({id:'f'+Date.now().toString(36)+i,bid:b.id,name:n,I:b.ch[5]??'',Ag:b.ch[6]??'',wm:b.ch[11]??'',wounds:b.ch[11]??null,advantage:0,cond:{},note:'Броня '+bArmour(b)+(bWeapons(b).length?' · '+bWeapons(b).map(w=>w.name+' '+w.dmg.replace('+','')).join(', '):'')});}
+ for(let i=1;i<=k;i++){const n=k>1||same?base+' '+(same+i):base;e.foes.push({id:'f'+Date.now().toString(36)+i,bid:b.id,ov:b._var?Object.assign(JSON.parse(JSON.stringify(b)),{_var:undefined}):undefined,name:n,I:b.ch[5]??'',Ag:b.ch[6]??'',wm:b.ch[11]??'',wounds:b.ch[11]??null,advantage:0,cond:{},note:'Броня '+bArmour(b)+(bWeapons(b).length?' · '+bWeapons(b).map(w=>w.name+' '+w.dmg.replace('+','')).join(', '):'')});}
  encSave();}
-function bEdit(src){const own=src&&src.custom,o=src?JSON.parse(JSON.stringify(src)):{n:'',g:'Свои существа',ch:[4,30,30,30,30,30,30,30,30,30,30,12],tr:[],opt:[],note:''};
+function bEdit(src,opt){opt=opt||{};const npc=opt.npc,own=src&&src.custom&&!npc,o=src?JSON.parse(JSON.stringify(src)):{n:'',g:'Свои существа',ch:[4,30,30,30,30,30,30,30,30,30,30,12],tr:[],opt:[],note:''};
  let box=q('rollbox');if(!box){box=document.createElement('div');box.id='rollbox';document.body.appendChild(box);}box.className='rollwrap';
  const sk=Object.keys(o.sk||{}).map(s=>s+' '+o.sk[s]).join('; ');
- box.innerHTML='<div class="parch rolld"><button class="rm" id="be-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:26px">'+(own?'Изменить существо':'Своё существо')+'</h2>'+(src&&!own?'<p class="mut">Это копия «'+E(src.n)+'»: книжная запись не меняется.</p>':'')+
-  '<div class="grid g2"><div><label>Название</label><input id="be-n" value="'+E(own||!src?o.n:o.n+' (своё)')+'"></div><div><label>Группа</label><input id="be-g" value="'+E(own?o.g:'Свои существа')+'"></div></div>'+
+ box.innerHTML='<div class="parch rolld"><button class="rm" id="be-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:26px">'+(npc?'Править «'+E(npc.name||o.n)+'»':own?'Изменить существо':'Своё существо')+'</h2>'+(npc?'<p class="mut">Это твой экземпляр в Книге героев: правки касаются только его, бестиарий не меняется.</p>':src&&!own?'<p class="mut">Это копия «'+E(src.n)+'»: книжная запись не меняется.</p>':'')+
+  '<div class="grid g2"><div><label>Название</label><input id="be-n" value="'+E(npc||own||!src?o.n:o.n+(o._var?' (вариант)':' (своё)'))+'"></div><div><label>Группа</label><input id="be-g" value="'+E(npc?o.g:own?o.g:'Свои существа')+'"></div></div>'+
   '<label>Характеристики</label><div class="bedit">'+BCH.map((x,i)=>'<div><small>'+x+'</small><input class="num" data-bc="'+i+'" value="'+(o.ch[i]==null?'–':o.ch[i])+'"></div>').join('')+'</div>'+
   '<label>Черты (через запятую; атаки — «оружие +8», «рога +9», «стрельба +7 (50)»)</label><textarea id="be-t" rows="2">'+E((o.tr||[]).join(', '))+'</textarea>'+
+  '<div class="betr">'+((o.opt||[]).length?'<div class="mut" style="font-size:12.5px">Дополнительные черты — нажми, чтобы добавить к основным:</div>'+(o.opt||[]).map(t=>'<button class="btn g s" data-beadd="'+E(t)+'">＋ '+E(t)+'</button>').join(' '):'')+'<details style="margin-top:6px"><summary class="mut" style="cursor:pointer">📖 Справочник всех черт</summary><div class="beref">'+Object.keys(R().btraits||{}).sort().map(k=>'<div><button class="btn g s" data-beadd="'+E(k)+'">＋</button> <b>'+E(k)+'</b> — <span class="mut">'+E((R().btraits[k]||'').split(/\n/)[0])+'</span></div>').join('')+'</div></details></div>'+
   '<label>Дополнительные черты</label><textarea id="be-o" rows="2">'+E((o.opt||[]).join(', '))+'</textarea>'+
+  '<label>Таланты (через запятую)</label><textarea id="be-tl" rows="1">'+E((o.tal||[]).join(', '))+'</textarea><label>Имущество</label><textarea id="be-eq" rows="1">'+E(o.eq||'')+'</textarea>'+
   '<label>Навыки (итоговые значения: «Уклонение 40; Запугивание 55»)</label><textarea id="be-s" rows="2">'+E(sk)+'</textarea>'+
   '<label>Заметка</label><textarea id="be-no" rows="2">'+E(o.note||'')+'</textarea>'+
   '<div class="rowx" style="justify-content:flex-end;margin-top:10px"><button class="btn" id="be-ok">Сохранить</button></div></div>';
  box.onclick=e=>{if(e.target===box)box.remove();};q('be-x').onclick=()=>box.remove();
+ box.querySelectorAll('[data-beadd]').forEach(bt=>bt.onclick=ev=>{ev.preventDefault();const t=bt.dataset.beadd,ta=q('be-t'),cur=ta.value.split(/,\s*(?![^()]*\))/).map(x=>x.trim()).filter(Boolean);
+  if(cur.some(x=>lc(x)===lc(t))){toast('Эта черта уже есть');return;}
+  const fx=TRFX[bBase(t)];if(fx)for(const i in fx){const inp=box.querySelector('[data-bc="'+i+'"]');const v=parseInt(inp.value);if(!isNaN(v))inp.value=v+fx[i];}
+  cur.push(t);ta.value=cur.join(', ');const oo=q('be-o');oo.value=oo.value.split(/,\s*(?![^()]*\))/).map(x=>x.trim()).filter(x=>x&&lc(x)!==lc(t)).join(', ');
+  toast('«'+t+'» добавлена'+(fx?' — характеристики поправлены':'')+(/^размер|здоровяк|закал/.test(lc(t))?'. Проверь здоровье: эта черта его меняет':''));});
  q('be-ok').onclick=()=>{const n=q('be-n').value.trim();if(!n){toast('Назови существо');return;}
   const ch=[...box.querySelectorAll('[data-bc]')].map(i=>{const v=parseInt(i.value);return isNaN(v)?null:v;});
   const split=s=>s.split(/,\s*(?![^()]*\))/).map(x=>x.trim()).filter(Boolean);const skO={};q('be-s').value.split(/[;\n]/).forEach(p=>{const m=p.trim().match(/^(.*?)\s+(\d+)$/);if(m)skO[m[1]]=+m[2];});
-  const nb={id:own?o.id:'c'+Date.now().toString(36),custom:true,n,g:q('be-g').value.trim()||'Свои существа',src:'своё',ch,tr:split(q('be-t').value),opt:split(q('be-o').value),sk:skO,tal:o.tal||[],eq:o.eq||'',st:o.st||'',note:q('be-no').value.trim()};
+  const nb={id:npc?(src.id||npc.bid):own?o.id:'c'+Date.now().toString(36),custom:!npc,n,g:q('be-g').value.trim()||'Свои существа',src:npc?(src.src||'своё'):'своё',ch,tr:split(q('be-t').value),opt:split(q('be-o').value),sk:skO,tal:split(q('be-tl').value),eq:q('be-eq').value.trim(),st:o.st||'',note:q('be-no').value.trim()};
+  if(npc){const oldM=+npc.wm||0;npc.ov=nb;npc.wm=ch[11]??npc.wm;if(npc.wounds!=null&&+npc.wm)npc.wounds=npc.wounds>=oldM?+npc.wm:Math.min(npc.wounds,+npc.wm);npc.I=ch[5]??npc.I;npc.Ag=ch[6]??npc.Ag;npcSave();box.remove();toast('«'+(npc.name||n)+'» изменён');if(opt.after)opt.after();return;}
   const L=bCustom().filter(x=>x.id!==nb.id);L.unshift(nb);bCustomSave(L);
   if(src&&!own){const A=bArt();if(A[src.id]&&!A[nb.id]){A[nb.id]=A[src.id];bArtSave(A);}}
   box.remove();H.bsel=nb.id;H.bopen=true;H.bg=nb.g;H.bq='';renderBest();};}
@@ -117,19 +148,21 @@ function bEdit(src){const own=src&&src.custom,o=src?JSON.parse(JSON.stringify(sr
 function npcLoad(){if(!H.npc){try{H.npc=JSON.parse(localStorage.getItem('rv_npc')||'[]');}catch(e){H.npc=[];}}return H.npc;}
 function npcSave(){try{localStorage.setItem('rv_npc',JSON.stringify(npcLoad()));}catch(e){toast('Не удалось сохранить: память браузера заполнена');}}
 function npcAdd(b,tab,k){const L=npcLoad(),base=b.n.split(' — ')[0].split(',')[0],same=L.filter(x=>x.bid===b.id).length;
- for(let i=1;i<=k;i++)L.push({id:'n'+Date.now().toString(36)+i,bid:b.id,tab,name:k>1||same?base+' '+(same+i):base,I:b.ch[5]??'',Ag:b.ch[6]??'',wm:b.ch[11]??'',wounds:b.ch[11]??null,advantage:0,cond:{},fight:false,note:''});
+ const ov=b._var?Object.assign(JSON.parse(JSON.stringify(b)),{_var:undefined}):null;
+ for(let i=1;i<=k;i++)L.push({id:'n'+Date.now().toString(36)+i,bid:b.id,ov:ov?JSON.parse(JSON.stringify(ov)):undefined,tab,name:k>1||same?base+' '+(same+i):base,I:b.ch[5]??'',Ag:b.ch[6]??'',wm:b.ch[11]??'',wounds:b.ch[11]??null,advantage:0,cond:{},fight:false,note:''});
  npcSave();}
-function npcCard(n){const b=bGet(n.bid),A=bArt(),art=A[n.bid],w=n.wounds==null?+n.wm||0:n.wounds;
+function npcCard(n){const b=bOf(n),A=bArt(),art=A[n.bid],w=n.wounds==null?+n.wm||0:n.wounds;
  return '<div class="parch ncard'+(n.fight?' fight':'')+(w<=0?' down':'')+'" data-nid="'+n.id+'">'+(art?'<img class="nart" src="'+art+'">':'<div class="nart none">'+E((n.name||'?')[0])+'</div>')+
-  '<div class="nb"><input class="nnm" data-nf="'+n.id+':name" value="'+E(n.name)+'"><div class="mut" style="font-size:12.5px">'+E(b?b.g+' · '+b.n:'существо удалено из бестиария')+'</div>'+
+  '<div class="nb"><input class="nnm" data-nf="'+n.id+':name" value="'+E(n.name)+'"><div class="mut" style="font-size:12.5px">'+E(b?b.g+' · '+b.n:'существо удалено из бестиария')+(n.ov?' · <b>изменён</b>':'')+'</div>'+
   hpBlock(w,+n.wm||0,'n'+n.id).replace(/data-hp="n([^:]+):/g,'data-nw="$1:')+'<div class="nrow"><button class="btn g s" data-ndm="'+n.id+'">💥 Урон</button>'+(n.fight?'<span class="ntag">⚔ в бою</span>':'')+'</div>'+
   '<input class="nnote" data-nf="'+n.id+':note" value="'+E(n.note||'')+'" placeholder="заметка: кто он, где встречен…">'+
-  '<div class="nrow">'+(b?'<button class="btn s" data-nr="'+n.id+'" title="Бросок">🎲</button><button class="btn g s" data-nb="'+n.id+'" title="Открыть в бестиарии">📜</button>':'')+'<button class="btn g s" data-nfi="'+n.id+'">'+(n.fight?'Из боя':'⚔ В бой')+'</button><button class="btn g s" data-nt="'+n.id+'" title="Перенести в другую вкладку">⇄ '+(n.tab==='h'?'к врагам':'к героям')+'</button><button class="rm" data-nx="'+n.id+'" title="Удалить">✕</button></div></div></div>';}
+  '<div class="nrow">'+(b?'<button class="btn s" data-nr="'+n.id+'" title="Бросок">🎲</button><button class="btn g s" data-ned="'+n.id+'" title="Править характеристики, черты, навыки">✎</button><button class="btn g s" data-nb="'+n.id+'" title="Открыть в бестиарии">📜</button>':'')+'<button class="btn g s" data-nfi="'+n.id+'">'+(n.fight?'Из боя':'⚔ В бой')+'</button><button class="btn g s" data-nt="'+n.id+'" title="Перенести в другую вкладку">⇄ '+(n.tab==='h'?'к врагам':'к героям')+'</button><button class="rm" data-nx="'+n.id+'" title="Удалить">✕</button></div></div></div>';}
 function npcBind(Z,after){const L=npcLoad(),f=id=>L.find(x=>x.id===id);
  Z.querySelectorAll('[data-nf]').forEach(i=>i.onchange=()=>{const [id,k]=i.dataset.nf.split(':'),n=f(id);if(n){n[k]=i.value;npcSave();}});
  Z.querySelectorAll('[data-nw]').forEach(b=>b.onclick=()=>{const [id,d]=b.dataset.nw.split(':'),n=f(id);if(!n)return;const wm=+n.wm||0,w=n.wounds==null?wm:n.wounds;n.wounds=Math.max(0,Math.min(wm||999,w+(+d)));npcSave();after();});
  Z.querySelectorAll('[data-ndm]').forEach(b=>b.onclick=()=>{const n=f(b.dataset.ndm);if(n)hitDlg(n,'f',after);});
- Z.querySelectorAll('[data-nr]').forEach(b=>b.onclick=()=>{const n=f(b.dataset.nr),bb=n&&bGet(n.bid);if(bb)bRoll(bb,n);});
+ Z.querySelectorAll('[data-nr]').forEach(b=>b.onclick=()=>{const n=f(b.dataset.nr),bb=bOf(n);if(bb)bRoll(bb,n);});
+ Z.querySelectorAll('[data-ned]').forEach(b=>b.onclick=()=>{const n=f(b.dataset.ned),bb=bOf(n);if(bb)bEdit(bb,{npc:n,after});});
  Z.querySelectorAll('[data-nb]').forEach(b=>b.onclick=()=>{const n=f(b.dataset.nb);H.bsel=n.bid;H.bopen=true;showBest();});
  Z.querySelectorAll('[data-nfi]').forEach(b=>b.onclick=()=>{const n=f(b.dataset.nfi);n.fight=!n.fight;npcSave();toast(n.fight?n.name+' — на экране мастера':n.name+' убран из боя');after();});
  Z.querySelectorAll('[data-nt]').forEach(b=>b.onclick=()=>{const n=f(b.dataset.nt);n.tab=n.tab==='h'?'n':'h';npcSave();toast(n.name+(n.tab==='h'?' — во вкладке «Герои»':' — во вкладке «Враги и НПС»'));after();});
