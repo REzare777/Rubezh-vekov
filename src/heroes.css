@@ -382,4 +382,17 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
 .btr details.short summary{cursor:default}.btr .btf{color:var(--ink2);font-size:13.5px}.btr details[open] .btf{display:none}
 .btr .btd{font-size:13.5px;line-height:1.45;margin:4px 0 4px 2px;color:var(--ink)}.btr .btadd{flex:none;padding:0 8px;min-width:28px}
 .betr{margin:6px 0}.betr .btn{margin:2px 2px 0 0}.beref{max-height:260px;overflow:auto;font-size:13px;line-height:1.35;border:1px solid rgba(90,60,30,.25);padding:6px;border-radius:6px;margin-top:4px}.beref>div{margin:2px 0}
+.crow{display:grid;grid-template-columns:110px 30px 1fr;gap:8px;padding:8px 10px;border-bottom:1px dashed rgba(226,194,124,.18);color:#efe2c2}
+.crow .cy{font-family:Kurale,serif;color:#e2c27c;font-size:15px}.crow .cic{font-size:18px}.crow .cb>div{color:#d9c8a2;font-size:14.5px;margin-top:2px}
+.crow.fut{opacity:.62}.crow.sec{background:rgba(120,20,20,.18)}
+.cera{color:#e2c27c;font-family:Kurale,serif;margin:20px 0 6px;border-bottom:1px solid rgba(226,194,124,.3)}
+.ctag{display:inline-block;font-size:11.5px;padding:0 7px;border-radius:9px;margin-left:6px;background:rgba(226,194,124,.18);color:#e2c27c;vertical-align:middle}
+.ctag.fut{background:rgba(90,110,160,.3);color:#c9d6f2}.ctag.sec{background:rgba(150,30,30,.4);color:#ffd9d0}.ctag.h{background:rgba(70,120,50,.35);color:#d8f0c8}.ctag.d{background:rgba(160,120,30,.35)}
+.cemp .ctag{margin-left:0}.cemps{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}.carr{align-self:center;color:#e2c27c;font-size:22px}
+.cemp{width:250px;padding:12px 14px}.cemp .cen{font-family:"Ruslan Display",Kurale,serif;font-size:19px;color:var(--rub)}.cemp .cem{font-size:12.5px;color:var(--ink2);margin:4px 0}
+.cemp.now{box-shadow:0 0 0 3px rgba(192,138,42,.8)}.cemp.fut{opacity:.7}.cemp p{font-size:13.5px;margin:6px 0}.cemp summary{cursor:pointer;font-size:13px}
+.cters{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.cter{padding:10px 12px;font-size:13.5px}.cter b{font-size:16px;color:var(--rub)}.cter.lost{opacity:.65}
+
+.parch .ctag{background:rgba(90,60,30,.14);color:#6a4a1a}.parch .ctag.fut{background:rgba(60,80,140,.16);color:#2f4a86}.parch .ctag.sec{background:rgba(150,30,30,.16);color:#8a1a1a}.parch .ctag.d{background:rgba(160,120,30,.2);color:#7a5a10}
+@media(max-width:600px){.crow{grid-template-columns:70px 24px 1fr}}
 </style>

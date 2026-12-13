@@ -553,3 +553,33 @@ const UNITN={b:'медных пенни',s:'серебряных шиллинг�
 function talIncome(c){const o=[],lv=+(c.level||1);const rich=talLvl(c,'Богач');if(rich)o.push([rich,'g','Богач ×'+rich]);
  const cr=talLvl(c,'Преступник');if(cr){let sum=0;for(let i=0;i<cr;i++)sum+=lv<=1?roll(2,10):lv===2?roll(1,10):lv===3?roll(2,10):1;o.push([sum,lv<=1?'b':lv>=4?'g':'s','Преступник ×'+cr+' (ступень '+lv+')']);}
  return o;}
+
+/* ---------- Хроника Империи ---------- */
+const CHS={ev:['⚔','События'],emp:['👑','Императоры'],ter:['🗺','Земли'],tech:['⚙','Технологии']};
+async function showChron(){await show(true,'chron');if(!H.rulesOK)return;if(H.mode==='join'){renderJoin();return;}try{await CalStore.load();}catch(e){}renderChron();}
+function chronNow(){const t=calToday();return t;}
+function chronSeen(it,T){if(it.gm)return false;return it.y<T.y||(it.y===T.y&&(it.doy==null||it.doy<=T.doy));}
+function renderChron(){H.view='chron';const R0=R().chron;const hz=q('hz');if(!R0){hz.innerHTML='<div class="parch">Хроника ещё не загружена.</div>';return;}
+ const gm=isGM()&&!H.chPl,T=chronNow(),tab=H.chtab||'all';
+ const vis=it=>gm||chronSeen(it,T),fut=it=>!chronSeen(it,T)&&!it.gm?'fut':it.gm?'sec':'';
+ const tag=it=>(gm&&it.gm?'<span class="ctag sec">🔒 тайна мастера</span>':'')+(gm&&!it.gm&&!chronSeen(it,T)?'<span class="ctag fut">⏳ ещё не случилось</span>':'')+(gm&&it.st==='h'?'<span class="ctag h">наша кампания</span>':'')+(gm&&it.st==='d'?'<span class="ctag d">⚠ даты спорны</span>':'');
+ const row=it=>'<div class="crow '+(gm?fut(it):'')+'"><div class="cy">'+E(it.yl)+'</div><div class="cic" title="'+CHS[it.sec][1]+'">'+CHS[it.sec][0]+'</div><div class="cb"><b>'+E(it.t)+'</b>'+tag(it)+(it.d?'<div>'+E(it.d)+'</div>':'')+'</div></div>';
+ const timeline=L=>{L=L.filter(vis).sort((a,b)=>a.y-b.y);if(!L.length)return '<p class="mut">Пока ничего.</p>';let h='',era=null;
+  L.forEach(it=>{const e=it.y<2399?'До начала кампании':Math.floor(it.y/10)*10+'-е годы';if(e!==era){era=e;h+='<h3 class="cera"><span>'+e+'</span></h3>';}h+=row(it);});return h;};
+ let h='<div class="hbar"><h1>Хроника Империи</h1><span class="sp"></span>'+(isGM()?'<button class="btn g s" id="ch-pl">'+(H.chPl?'🗝 Как мастер':'👁 Как видят игроки')+'</button>':'')+'</div>';
+ h+='<p class="hst" style="color:#e2c27c">Сегодня в кампании: <b>'+E(calLabel(T.y,T.doy))+'</b>'+(gm?' · ты видишь всю историю, будущее помечено ⏳':' · хроника пополняется по мере того, как идёт время')+'</p>';
+ h+='<div class="htabs">'+[['all','📜 Всё'],['ev','⚔ События'],['emp','👑 Императоры'],['ter','🗺 Земли'],['tech','⚙ Технологии']].map(([k,n])=>'<span class="htab'+(tab===k?' on':'')+'" data-cht="'+k+'">'+n+'</span>').join('')+'</div>';
+ const I=R0.items||[];
+ if(tab==='emp'){const E0=(R0.emps||[]).filter(x=>gm||x.y0<=T.y),cur=(R0.emps||[]).find(x=>x.y0<=T.y&&T.y<x.y1)||(R0.emps||[]).filter(x=>x.y0<=T.y).pop();
+  h+='<div class="cemps">'+E0.map((x,i)=>{const f=x.y0>T.y,now=cur&&cur.id===x.id;return (i?'<div class="carr">→</div>':'')+'<div class="parch cemp'+(now?' now':'')+(f?' fut':'')+'"><div class="cen">'+E(x.n)+'</div><div class="mut">'+E(gm||x.y1<=T.y?x.r:x.r.split('–')[0]+'–…')+'</div><div class="cem">'+E(x.house)+' · двор: '+E(x.court)+'</div>'+(now?'<div class="ntag">правит сейчас</div>':'')+(f?'<div class="ctag fut">⏳ будущее</div>':'')+
+   '<p>'+E(x.pub)+'</p>'+(gm?'<details><summary>🗝 Как мыслит</summary><p>'+E(x.mind)+'</p><p class="mut"><b>Итог:</b> '+E(x.end)+'</p></details>'+(x.st!=='c'?'<div class="ctag d">⚠ даты спорны</div>':''):(x.y1<=T.y?'<p class="mut">'+E(x.end)+'</p>':''))+'</div>';}).join('')+'</div>';
+  h+='<h2 style="color:#e2c27c;margin-top:24px">Выборы, смерти, перевороты</h2>'+timeline(I.filter(x=>x.sec==='emp'));}
+ else if(tab==='ter'){const lost=T.y>=2429||gm;
+  h+='<div class="cters">'+(R0.ter||[]).map(p=>{const indep=p.n==='Вестерланд'&&T.y>=2429;return '<div class="parch cter'+(indep?' lost':'')+'"><b>'+E(p.n)+'</b><div class="mut">'+E(p.cap)+'</div><div>'+E(p.d)+'</div>'+(indep?'<div class="ctag sec">отпал от Империи в 2429</div>':(gm&&p.n==='Вестерланд'?'<div class="ctag fut">⏳ отпадёт в 2429</div>':''))+'</div>';}).join('')+'</div>';
+  h+='<h2 style="color:#e2c27c;margin-top:24px">Как менялась карта</h2>'+timeline(I.filter(x=>x.sec==='ter'));}
+ else h+=timeline(tab==='all'?I:I.filter(x=>x.sec===tab));
+ h+='<p class="mut" style="margin-top:18px;font-size:12.5px;color:#b9a27a">Источники: книги WFRP и Warhammer (пересказ по Лексиканум и Warhammer Wiki). Спорные даты и события нашей кампании видит только мастер.</p>';
+ hz.innerHTML=h;
+ hz.querySelectorAll('[data-cht]').forEach(t=>t.onclick=()=>{H.chtab=t.dataset.cht;renderChron();});
+ if(q('ch-pl'))q('ch-pl').onclick=()=>{H.chPl=!H.chPl;renderChron();};
+ if(typeof navMark==='function')navMark();}
