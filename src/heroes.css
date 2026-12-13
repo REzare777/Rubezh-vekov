@@ -366,3 +366,6 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
 .gmt tr.hit td{background:rgba(166,124,0,.25)}.mdh{margin:12px 0 6px;color:#7a3a1a}.chase .corrn{color:#8e2116}
 .hbtag{display:inline-block;font-size:11px;padding:0 6px;border-radius:8px;background:#f6e2c4;color:#7a4a12;border:1px solid #d1a464;margin-left:4px}.hbtag.gm{background:#f3d6d2;color:#8e2116;border-color:#c98a80}
 </style>
+.lgf{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;max-width:420px}
+.parch .lgf label{margin:0}
+.card label.gmvis select{font:inherit;font-size:13px;padding:1px 4px;max-width:150px}
