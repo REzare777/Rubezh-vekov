@@ -156,7 +156,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=f9c46e47"></script>
+<script id="mapdata" src="data.js?v=04255171"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -802,18 +802,31 @@ async function cloudInit(){
   let {data:role}=await H.sb.rpc('rv_role');
   if(!role){let pw=null;try{pw=sessionStorage.getItem('rv_gpw')||sessionStorage.getItem('rv_pw');}catch(e){}
    if(pw){const r=await H.sb.rpc('rv_join',{pw});role=r.data;}}
-  H.role=role||null;H.mode=role?'cloud':'local';
+  H.role=role||null;H.mode=role?'cloud':'join';H.cloudErr=null;
   if(role&&!H.rt){try{H.rt=H.sb.channel('rv').on('postgres_changes',{event:'*',schema:'public',table:'rv_chars'},()=>remoteChanged()).subscribe();}catch(e){}}
   return !!role;
- }catch(e){console.warn('cloud',e);H.mode='local';return false;}}
-async function joinCloud(pw){if(!H.sb)return false;const r=await H.sb.rpc('rv_join',{pw});if(r.data){H.role=r.data;H.mode='cloud';try{sessionStorage.setItem('rv_gpw',pw);}catch(e){}return true;}return false;}
+ }catch(e){console.warn('cloud',e);H.mode='local';H.cloudErr=String(e&&e.message||e);return false;}}
+async function joinCloud(pw){if(!H.sb)return false;const r=await H.sb.rpc('rv_join',{pw});if(r.data){H.role=r.data;H.mode='cloud';H.cloudErr=null;try{sessionStorage.setItem('rv_gpw',pw);}catch(e){}
+ if(!H.rt){try{H.rt=H.sb.channel('rv').on('postgres_changes',{event:'*',schema:'public',table:'rv_chars'},()=>remoteChanged()).subscribe();}catch(e){}}return true;}return false;}
+/* коды переноса своих героев храним в браузере: если вход слетит, герои вернутся сами */
+function ownCodes(){try{return JSON.parse(localStorage.getItem('rv_own')||'{}');}catch(e){return{};}}
+function ownCodesSet(o){try{localStorage.setItem('rv_own',JSON.stringify(o));}catch(e){}}
+async function ownSync(){if(H.mode!=='cloud'||!H.list)return;const o=ownCodes();let ch=false,back=0;
+ for(const c of H.list){if(c._owner===H.me&&!o[c.id]){try{const k=await Cloud.code(c.id);if(k){o[c.id]=k;ch=true;}}catch(e){}}}
+ for(const id in o){const c=H.list.find(x=>x.id===id);if(!c){continue;}if(c._owner!==H.me&&!isGM()){try{if(await Cloud.claim(id,o[id]))back++;}catch(e){}}}
+ if(ch)ownCodesSet(o);return back;}
+function renderJoin(){H.view='join';q('hz').innerHTML=bar('')+'<div class="parch" style="max-width:560px"><h2>🔑 Войди в общую книгу</h2><p>Этот браузер пока не подключён к общей книге группы. Без этого твои герои не будут видны ни тебе на других устройствах, ни мастеру.</p><p><input id="j-pw" type="password" inputmode="numeric" placeholder="Пароль группы" style="max-width:220px"> <button class="btn" id="j-go">Войти</button></p><p class="mut" id="j-err"></p></div>';
+ const go=async()=>{const v=q('j-pw').value.trim();if(!v)return;q('j-err').textContent='Проверяю…';let ok=false;try{ok=await joinCloud(v);}catch(e){}if(!ok){q('j-err').textContent='Пароль не подошёл или нет связи с базой';return;}H.view='list';await refresh();toast('Общая книга открыта');};
+ q('j-go').onclick=go;q('j-pw').onkeydown=e=>{if(e.key==='Enter')go();};setTimeout(()=>q('j-pw')&&q('j-pw').focus(),50);}
 let rcT=null;
 function remoteChanged(){clearTimeout(rcT);rcT=setTimeout(async()=>{if(document.activeElement&&q('heroes').contains(document.activeElement)&&H.view==='sheet')return;await refresh(true);},700);}
 const canEdit=c=>H.mode!=='cloud'||H.role==='gm'||!c._owner||c._owner===H.me;
 const isGM=()=>H.role==='gm'||(typeof GM!=='undefined'&&GM);
 
 async function refresh(soft){
- try{H.list=await Store().list();if(H.mode==='cloud'&&!isGM())H.list=H.list.filter(c=>!c.gmOnly||c._owner===H.me);}catch(e){toast('Не удалось загрузить героев: '+(e.message||e));}
+ if(H.mode==='join'){H.list=[];if(['list','gm','cal','calwait','join'].includes(H.view)||H.view==='sheet'){renderJoin();}return;}
+ try{H.list=await Store().list();if(H.mode==='cloud'&&!isGM())H.list=H.list.filter(c=>!c.gmOnly||c._owner===H.me);
+  if(H.mode==='cloud'&&!soft){const n=await ownSync();if(n){H.list=await Store().list();if(!isGM())H.list=H.list.filter(c=>!c.gmOnly||c._owner===H.me);toast('Вернул тебе твоих героев: '+n);}}}catch(e){toast('Не удалось загрузить героев: '+(e.message||e));}
  if(H.view==='list')renderList();if(H.view==='gm')renderGM();
  else if(H.view==='sheet'&&H.cur&&soft){const n=H.list.find(x=>x.id===H.cur.id);if(n&&n._upd!==H.cur._upd){H.cur=n;renderSheet();}}}
 
@@ -888,7 +901,7 @@ async function show(on,which){
  await cloudInit();H.view=which==='best'?'bestwait':which==='magic'?'magicwait':which==='cal'?'calwait':(H.view==='sheet'&&H.cur)||H.view==='gm'?H.view:'list';await refresh();if(H.view==='sheet')renderSheet();
  clearInterval(H.poll);H.poll=setInterval(()=>{if(document.body.classList.contains('heroes')&&H.mode==='cloud')remoteChanged();},25000);}
 function bar(extra){
- const st=H.mode==='cloud'?('☁ Общая книга'+(H.role==='gm'?' · мастер':'')):'💾 На этом устройстве';
+ const st=H.mode==='cloud'?('☁ Общая книга'+(H.role==='gm'?' · мастер':'')):H.mode==='join'?'🔑 Не подключено':'⚠ Только этот браузер';
  return '<div class="hbar"><h1>Книга героев</h1>'+(extra||'')+'<span class="sp"></span><span class="hst" title="'+(H.mode==='cloud'?'Листы хранятся в общей базе: мастер видит изменения сразу':'Облако не подключено — листы хранятся в этом браузере')+'">'+st+'</span></div>';}
 
 /* ---------- список ---------- */
@@ -907,7 +920,9 @@ function renderList(){
  if(mine.length)h+=(other.length?'<h3 style="color:#e2c27c;font-family:Kurale">Мои герои</h3>':'')+'<div class="cards">'+mine.map(card).join('')+'</div>';
  if(other.length)h+='<h3 style="color:#e2c27c;font-family:Kurale;margin-top:28px">'+(isGM()?'Герои игроков':'Спутники')+'</h3><div class="cards">'+other.map(card).join('')+'</div>';
  const al=NP.filter(n=>n.tab==='h');if(al.length)h+='<h3 style="color:#e2c27c;font-family:Kurale;margin-top:28px">Спутники и союзники</h3><div class="ncards">'+al.map(npcCard).join('')+'</div>';}
+ if(H.mode==='local'&&window.RV_CLOUD&&window.RV_CLOUD.url)h=h.replace('</div>','</div><div class="parch warnbox" style="max-width:640px;margin-bottom:14px;border-color:#a33"><b>⚠ Нет связи с общей книгой.</b> Сейчас герои сохраняются <b>только в этом браузере</b> — мастер их не видит. <button class="btn s" id="h-retry">Подключиться снова</button>'+(H.cloudErr?'<div class="mut" style="font-size:12px">Причина: '+E(H.cloudErr)+'</div>':'')+'</div>');
  q('hz').innerHTML=h;if(H.mode==='cloud'&&tab==='h')moveBox();
+ if(q('h-retry'))q('h-retry').onclick=async()=>{q('h-retry').disabled=true;await cloudInit();await refresh();if(H.mode==='cloud')toast('Общая книга подключена');};
  q('hz').querySelectorAll('[data-ht]').forEach(t=>t.onclick=()=>{H.ltab=t.dataset.ht;renderList();});npcBind(q('hz'),renderList);
  q('hz').querySelectorAll('[data-gmvis]').forEach(i=>{i.onclick=e=>e.stopPropagation();i.parentNode.onclick=e=>e.stopPropagation();i.onchange=async()=>{const c=H.list.find(x=>x.id===i.dataset.gmvis);if(!c)return;c.gmOnly=!i.checked;try{await Store().save(c);toast(c.gmOnly?(c.name||'Персонаж')+' — только у мастера':(c.name||'Персонаж')+' — игроки видят как спутника');}catch(e){c.gmOnly=!c.gmOnly;toast('Не сохранилось: '+(e.message||e));}renderList();};});
  q('hz').querySelectorAll('.card').forEach(el=>el.onclick=()=>{H.cur=H.list.find(c=>c.id===el.dataset.id);H.adv=false;renderSheet();});
@@ -923,16 +938,21 @@ async function moveBox(){const L=(await Local.list()).filter(c=>!c._moved);if(!L
  q('h-move').onclick=async()=>{q('h-move').disabled=true;let n=0;
   for(const c of L){try{const x=JSON.parse(JSON.stringify(c));delete x.id;delete x._owner;delete x._upd;delete x._moved;x._new=true;await Cloud.save(x);c._moved=x.id;await Local.save(c);n++;}catch(e){toast('Не удалось перенести «'+(c.name||'')+'»: '+(e.message||e));}}
   toast('Перенесено героев: '+n+'. Копии остались и на этом устройстве.');await refresh();};}
-async function claimDlg(){const id=prompt('Номер героя (из его листа, строка «Код переноса», первая часть):');if(!id)return;const code=prompt('Код переноса:');if(!code)return;
- const ok=await Cloud.claim(id.trim(),code.trim());toast(ok?'Герой теперь твой на этом устройстве':'Не подошло — проверь номер и код');await refresh();}
+async function claimDlg(){const L=H.list.filter(c=>c._owner!==H.me);if(!L.length){toast('Все герои в книге уже твои');return;}
+ const n=prompt('Какого героя забрать? Впиши номер:\n\n'+L.map((c,k)=>(k+1)+'. '+(c.name||'Безымянный')).join('\n'));if(!n)return;const c=L[+n-1];if(!c){toast('Нет такого номера');return;}
+ const code=prompt('Код переноса героя «'+(c.name||'')+'» (его видит владелец или мастер в листе героя → «Код переноса»):');if(!code)return;
+ const ok=await Cloud.claim(c.id,code.trim());if(ok){const o=ownCodes();o[c.id]=code.trim().toUpperCase();ownCodesSet(o);}toast(ok?'«'+(c.name||'Герой')+'» теперь твой на этом устройстве':'Код не подошёл');await refresh();}
 function importFile(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const c=JSON.parse(await i.files[0].text());if(!c.ch||!c.race)throw 0;c.id=uuid();if(H.mode==='cloud')c._new=true;delete c._owner;await Store().save(c);toast('Герой загружен');await refresh();}catch(e){toast('Это не файл героя');}};i.click();}
 
 /* ---------- мастер создания ---------- */
 const STEPS=['Народ','Карьера','Характеристики','Навыки и таланты','Созвездие','Имущество','Последние штрихи','Итог'];
 function newChar(){return{id:uuid(),name:'',race:null,careerId:null,level:1,path:[],ch:Object.fromEntries(CK.map(k=>[k,{init:0,adv:0}])),fate:0,fortune:0,resil:0,resolve:0,motivation:'',
  xp:{cur:0,spent:0},skills:{},talents:{},amb:{s:'',l:''},party:{name:'',s:'',l:'',m:''},wounds:null,psych:'',corr:0,mut:'',sin:0,weapons:[],armour:[],trappings:[],money:{g:0,s:0,b:0},spells:[],notes:'',age:'',height:'',hair:'',eyes:'',created:Date.now()};}
-function startWizard(){H.wiz={step:0,c:newChar(),bonus:{race:0,career:0,ch:0,star:0},raceRolled:null,careerRolls:[],chRolls:null,chMode:null,swapSel:null,startAdv:{},extra:{fate:0,resil:0},rsk:{},rtal:{},randT:[],csk:{},ctal:null,spec:{}};H.view='wiz';renderWiz();}
-function renderWiz(){
+function startWizard(){let dr=null;try{dr=JSON.parse(localStorage.getItem('rv_wizdraft')||'null');}catch(e){}
+ if(dr&&dr.c&&confirm('Есть незаконченный герой'+(dr.c.name?' «'+dr.c.name+'»':'')+' (шаг '+((dr.step||0)+1)+').\n\nПродолжить его? «Отмена» — начать нового, черновик удалится.')){H.wiz=dr;H.view='wiz';renderWiz();return;}
+ try{localStorage.removeItem('rv_wizdraft');}catch(e){}
+ H.wiz={step:0,c:newChar(),bonus:{race:0,career:0,ch:0,star:0},raceRolled:null,careerRolls:[],chRolls:null,chMode:null,swapSel:null,startAdv:{},extra:{fate:0,resil:0},rsk:{},rtal:{},randT:[],csk:{},ctal:null,spec:{}};H.view='wiz';renderWiz();}
+function renderWiz(){try{localStorage.setItem('rv_wizdraft',JSON.stringify(H.wiz));}catch(e){}
  const w=H.wiz,c=w.c,r=R();
  let h=bar('<button class="btn g s" id="w-cancel">← К списку</button>');
  h+='<div class="steps">'+STEPS.map((s,i)=>'<div class="'+(i===w.step?'on':i<w.step?'done':'')+'" data-s="'+i+'">'+(i+1)+'. '+s+'</div>').join('')+'</div>';
@@ -1117,8 +1137,11 @@ function buildFinal(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c),k=r.cmap[c.career
 async function finishWiz(){const c=H.wiz.c;buildFinal();if(!c.name.trim()){toast('Дай герою имя на шаге «Последние штрихи»');return;}
  if(c.mark&&c.mark.g){if(!confirm('У героя '+R().marks[c.mark.g].ico+' '+R().marks[c.mark.g].n+' ('+R().marks[c.mark.g].god+').\n\nМетка обговорена с мастером?'))return;markApply(c);}
  starApply(c);
+ if(window.RV_CLOUD&&window.RV_CLOUD.url&&H.mode!=='cloud'){await cloudInit();
+  if(H.mode==='join'){const pw=prompt('Чтобы герой попал в общую книгу, введи пароль группы:');if(pw&&await joinCloud(pw.trim()).catch(()=>false)){}else{toast('Без пароля герой не сохранён — черновик остался, попробуй ещё раз');return;}}
+  if(H.mode!=='cloud'&&!confirm('Нет связи с общей книгой.\n\nСохранить героя только в этом браузере? Мастер его пока не увидит; когда связь появится, сайт предложит перенести его в общую книгу.'))return;}
  if(H.mode==='cloud')c._new=true;
- try{const s=await Store().save(c);H.cur=s;if(c.star&&c.star.bd!=null&&c.star.toCal!==false){try{await calAddBd(s);}catch(e){}}if(c.star)delete c.star.toCal;await refresh();H.cur=H.list.find(x=>x.id===s.id)||s;H.adv=false;renderSheet();toast('Герой вписан в книгу');}catch(e){toast('Не удалось сохранить: '+(e.message||e));}}
+ try{const s=await Store().save(c);if(H.mode==='cloud'){try{const k=await Cloud.code(s.id);if(k){const o=ownCodes();o[s.id]=k;ownCodesSet(o);}}catch(e){}}try{localStorage.removeItem('rv_wizdraft');}catch(e){}H.cur=s;if(c.star&&c.star.bd!=null&&c.star.toCal!==false){try{await calAddBd(s);}catch(e){}}if(c.star)delete c.star.toCal;await refresh();H.cur=H.list.find(x=>x.id===s.id)||s;H.adv=false;renderSheet();toast('Герой вписан в книгу');}catch(e){toast('Не удалось сохранить: '+(e.message||e));}}
 
 /* ---------- лист героя ---------- */
 function save(){const c=H.cur;if(!c||!canEdit(c))return;clearTimeout(H.saveT);q('hsave')&&(q('hsave').textContent='сохраняю…');
@@ -1245,7 +1268,7 @@ function bindSheet(){const c=H.cur,r=R(),S=q('sheet');
  document.onclick=e=>{['s-xpmenu','s-menu','s-actmenu'].forEach(id=>{const m=q(id);if(m&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest('#s-xp,#s-more,#s-actbtn')))m.classList.add('hidden');});};
  q('s-print').onclick=()=>printSheet();
  q('s-exp').onclick=()=>{const a=document.createElement('a');const d=Object.assign({},c);delete d._owner;delete d._upd;a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download=(c.name||'герой')+'.json';a.click();};
- if(q('s-code'))q('s-code').onclick=async()=>{const code=await Cloud.code(c.id);alert('Чтобы открыть этого героя на другом устройстве, в «Книге героев» нажми «Забрать героя по коду» и введи:\n\nНомер: '+c.id+'\nКод: '+code);};
+ if(q('s-code'))q('s-code').onclick=async()=>{const code=await Cloud.code(c.id);alert('Код переноса героя «'+(c.name||'')+'»:\n\n'+code+'\n\nНа другом устройстве: «Книга героев» → «Забрать героя по коду» → выбери героя → введи этот код.');};
  if(q('s-del'))q('s-del').onclick=async()=>{const nm=(c.name||'').trim(),a=prompt('Чтобы удалить героя, напиши его имя: '+(nm||'(без имени — оставь поле пустым)'));if(a===null)return;if(a.trim().toLowerCase().replace(/ё/g,'е')!==nm.toLowerCase().replace(/ё/g,'е')){toast('Имя не совпало — герой не удалён');return;}try{await Store().del(c.id);}catch(e){toast('Не удалось удалить: '+(e.message||e));return;}H.cur=null;H.view='list';await refresh();renderList();toast('«'+(nm||'Безымянный')+'» удалён');};
  S.querySelectorAll('[data-f]').forEach(e=>e.oninput=()=>{const f=e.dataset.f;let v=e.value;if(['fate','fortune','resil','resolve','corr','sin','money.g','money.s','money.b'].includes(f))v=+v||0;setPath(c,f,v);save();});
  S.querySelectorAll('[data-ci]').forEach(e=>e.onchange=()=>{c.ch[e.dataset.ci].init=+e.value||0;save();renderSheet();});
@@ -2905,7 +2928,7 @@ function calCan(e){return calMine(e)||isGM();}
 function calEvAt(y,doy){return (H.cal.ev||[]).filter(e=>e.doy===doy&&(e.y===y||(e.rep&&y>=e.y)));}
 function calWho(){const c=(H.list||[]).find(x=>x._owner===H.me)||null;return isGM()?'Мастер':(c&&c.name)||'Игрок';}
 function calToday(){const t=H.cal.today;return t&&t.y?{y:t.y,doy:t.doy||0}:{y:CAL_Y0,doy:calDoy('Нахексен',1)};}
-async function showCal(){await show(true,'cal');if(!H.rulesOK)return;try{await CalStore.load();}catch(e){}const t=calToday();if(H.cy==null){H.cy=t.y;H.cm=CAL_MONTHS.findIndex(m=>m.start<=t.doy&&t.doy<m.start+m.len);if(H.cm<0)H.cm=CAL_MONTHS.findIndex(m=>m.start>t.doy);if(H.cm<0)H.cm=0;H.csel=t.doy;}renderCal();}
+async function showCal(){await show(true,'cal');if(!H.rulesOK)return;if(H.mode==='join'){renderJoin();return;}try{await CalStore.load();}catch(e){}const t=calToday();if(H.cy==null){H.cy=t.y;H.cm=CAL_MONTHS.findIndex(m=>m.start<=t.doy&&t.doy<m.start+m.len);if(H.cm<0)H.cm=CAL_MONTHS.findIndex(m=>m.start>t.doy);if(H.cm<0)H.cm=0;H.csel=t.doy;}renderCal();}
 function calCss(){if(q('calcss'))return;const s=document.createElement('style');s.id='calcss';s.textContent=`
 .calw{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}@media(max-width:900px){.calw{grid-template-columns:1fr}}
 .calg{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.calg .wh{font:600 .78em Kurale,serif;text-align:center;color:#7a5a2a;padding:2px 0}

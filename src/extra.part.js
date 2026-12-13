@@ -460,7 +460,7 @@ function calCan(e){return calMine(e)||isGM();}
 function calEvAt(y,doy){return (H.cal.ev||[]).filter(e=>e.doy===doy&&(e.y===y||(e.rep&&y>=e.y)));}
 function calWho(){const c=(H.list||[]).find(x=>x._owner===H.me)||null;return isGM()?'Мастер':(c&&c.name)||'Игрок';}
 function calToday(){const t=H.cal.today;return t&&t.y?{y:t.y,doy:t.doy||0}:{y:CAL_Y0,doy:calDoy('Нахексен',1)};}
-async function showCal(){await show(true,'cal');if(!H.rulesOK)return;try{await CalStore.load();}catch(e){}const t=calToday();if(H.cy==null){H.cy=t.y;H.cm=CAL_MONTHS.findIndex(m=>m.start<=t.doy&&t.doy<m.start+m.len);if(H.cm<0)H.cm=CAL_MONTHS.findIndex(m=>m.start>t.doy);if(H.cm<0)H.cm=0;H.csel=t.doy;}renderCal();}
+async function showCal(){await show(true,'cal');if(!H.rulesOK)return;if(H.mode==='join'){renderJoin();return;}try{await CalStore.load();}catch(e){}const t=calToday();if(H.cy==null){H.cy=t.y;H.cm=CAL_MONTHS.findIndex(m=>m.start<=t.doy&&t.doy<m.start+m.len);if(H.cm<0)H.cm=CAL_MONTHS.findIndex(m=>m.start>t.doy);if(H.cm<0)H.cm=0;H.csel=t.doy;}renderCal();}
 function calCss(){if(q('calcss'))return;const s=document.createElement('style');s.id='calcss';s.textContent=`
 .calw{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}@media(max-width:900px){.calw{grid-template-columns:1fr}}
 .calg{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.calg .wh{font:600 .78em Kurale,serif;text-align:center;color:#7a5a2a;padding:2px 0}
