@@ -49,7 +49,8 @@ const Cloud={
   c._upd=data[0].updated_at;return c;},
  async get(id){const {data,error}=await H.sb.from('rv_chars').select(H.acct?'id,owner,player,data,updated_at':'id,owner,data,updated_at').eq('id',id).maybeSingle();if(error||!data)return null;
   const x=Object.assign({},data.data,{id:data.id,_owner:H.acct?data.player:data.owner,_upd:data.updated_at});delete x._new;delete x._moved;return x;},
- async del(id){const {error}=await H.sb.from('rv_chars').update({archived:true}).eq('id',id);if(error)throw error;},
+ async del(id){const {data,error}=await H.sb.from('rv_chars').delete().eq('id',id).select('id');if(error)throw error;
+  if(!data||!data.length){const f=await Cloud.get(id);if(f)throw new Error('база не дала удалить: это может только владелец героя или мастер');}},
  async code(id){const {data}=await H.sb.rpc('rv_code',{cid:id});return data;},
  async claim(id,code){const {data}=await H.sb.rpc('rv_claim',{cid:id,code});return data;}};
 const Store=()=>H.mode==='cloud'?Cloud:Local;
