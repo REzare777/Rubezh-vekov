@@ -3,6 +3,7 @@
 -- Паролей в этом файле нет: при регистрации каждый вводит своё имя, свой пароль
 -- и пароль группы (игроков или мастера) — он решает, кем станет аккаунт.
 -- После запуска каждый, включая мастера, один раз регистрируется на сайте.
+-- Листы героев открывает только владелец и мастер; остальные видят героя во вкладке «Группа» кратко.
 
 create extension if not exists pgcrypto;
 
@@ -135,6 +136,19 @@ begin
 end $$;
 grant execute on function rv_upgrade(text) to authenticated;
 
+-- «Группа»: игроки видят героев друг друга только кратко (имя, народ, карьера, раны, портрет)
+create or replace function rv_party() returns table(id uuid, player uuid, pname text, pub jsonb, updated_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select c.id, c.player, p.name,
+         coalesce(c.data->'pub', '{}'::jsonb) || jsonb_build_object('name', c.data->>'name'),
+         c.updated_at
+  from rv_chars c left join rv_players p on p.id = c.player
+  where rv_role() is not null and not c.archived
+    and coalesce((c.data->>'gmOnly')::boolean, false) = false
+  order by c.created_at
+$$;
+grant execute on function rv_party() to authenticated;
+
 -- Старые функции: теперь работают через аккаунт
 create or replace function rv_code(cid uuid) returns text
 language sql stable security definer set search_path = public as $$
@@ -154,8 +168,7 @@ language sql security definer set search_path = public as $$ select null::text $
 -- Правила доступа к героям
 drop policy if exists rv_chars_read on rv_chars;
 create policy rv_chars_read on rv_chars for select using (
-  rv_role() is not null
-  and (coalesce((data->>'gmOnly')::boolean, false) = false or player = rv_player() or rv_role() = 'gm')
+  player = rv_player() or rv_role() = 'gm'
 );
 drop policy if exists rv_chars_insert on rv_chars;
 create policy rv_chars_insert on rv_chars for insert with check (

@@ -365,8 +365,14 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
 .warg{display:grid;grid-template-columns:1fr 1fr;gap:12px}.warside{border:1px solid rgba(165,120,44,.4);border-radius:8px;padding:8px;text-align:center}.warside.us{border-top:4px solid #2f5fa8}.warside.them{border-top:4px solid #8e2116}.warn{font-family:Kurale,serif;font-size:30px;min-width:52px}.warside.us .hpbar i{background:#2f5fa8}.warside.them .hpbar i{background:#8e2116}
 .gmt tr.hit td{background:rgba(166,124,0,.25)}.mdh{margin:12px 0 6px;color:#7a3a1a}.chase .corrn{color:#8e2116}
 .hbtag{display:inline-block;font-size:11px;padding:0 6px;border-radius:8px;background:#f6e2c4;color:#7a4a12;border:1px solid #d1a464;margin-left:4px}.hbtag.gm{background:#f3d6d2;color:#8e2116;border-color:#c98a80}
-</style>
 .lgf{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;max-width:420px}
 .parch .lgf label{margin:0}
 .card label.gmvis select{font:inherit;font-size:13px;padding:1px 4px;max-width:150px}
 .pgrp{margin:0 0 26px}.pgrp h3{color:#e2c27c;font-family:Kurale,serif;margin:0 0 10px;border-bottom:1px solid rgba(226,194,124,.25);padding-bottom:4px}.pgrp h3 small{font-size:.7em;color:#b9a27a;font-weight:normal;margin-left:6px}
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.pcard{display:flex;gap:14px;padding:14px 16px;align-items:flex-start}.pcard.mine{box-shadow:0 0 0 2px rgba(192,138,42,.6)}
+.pcard .pav{width:74px;height:92px;object-fit:cover;border:2px solid #8b6a3a;border-radius:4px;flex:none;background:#e8dcc0}.pcard .pav.none{display:flex;align-items:center;justify-content:center;font-size:28px;color:#8b6a3a}
+.pcard .nm{font-family:"Ruslan Display","Kurale",serif;font-size:21px;color:var(--rub);line-height:1.1}.pcard .pbody{min-width:0;flex:1}
+.pcard .pw{height:6px;background:rgba(90,60,30,.2);border-radius:3px;margin-top:8px;overflow:hidden}.pcard .pw span{display:block;height:100%}
+.pcard .who{font-size:12px;color:var(--ink2);margin-top:4px}
+</style>
