@@ -39,8 +39,8 @@ const Local={
  async del(id){localStorage.setItem('rv_heroes',JSON.stringify((await Local.list()).filter(x=>x.id!==id)));}};
 const Cloud={
  async list(){const {data,error}=await H.sb.from('rv_chars').select('id,owner,data,updated_at').eq('archived',false).order('created_at');if(error)throw error;
-  return data.map(r=>Object.assign({},r.data,{id:r.id,_owner:r.owner,_upd:r.updated_at}));},
- async save(c){const d=Object.assign({},c);delete d._owner;delete d._upd;delete d.id;
+  return data.map(r=>{const x=Object.assign({},r.data,{id:r.id,_owner:r.owner,_upd:r.updated_at});delete x._new;delete x._moved;return x;});},
+ async save(c){const d=Object.assign({},c);delete d._owner;delete d._upd;delete d.id;delete d._new;
   if(c._new){const {data,error}=await H.sb.from('rv_chars').insert({data:d}).select('id,owner').single();if(error)throw error;c.id=data.id;c._owner=data.owner;delete c._new;return c;}
   const {error}=await H.sb.from('rv_chars').update({data:d}).eq('id',c.id);if(error)throw error;return c;},
  async del(id){const {error}=await H.sb.from('rv_chars').update({archived:true}).eq('id',id);if(error)throw error;},

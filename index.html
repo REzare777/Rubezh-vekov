@@ -156,7 +156,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=8cfe80df"></script>
+<script id="mapdata" src="data.js?v=c1a89377"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -434,8 +434,8 @@ table.ch td:first-child,table.ch th:first-child{text-align:left}
 .card:hover{transform:translateY(-3px) rotate(-.3deg)}
 .card .nm{font-family:"Ruslan Display","Kurale",serif;font-size:23px;color:var(--rub);line-height:1.1}
 .card .who{font-size:12px;color:var(--ink2);margin-top:8px}
-.card .gmvis{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:6px;border-top:1px dashed rgba(90,60,30,.35);font-size:12.5px;color:var(--ink2);cursor:pointer}
-.card .gmvis input{margin:0}
+.card label.gmvis{display:flex;align-items:center;justify-content:flex-start;gap:8px;margin:8px 0 0;padding-top:6px;border-top:1px dashed rgba(90,60,30,.35);font:13px/1.3 inherit;font-family:inherit;text-transform:none;letter-spacing:0;color:var(--ink2);cursor:pointer;white-space:nowrap}
+.card label.gmvis input{margin:0;width:auto;flex:none}
 .seal{position:absolute;right:14px;top:12px;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#b33,#6e120c);box-shadow:0 2px 3px rgba(0,0,0,.4);color:#f0c9a0;font-size:15px;display:flex;align-items:center;justify-content:center;font-family:"Kurale"}
 .steps{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 18px}
 .steps div{flex:1;min-width:92px;text-align:center;padding:7px 4px;font-family:"Kurale",serif;font-size:13.5px;color:#cdb88f;border-bottom:2px solid #4c3d2c;cursor:pointer}
@@ -781,8 +781,8 @@ const Local={
  async del(id){localStorage.setItem('rv_heroes',JSON.stringify((await Local.list()).filter(x=>x.id!==id)));}};
 const Cloud={
  async list(){const {data,error}=await H.sb.from('rv_chars').select('id,owner,data,updated_at').eq('archived',false).order('created_at');if(error)throw error;
-  return data.map(r=>Object.assign({},r.data,{id:r.id,_owner:r.owner,_upd:r.updated_at}));},
- async save(c){const d=Object.assign({},c);delete d._owner;delete d._upd;delete d.id;
+  return data.map(r=>{const x=Object.assign({},r.data,{id:r.id,_owner:r.owner,_upd:r.updated_at});delete x._new;delete x._moved;return x;});},
+ async save(c){const d=Object.assign({},c);delete d._owner;delete d._upd;delete d.id;delete d._new;
   if(c._new){const {data,error}=await H.sb.from('rv_chars').insert({data:d}).select('id,owner').single();if(error)throw error;c.id=data.id;c._owner=data.owner;delete c._new;return c;}
   const {error}=await H.sb.from('rv_chars').update({data:d}).eq('id',c.id);if(error)throw error;return c;},
  async del(id){const {error}=await H.sb.from('rv_chars').update({archived:true}).eq('id',id);if(error)throw error;},
