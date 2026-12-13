@@ -144,7 +144,7 @@ async function refresh(soft){
   if(H.mode==='cloud'&&H.role==='gm'){try{H.trash=await Cloud.trash();}catch(e){H.trash=[];}}
   if(H.acct&&!isGM())await partyLoad();
   if(H.acct&&isGM()&&!soft&&!H.pubFilled){H.pubFilled=true;for(const c of H.list){if(!c.pub){try{await Cloud.save(c);}catch(e){}}}}
-  if(H.mode==='cloud'&&!soft){const n=await ownSync();if(n){H.list=await Store().list();if(!isGM())H.list=H.list.filter(c=>!c.gmOnly||c._owner===H.me);toast('Вернул тебе твоих героев: '+n);}}}catch(e){toast('Не удалось загрузить героев: '+(e.message||e));}
+  if(H.mode==='cloud'&&!soft){const n=await ownSync();if(n){H.list=await Store().list();if(!isGM())H.list=H.list.filter(c=>!c.gmOnly||c._owner===H.me);toast('Вернул тебе твоих героев: '+n);}}H.loadErr=null;}catch(e){H.loadErr=(e.message||String(e))+(e.code?' ['+e.code+']':'')+(e.details?' · '+e.details:'')+(e.hint?' · '+e.hint:'');console.warn('list',e);toast('Не удалось загрузить героев: '+H.loadErr);}
  if(H.view==='list')renderList();if(H.view==='gm')renderGM();
  else if(H.view==='sheet'&&H.cur&&soft){const n=H.list.find(x=>x.id===H.cur.id);if(n&&n._upd!==H.cur._upd){H.cur=n;renderSheet();}}}
 
@@ -250,6 +250,7 @@ function renderList(){
  const al=NP.filter(n=>n.tab==='h');if(al.length)h+='<h3 style="color:#e2c27c;font-family:Kurale;margin-top:28px">Спутники и союзники</h3><div class="ncards">'+al.map(npcCard).join('')+'</div>';}
  if(H.acct&&H.mode==='cloud'&&H.role!=='gm'&&typeof GM!=='undefined'&&GM)h=h.replace('</div>','</div><div class="parch" style="max-width:640px;margin-bottom:14px;border-color:#a33"><b>⚠ Ты вошёл в аккаунт игрока «'+E(H.user||'')+'».</b> Карты открыты как мастеру, но распоряжаться героями (передавать игрокам, видеть скрытых) может только аккаунт мастера. Нажми «👤 '+E(H.user||'')+'» → 3 и введи пароль мастера.</div>');
  if(H.mode==='local'&&window.RV_CLOUD&&window.RV_CLOUD.url)h=h.replace('</div>','</div><div class="parch warnbox" style="max-width:640px;margin-bottom:14px;border-color:#a33"><b>⚠ Нет связи с общей книгой.</b> Сейчас герои сохраняются <b>только в этом браузере</b> — мастер их не видит. <button class="btn s" id="h-retry">Подключиться снова</button>'+(H.cloudErr?'<div class="mut" style="font-size:12px">Причина: '+E(H.cloudErr)+'</div>':'')+'</div>');
+ if(H.loadErr)h=h.replace('</div>','</div><div class="parch" style="max-width:760px;margin-bottom:14px;border-color:#a33"><b>⚠ База не отдала список героев.</b> Список ниже может быть неполным или старым. Скинь мастеру/в чат этот текст:<div class="mut" style="font-family:monospace;font-size:12px;margin-top:6px;user-select:all">'+E(H.loadErr)+'</div></div>');
  q('hz').innerHTML=h;if(H.mode==='cloud'&&tab==='h')moveBox();
  if(q('h-retry'))q('h-retry').onclick=async()=>{q('h-retry').disabled=true;await cloudInit();await refresh();if(H.mode==='cloud')toast('Общая книга подключена');};
  q('hz').querySelectorAll('[data-ht]').forEach(t=>t.onclick=()=>{H.ltab=t.dataset.ht;renderList();});npcBind(q('hz'),renderList);
