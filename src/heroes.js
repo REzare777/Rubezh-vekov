@@ -71,7 +71,7 @@ const canEdit=c=>H.mode!=='cloud'||H.role==='gm'||!c._owner||c._owner===H.me;
 const isGM=()=>H.role==='gm'||(typeof GM!=='undefined'&&GM);
 
 async function refresh(soft){
- try{H.list=await Store().list();}catch(e){toast('Не удалось загрузить героев: '+(e.message||e));}
+ try{H.list=await Store().list();if(H.mode==='cloud'&&!isGM())H.list=H.list.filter(c=>!c.gmOnly||c._owner===H.me);}catch(e){toast('Не удалось загрузить героев: '+(e.message||e));}
  if(H.view==='list')renderList();if(H.view==='gm')renderGM();
  else if(H.view==='sheet'&&H.cur&&soft){const n=H.list.find(x=>x.id===H.cur.id);if(n&&n._upd!==H.cur._upd){H.cur=n;renderSheet();}}}
 
@@ -156,7 +156,7 @@ function renderList(){
  const mine=H.list.filter(c=>H.mode!=='cloud'||c._owner===H.me),other=H.list.filter(c=>!mine.includes(c));
  const card=c=>{const k=r.cmap[c.careerId],l=k?k.levels[(c.level||1)-1]:null,race=raceName(c);
   return '<div class="parch card" data-id="'+c.id+'"><div class="seal">'+(c.level||1)+'</div><div class="nm">'+E(c.name||'Безымянный')+'</div><div class="mut">'+E(race)+(l?' · '+E(l.name):'')+'</div>'+
-  '<div class="mut">'+(k?E(k.name)+' · '+stat(l.status):'')+'</div><div class="who">Опыт: '+((c.xp||{}).cur||0)+' · <span class="hp">❤ '+(c.wounds==null?maxWounds(c):c.wounds)+'/'+maxWounds(c)+'</span></div></div>';};
+  '<div class="mut">'+(k?E(k.name)+' · '+stat(l.status):'')+'</div><div class="who">Опыт: '+((c.xp||{}).cur||0)+' · <span class="hp">❤ '+(c.wounds==null?maxWounds(c):c.wounds)+'/'+maxWounds(c)+'</span></div>'+(isGM()&&H.mode==='cloud'&&c._owner===H.me?'<label class="gmvis" title="Видят ли игроки этого персонажа в своей Книге героев"><input type="checkbox" data-gmvis="'+c.id+'"'+(c.gmOnly?'':' checked')+'> '+(c.gmOnly?'🔒 только мой':'👁 игроки видят как спутника')+'</label>':'')+'</div>';};
  const gmT=isGM(),NP=gmT?npcLoad():[];if(!gmT)H.ltab='h';const tab=H.ltab||'h';
  if(gmT)h+='<div class="htabs"><span class="htab'+(tab==='h'?' on':'')+'" data-ht="h">⚔ Герои <small>'+(H.list.length+NP.filter(n=>n.tab==='h').length)+'</small></span><span class="htab'+(tab==='n'?' on':'')+'" data-ht="n">👹 Враги и НПС <small>'+NP.filter(n=>n.tab!=='h').length+'</small></span></div>';
  if(tab==='n'){const L=NP.filter(n=>n.tab!=='h');h+=L.length?'<div class="ncards">'+L.map(npcCard).join('')+'</div>':'<div class="parch" style="max-width:640px"><h2>Пока никого</h2><p>Открой бестиарий (🐺 слева), выбери существо и нажми «➜ В Книгу героев → во вкладку «Враги и НПС»». Здесь они живут между сессиями: раны, состояния, заметки. Кнопка «⚔ В бой» ставит их на экран мастера.</p></div>';}
@@ -167,6 +167,7 @@ function renderList(){
  const al=NP.filter(n=>n.tab==='h');if(al.length)h+='<h3 style="color:#e2c27c;font-family:Kurale;margin-top:28px">Спутники и союзники</h3><div class="ncards">'+al.map(npcCard).join('')+'</div>';}
  q('hz').innerHTML=h;if(H.mode==='cloud'&&tab==='h')moveBox();
  q('hz').querySelectorAll('[data-ht]').forEach(t=>t.onclick=()=>{H.ltab=t.dataset.ht;renderList();});npcBind(q('hz'),renderList);
+ q('hz').querySelectorAll('[data-gmvis]').forEach(i=>{i.onclick=e=>e.stopPropagation();i.parentNode.onclick=e=>e.stopPropagation();i.onchange=async()=>{const c=H.list.find(x=>x.id===i.dataset.gmvis);if(!c)return;c.gmOnly=!i.checked;try{await Store().save(c);toast(c.gmOnly?(c.name||'Персонаж')+' — только у мастера':(c.name||'Персонаж')+' — игроки видят как спутника');}catch(e){c.gmOnly=!c.gmOnly;toast('Не сохранилось: '+(e.message||e));}renderList();};});
  q('hz').querySelectorAll('.card').forEach(el=>el.onclick=()=>{H.cur=H.list.find(c=>c.id===el.dataset.id);H.adv=false;renderSheet();});
  q('h-new').onclick=()=>startWizard();
  if(q('h-claim'))q('h-claim').onclick=claimDlg;
