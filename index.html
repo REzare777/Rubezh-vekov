@@ -156,7 +156,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=aa8c8e5d"></script>
+<script id="mapdata" src="data.js?v=dd911461"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -1344,6 +1344,8 @@ function rollModsList(){const c=RL.c,r=R(),out=[];
  out.push({k:'diff',label:'Сложность: '+r.difficulty.find(d=>d[1]===RL.diff)[0],v:RL.diff,on:true,lock:true});
  if(c.mark&&c.mark.g==='slaanesh'&&(c.mark.wk||0)>0&&!c.mark.off)out.push({k:'mks',label:'💜 Метка не утолена',v:-10,on:true,lock:true});
  if((c.advantage||0)>0&&(RL.kind==='attack'||RL.combat))out.push({k:'adv',label:'Преимущество ×'+c.advantage,v:10*c.advantage,on:RL.adv});
+ if(RL.kind==='skill'&&/^(Рукопашный бой|Уклонение)/.test(String(RL.sel||'')))out.push({k:'gd',label:'🛡 Ушёл в защиту (стр. 158)',v:20,on:RL.mods.gd!=null?RL.mods.gd:!!c.guard});
+ if(RL.kind==='attack'&&(c.weapons||[])[RL.weapon]&&isRanged(c.weapons[RL.weapon]))out.push({k:'sm',label:'Цель сцепилась в ближнем бою (стр. 162)',v:-20,on:!!RL.mods.sm});
  if(RL.kind==='attack'&&c.aim&&(c.weapons||[])[RL.weapon]&&isRanged(c.weapons[RL.weapon]))out.push({k:'aim',label:'Прицелился заранее',v:20,on:RL.mods.aim!==false,once:true});
  if(RL.kind==='attack'){const w0=(c.weapons||[])[RL.weapon];if(w0&&isRanged(w0)&&skillKey(c,weaponSkill(w0))&&/меткое/.test(lc(w0.q||'')))out.push({k:'qacc',label:'«Меткое» оружие',v:10,on:true,lock:true});}
  if(RL.kind==='attack'&&RL.tsize==='L'&&heroSize(c)!=='L')out.push({k:'tL',label:'Цель крупная (огр): по ней легче попасть',v:10,on:true,lock:true});
@@ -1391,7 +1393,7 @@ function bindRoll(){const box=q('rollbox'),c=RL.c;
  box.querySelectorAll('[data-rw]').forEach(e=>e.onclick=()=>{RL.weapon=+e.dataset.rw;RL.opp=null;drawRoll();});
  box.querySelectorAll('[data-tz]').forEach(e=>e.onclick=()=>{RL.tsize=e.dataset.tz;drawRoll();});
  box.querySelectorAll('[data-rd]').forEach(e=>e.onclick=()=>{RL.diff=+e.dataset.rd;drawRoll();});
- box.querySelectorAll('[data-rm]').forEach(e=>e.onchange=()=>{const k=e.dataset.rm;if(k==='adv')RL.adv=e.checked;else if(k==='aim')RL.mods.aim=e.checked;else if(k[0]==='c'||k[0]==='o'||k==='dL'||k.startsWith('k_')||k.startsWith('tc_')||k.startsWith('t:')||k.startsWith('d:')||k.startsWith('m:')||k.startsWith('ma:'))RL.mods[k]=e.checked;else if(k[0]==='u')RL.custom[+k.slice(1)].on=e.checked;else if(k[0]==='p')RL.preset[+k.slice(1)].on=e.checked;drawRoll();});
+ box.querySelectorAll('[data-rm]').forEach(e=>e.onchange=()=>{const k=e.dataset.rm;if(k==='adv')RL.adv=e.checked;else if(k==='aim')RL.mods.aim=e.checked;else if(k==='gd'||k==='sm')RL.mods[k]=e.checked;else if(k[0]==='c'||k[0]==='o'||k==='dL'||k.startsWith('k_')||k.startsWith('tc_')||k.startsWith('t:')||k.startsWith('d:')||k.startsWith('m:')||k.startsWith('ma:'))RL.mods[k]=e.checked;else if(k[0]==='u')RL.custom[+k.slice(1)].on=e.checked;else if(k[0]==='p')RL.preset[+k.slice(1)].on=e.checked;drawRoll();});
  box.querySelectorAll('[data-rmd]').forEach(e=>e.onclick=()=>{RL.custom.splice(+e.dataset.rmd,1);drawRoll();});
  box.querySelectorAll('[data-cm]').forEach(e=>e.onchange=()=>{RL.mods['c'+e.dataset.cm]=e.checked;drawRoll();});
  box.querySelectorAll('[data-mv]').forEach(e=>e.onclick=()=>{RL.mv=(RL.mv||0)+(+e.dataset.mv);RL.ml=q('rl-ml').value;drawRoll();q('rl-ml').value=RL.ml||'';});
@@ -1427,10 +1429,11 @@ function doRoll(){const c=RL.c,r=R();const base0=rollTargetBase();if(base0==null
    if(opp&&!res.dmgNote)res.dmgNote='урон оружия + разница УУ ('+eff+')';}
   else{res.fumble=(dbl||(/опасн/.test(qs)&&(d%10===9||Math.floor(d/10)%10===9)))&&!ok;if(res.fumble&&!dbl)res.fumbleWhy='«Опасное»: девятка на кубике';res.boom=res.fumble&&d%2===0&&/пороход|инженер|взрыв/.test(lc(w.group||''));}
   if(mods.some(m=>m.label==='Прицелился заранее'))c.aim=false;}
- res.ok=win;if(!attack&&dbl){res.dS=ok;res.dF=!ok;}
+ if(attack&&!win&&!opp&&mods.some(m=>m.k==='sm')&&d<=T+20&&d<96)res.smHit=true;
+ res.ok=win;if(dbl&&!(attack&&!opp)){res.dS=ok;res.dF=!ok;}
  res.out=attack?(win?(res.crit?'Удачное попадание!':'Попадание'):(res.fumble?'Неудачный промах!':opp?(opp.win===null?'Ничья':'Удар отражён'):'Промах'))
   :opp?(opp.win===true?'Победа во встречной проверке':opp.win===false?'Поражение во встречной проверке':'Ничья'):outcomeLabel(ok?Math.max(0,sl):Math.min(-1,sl));
- if(!attack&&!opp&&dbl)res.out+=ok?' · удачный успех ✦':' · неудачный провал ✖';
+ if(!attack&&dbl&&!mgMode())res.out+=ok?' · невероятный успех ✦':' · ужасающий провал ✖';
  if(mgMode())mgResolve(res);
  RL.res=res;sendDiscord(c,res);(c.rolls=c.rolls||[]).unshift({t:Date.now(),w:res.what,d,T,sl,ok:win,o:res.out+(opp?' (vs '+opp.name+')':'')+(res.hit?' · '+res.hit.z:'')+(res.dmg!=null&&win?' · урон '+res.dmg:'')});c.rolls=c.rolls.slice(0,40);svc(c);
  drawRoll();}
@@ -1445,7 +1448,8 @@ function rollResultHtml(){const x=RL.res;const slT=(x.sl>0?'+':'')+x.sl;
  if(x.flip)h+='<p class="mut" style="text-align:center">Модификаторы уровня успеха '+(x.flip==='s'?'вытянули провал в <b>успех</b>':'превратили успех в <b>провал</b>')+'.</p>';
  if(x.over100)h+='<p class="mut" style="text-align:center">Значение выше 100: +'+x.over100+' УУ (стр. 151).</p>';
  h+=oppResultHtml(x);h+=mgResultHtml(x);
- if(!x.attack&&!x.mg&&(x.dS||x.dF))h+='<p class="mut" style="text-align:center">Дубль ('+String(x.d===100?'00':x.d).padStart(2,'0')+'): '+(x.dS?'<b>удачный успех</b> — ведущий может добавить приятный бонус':'<b>неудачный провал</b> — ведущий может добавить неприятность')+' (стр. 152).</p>';
+ if(!x.attack&&!x.mg&&(x.dS||x.dF))h+='<div class="note'+(x.dF?' warnn':'')+'" style="text-align:center">Дубль ('+String(x.d===100?'00':x.d).padStart(2,'0')+'): '+(x.dS?'<b>Невероятный успех!</b> По правилам нашего стола дубль работает в любой проверке: ведущий добавляет заметную удачу сверх обычного успеха':'<b>Ужасающий провал!</b> По правилам нашего стола дубль работает в любой проверке: ведущий добавляет заметную беду сверх обычного провала')+' (стр. 153).</div>';
+ if(x.smHit)h+='<div class="note warnn" style="text-align:center"><b>Шальной выстрел:</b> промах случился из-за штрафа −20 — пуля или стрела попадает в <b>противника цели</b> (случайного, если их несколько). Урон — по решению ведущего (стр. 162).</div>';
  if(RL.condRm&&x.rok&&condN(RL.c,RL.condRm))h+='<div class="note" style="text-align:center"><button class="btn s" id="rl-crm">Снять '+(1+Math.max(0,x.sl))+' — '+E(CMAP[RL.condRm].n)+'</button></div>';
  if(x.attack&&x.ok){h+='<div class="note" style="text-align:center">Зона попадания: <b>'+x.hit.z+'</b> <span class="mut">(перевёрнуто '+String(x.d%100).padStart(2,'0')+' → '+String(x.hit.v===100?'00':x.hit.v).padStart(2,'0')+')</span>'+(x.dmg!=null?'<br>Урон: <b>'+x.dmg+'</b> <span class="mut">= '+(x.dmgNote||'урон оружия + УУ')+(x.dmgTal?'; таланты: '+E(x.dmgTal):'')+'; цель вычтет РВ и КБ</span>':'')+(x.deathblow?'<br><b>Смертельный удар:</b> можешь шагнуть на место цели и атаковать другого, меньшего противника — до '+x.deathblow+' раз за ход, каждого не больше раза.':'')+'</div>';
   if(x.crit)h+='<div class="note warnn" style="text-align:center"><b>Удачное попадание:</b> противник получает травму'+(x.critWhy?' <span class="mut">('+E(x.critWhy)+')</span>':'')+'. <button class="btn s" id="rl-crit">🎲 Травма: '+x.hit.z+'</button><div id="rl-critr"></div></div>';
@@ -1479,6 +1483,8 @@ const ACTCAT=[
  {g:'def',n:'Уклонение',t:'resp',when:'Тебя атакуют в ближнем бою, или стреляют в пределах ближней дистанции оружия.',how:'Встречная проверка уклонения против атаки. Сбитым с ног или верхом — тяжёлая (−20).',test:'Уклонение',go:c=>({kind:'skill',sel:'Уклонение'})},
  {g:'def',n:'Защита другим навыком',t:'resp',when:'Ведущий позволяет ответить запугиванием, обаянием, лидерством и т. п.',how:'Встречная проверка выбранного навыка против атаки. Удачного попадания по атакующему такая защита не даёт.',test:'Любой навык',go:c=>({kind:'skill'})},
  {g:'prep',n:'Прицелиться',t:'act',when:'У тебя оружие дальнего боя и есть время.',how:'Тратит действие без проверки. Следующий выстрел получит +20. Отметка держится до выстрела.',fx:c=>{c.aim=true;},done:'Прицелился: +20 к следующему выстрелу'},
+ {g:'def',n:'Уход в защиту',t:'act',when:'Хочешь продержаться: тратишь действие на оборону (стр. 158, принято за нашим столом).',how:'Действие без проверки. До начала твоего следующего хода +20 ко всем проверкам защиты выбранным навыком (рукопашный бой или уклонение). Отметка снимается кнопкой в начале твоего хода.',fx:c=>{c.guard=true;},done:'Ушёл в защиту: +20 к защите до следующего хода'},
+ {g:'def',n:'Выйти из защиты',t:'free',when:'Начался твой новый ход, а ты уходил в защиту.',how:'Снимает бонус +20 от ухода в защиту.',fx:c=>{c.guard=false;},done:'Бонус защиты снят'},
  {g:'prep',n:'Перезарядка',t:'act',w:'ranged',when:'Оружие с достоинством «перезарядка (N)» разряжено.',how:'Продолжительная проверка стрельбы: накопи N уровней успеха (по броску за действие) — оружие заряжено. Без этого достоинства перезарядка не нужна.',test:'Стрельба',go:c=>({kind:'attack',weapon:rangedIdx(c),label:'Перезарядка'})},
  {g:'prep',n:'Перемещение',t:'move',when:'Каждый ход, вдобавок к действию.',how:'Шагом — до 2 × Скорость ярдов, бегом — до 4 × Скорость (бег тратит и действие). Подняться, если сбит с ног, — это всё перемещение хода.',info:c=>'Шаг: '+2*moveV(c)+' ярдов · бег: '+4*moveV(c)+' ярдов'},
  {g:'prep',n:'Выход из ближнего боя',t:'move',when:'Хочешь отойти от противника.',how:'Если у тебя больше преимущества, чем у противников, просто уходишь. Иначе — встречная проверка уклонения против их рукопашного боя; провал — остаёшься в бою.',test:'Уклонение',go:c=>({kind:'skill',sel:'Уклонение'})},
@@ -1952,7 +1958,7 @@ function hitDlg(o,t,done){const isH=t==='h',b=!isH&&o.bid?bGet(o.bid):null;
  let box=q('rollbox');if(!box){box=document.createElement('div');box.id='rollbox';document.body.appendChild(box);}box.className='rollwrap';
  const st={dmg:'',zone:'Торс',tb:TB0,ap:apOf('Торс'),noTB:false,noAP:false,res:null};
  const draw=()=>{const d=parseInt(st.dmg),tb=st.noTB?0:+st.tb||0,ap=st.noAP?0:+st.ap||0;let calc='';
-  if(!isNaN(d)){const raw=d-tb-ap,lost=Math.max(1,raw),w2=w0-lost;calc='<div class="dmgcalc">'+d+' − РВ '+tb+' − КБ '+ap+' = '+raw+(raw<1?' → <b>минимум 1</b>':'')+'<br>Теряет <b>'+lost+'</b> здоровья: '+w0+' → <b>'+Math.max(0,w2)+'</b>'+(w2<0?'<div class="note warnn" style="margin-top:6px">Здоровье уходит ниже нуля на '+(-w2)+': <b>сбит с ног и получает травму</b> (зона — '+E(st.zone)+')'+(-w2<tb?'; минус меньше РВ — к броску травмы −20':'')+'.</div>':'')+'</div>';}
+  if(!isNaN(d)){const raw=d-tb-ap,lost=Math.max(1,raw),w2=w0-lost;calc='<div class="dmgcalc">'+d+' − РВ '+tb+' − КБ '+ap+' = '+raw+(raw<1?' → <b>минимум 1</b>':'')+'<br>Теряет <b>'+lost+'</b> здоровья: '+w0+' → <b>'+Math.max(0,w2)+'</b>'+(w2<0?'<div class="note warnn" style="margin-top:6px">Здоровье уходит ниже нуля на '+(-w2)+': <b>сбит с ног и получает травму</b> (зона — '+E(st.zone)+')'+(-w2<tb?'; минус меньше РВ — к броску травмы −20':'')+'.'+(isH?'':'<br><b>Немедленная смерть</b> (наш стол, стр. 173): рядовой противник сразу <b>мёртв или без сознания</b> — на выбор ведущего, без броска травмы. Важным злодеям — как героям.')+'</div>':'')+'</div>';}
   box.innerHTML='<div class="parch rolld" style="max-width:460px"><button class="rm" id="dm-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:24px">💥 Урон: '+E(o.name||'—')+'</h2>'+
   (st.res?st.res:'<div class="grid g2"><div><label>Урон от удара</label><input id="dm-d" type="number" class="num" value="'+E(st.dmg)+'" style="font-size:22px"></div><div><label>Зона попадания</label><select id="dm-z">'+ZONES6.map(z=>'<option'+(z===st.zone?' selected':'')+'>'+z+'</option>').join('')+'</select></div>'+
   '<div><label>Рейтинг выносливости</label><input id="dm-tb" type="number" class="num" value="'+st.tb+'"'+(st.noTB?' disabled':'')+'><label class="cml"><input type="checkbox" id="dm-ntb"'+(st.noTB?' checked':'')+'> не защищает</label></div>'+
