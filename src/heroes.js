@@ -42,7 +42,13 @@ const Cloud={
   return data.map(r=>{const x=Object.assign({},r.data,{id:r.id,_owner:H.acct?r.player:r.owner,_upd:r.updated_at});delete x._new;delete x._moved;return x;});},
  async save(c){const d=Object.assign({},c);delete d._owner;delete d._upd;delete d.id;delete d._new;if(H.acct){try{d.pub=pubOf(c);c.pub=d.pub;}catch(e){}}
   if(c._new){const {data,error}=await H.sb.from('rv_chars').insert({data:d}).select(H.acct?'id,owner,player':'id,owner').single();if(error)throw error;c.id=data.id;c._owner=H.acct?data.player:data.owner;delete c._new;return c;}
-  const {error}=await H.sb.from('rv_chars').update({data:d}).eq('id',c.id);if(error)throw error;return c;},
+  let qy=H.sb.from('rv_chars').update({data:d}).eq('id',c.id);if(c._upd)qy=qy.eq('updated_at',c._upd);
+  const {data,error}=await qy.select('updated_at');if(error)throw error;
+  if(!data||!data.length){const f=await Cloud.get(c.id);if(!f)throw new Error('герой не найден или нет доступа');if(f._upd===c._upd)throw new Error('нет прав менять этого героя');
+   const e=new Error('лист уже изменили на другом устройстве');e.conflict=true;e.fresh=f;throw e;}
+  c._upd=data[0].updated_at;return c;},
+ async get(id){const {data,error}=await H.sb.from('rv_chars').select(H.acct?'id,owner,player,data,updated_at':'id,owner,data,updated_at').eq('id',id).maybeSingle();if(error||!data)return null;
+  const x=Object.assign({},data.data,{id:data.id,_owner:H.acct?data.player:data.owner,_upd:data.updated_at});delete x._new;delete x._moved;return x;},
  async del(id){const {error}=await H.sb.from('rv_chars').update({archived:true}).eq('id',id);if(error)throw error;},
  async code(id){const {data}=await H.sb.rpc('rv_code',{cid:id});return data;},
  async claim(id,code){const {data}=await H.sb.rpc('rv_claim',{cid:id,code});return data;}};
@@ -463,7 +469,12 @@ async function finishWiz(){const c=H.wiz.c;buildFinal();if(!c.name.trim()){toast
 
 /* ---------- лист героя ---------- */
 function save(){const c=H.cur;if(!c||!canEdit(c))return;clearTimeout(H.saveT);q('hsave')&&(q('hsave').textContent='сохраняю…');
- H.saveT=setTimeout(async()=>{try{await Store().save(c);q('hsave')&&(q('hsave').textContent='сохранено ✓');}catch(e){q('hsave')&&(q('hsave').textContent='ошибка сохранения');}},700);}
+ H.saveT=setTimeout(async()=>{try{await Store().save(c);q('hsave')&&(q('hsave').textContent='сохранено ✓');}catch(e){if(e.conflict){heroReplace(e.fresh);if(H.cur&&H.cur.id===e.fresh.id){H.cur=e.fresh;renderSheet();}toast('Лист только что изменили на другом устройстве (например, мастер выдал опыт). Показываю свежую версию — повтори своё последнее изменение.');}else{q('hsave')&&(q('hsave').textContent='ошибка сохранения');toast('Не сохранилось: '+(e.message||e));}}},700);}
+function heroReplace(f){const i=(H.list||[]).findIndex(x=>x.id===f.id);if(i>=0)H.list[i]=f;}
+/* опыт: начисляем на свежую версию героя, при столкновении — повторяем */
+async function xpApply(c,v,entry){if(H.mode!=='cloud'){c.xp=c.xp||{cur:0,spent:0};c.xp.cur=Math.max(0,(c.xp.cur||0)+v);(c.log=c.log||[]).push(Object.assign({t:Date.now(),x:v,g:1},entry));await Store().save(c);return c;}
+ let cur=c;for(let k=0;k<4;k++){const f=await Cloud.get(cur.id)||cur;f.xp=f.xp||{cur:0,spent:0};f.xp.cur=Math.max(0,(f.xp.cur||0)+v);(f.log=f.log||[]).push(Object.assign({t:Date.now(),x:v,g:1},entry));
+  try{await Cloud.save(f);heroReplace(f);if(H.cur&&H.cur.id===f.id)H.cur=f;return f;}catch(e){if(!e.conflict)throw e;cur=e.fresh;}}throw new Error('не удалось — лист постоянно меняется, попробуй ещё раз');}
 function spend(cost,what,u){const c=H.cur;if((c.xp.cur||0)<cost){toast('Не хватает опыта: нужно '+cost);return false;}c.xp.cur-=cost;c.xp.spent=(c.xp.spent||0)+cost;(c.log=c.log||[]).push({t:Date.now(),x:-cost,w:what,u:u||null});return true;}
 /* отмена трат опыта: у каждой цели отменяется только последнее вложение, чтобы вернулась верная цена */
 function undoKey(u){return u?u.k+':'+(u.i!=null?u.i:u.s||u.t||''):'';}
@@ -623,9 +634,9 @@ function bindSheet(){const c=H.cur,r=R(),S=q('sheet');
  if(q('s-smg'))q('s-smg').onclick=()=>mgPick(c,{title:'Заклинания и молитвы для: '+(c.name||'героя')},renderSheet);
  q('hz').querySelectorAll('[data-mi]').forEach(b=>b.onclick=()=>mgInfo(b.dataset.mi));mgSheetBind(c,q('hz'));if(q('s-frz'))q('s-frz').onclick=()=>{if(c.frenzy){c.frenzy=false;condSet(c,'fatig',condN(c,'fatig')+1);toast('Ярость прошла: +1 Усталость');}else{c.frenzy=true;toast('🔥 В ярости');}save();renderSheet();};cqBind(c,q('hz'));markBind(c,q('hz'));starBind(c,q('hz'));baBind(c,q('hz'));inBind(c,q('hz'));
  if(q('s-sadd'))q('s-sadd').onclick=()=>{(c.spells=c.spells||[]).push({name:'',cn:'',range:'',target:'',dur:'',eff:''});save();renderSheet();};
- if(q('s-xptake'))q('s-xptake').onclick=()=>{const v=Math.abs(parseInt(prompt('Сколько опыта забрать? (снимается со свободного)')||'0'));if(!v)return;if(v>(c.xp.cur||0)){toast('Свободного опыта только '+(c.xp.cur||0)+'. Сначала отмени траты в журнале.');return;}c.xp.cur-=v;(c.log=c.log||[]).push({t:Date.now(),x:-v,w:'забрано мастером',g:1});save();renderSheet();};
+ if(q('s-xptake'))q('s-xptake').onclick=async()=>{const v=Math.abs(parseInt(prompt('Сколько опыта забрать? (снимается со свободного)')||'0'));if(!v)return;if(v>(c.xp.cur||0)){toast('Свободного опыта только '+(c.xp.cur||0)+'. Сначала отмени траты в журнале.');return;}clearTimeout(H.saveT);try{const f=await xpApply(c,-v,{w:'забрано мастером'});H.cur=f;renderSheet();toast('−'+v+' опыта — сохранено');}catch(e){toast('Не сохранилось: '+(e.message||e));}};
  if(q('s-xplog'))q('s-xplog').onclick=()=>{q('s-xpmenu').classList.add('hidden');xpLogDlg(c);};
- if(q('s-xpgive'))q('s-xpgive').onclick=()=>{const v=parseInt(prompt('Сколько опыта выдать? (можно с минусом)')||'0');if(!v)return;c.xp.cur=(c.xp.cur||0)+v;(c.log=c.log||[]).push({t:Date.now(),x:v,w:v<0?'забрано мастером':'выдано мастером',g:1});save();renderSheet();};
+ if(q('s-xpgive'))q('s-xpgive').onclick=async()=>{const v=parseInt(prompt('Сколько опыта выдать? (можно с минусом)')||'0');if(!v)return;clearTimeout(H.saveT);try{const f=await xpApply(c,v,{w:v<0?'забрано мастером':'выдано мастером'});H.cur=f;renderSheet();toast((v>0?'+':'')+v+' опыта — сохранено');}catch(e){toast('Не сохранилось: '+(e.message||e));}};
  if(q('s-car'))q('s-car').onclick=careerDlg;
  if(canEdit(c))bindActions(c);}
 function dmgDlg(c){const r=R(),AP=apByLoc(c),TB=B(chVal(c,3));

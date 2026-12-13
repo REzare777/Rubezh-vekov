@@ -44,7 +44,7 @@ function endRound(o,X){const m=[];let w=o.wounds==null?X.maxW:o.wounds;
  return m;}
 function heroX(c,rnd){return {TB:B(chVal(c,3)),AP:minAP(c),maxW:maxWounds(c),rnd};}
 H.st=H.st||new Map();
-function heroSave(c){if(!canEdit(c))return;if(c===H.cur)return save();clearTimeout(H.st.get(c.id));H.st.set(c.id,setTimeout(()=>Store().save(c).catch(e=>toast('Не сохранилось: '+(e.message||e))),500));}
+function heroSave(c){if(!canEdit(c))return;if(c===H.cur)return save();clearTimeout(H.st.get(c.id));H.st.set(c.id,setTimeout(()=>Store().save(c).catch(e=>{if(e.conflict){heroReplace(e.fresh);toast('«'+(c.name||'Герой')+'» только что изменили на другом устройстве — взял свежую версию, повтори изменение');}else toast('Не сохранилось: '+(e.message||e));}),500));}
 function msgDlg(title,lines){let box=q('rollbox');if(!box){box=document.createElement('div');box.id='rollbox';document.body.appendChild(box);}box.className='rollwrap';
  box.innerHTML='<div class="parch rolld"><button class="rm" id="mg-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:24px">'+E(title)+'</h2>'+(Array.isArray(lines)?'<ul class="eorl">'+lines.map(l=>'<li>'+E(l)+'</li>').join('')+'</ul>':lines)+'<div class="rowx" style="justify-content:center;margin-top:12px"><button class="btn" id="mg-ok">Понятно</button></div></div>';
  const cl=()=>box.remove();q('mg-x').onclick=q('mg-ok').onclick=cl;box.onclick=e=>{if(e.target===box)cl();};}
@@ -201,12 +201,13 @@ function jEdit(id){H.view='journal';const L=jLoad(),s=L.find(x=>x.id===id);if(!s
  q('hz').querySelectorAll('input,textarea').forEach(i=>i.onchange=grab);
  q('j-back').onclick=()=>{grab();renderJournal();};
  if(q('j-fill'))q('j-fill').onclick=()=>{const v=q('j-all').value;document.querySelectorAll('[data-jv]').forEach(i=>i.value=v);grab();};
- if(q('j-apply'))q('j-apply').onclick=()=>{const t=grab();const ent=Object.entries(t.xp||{}).filter(([,x])=>+x.v);if(!ent.length){toast('Впиши опыт хотя бы одному герою');return;}
+ if(q('j-apply'))q('j-apply').onclick=async()=>{const t=grab();const ent=Object.entries(t.xp||{}).filter(([,x])=>+x.v);if(!ent.length){toast('Впиши опыт хотя бы одному герою');return;}
   if(!confirm('Начислить опыт: '+ent.map(([cid,x])=>((H.list.find(c=>c.id===cid)||{}).name||x.name)+' +'+x.v).join(', ')+'?'))return;
-  ent.forEach(([cid,x])=>{const c=H.list.find(h=>h.id===cid);if(!c)return;c.xp=c.xp||{cur:0,spent:0};c.xp.cur=(c.xp.cur||0)+(+x.v);(c.log=c.log||[]).push({t:Date.now(),x:+x.v,w:'Сессия '+t.n+((x.why||t.why)?': '+(x.why||t.why):''),g:1,ses:t.id});heroSave(c);});
-  const L2=jLoad(),u=L2.find(z=>z.id===id);u.applied=true;jSave(L2);toast('Опыт начислен');jEdit(id);};
- if(q('j-undo'))q('j-undo').onclick=()=>{const t=jLoad().find(z=>z.id===id);if(!confirm('Забрать начисленный за эту сессию опыт обратно?'))return;let short=[];
-  Object.entries(t.xp||{}).forEach(([cid,x])=>{const c=H.list.find(h=>h.id===cid);if(!c||!+x.v)return;if((c.xp.cur||0)<+x.v)short.push(c.name);c.xp.cur=Math.max(0,(c.xp.cur||0)-(+x.v));(c.log=c.log||[]).push({t:Date.now(),x:-(+x.v),w:'отмена: Сессия '+t.n,g:1});heroSave(c);});
+  q('j-apply').disabled=true;const bad=[];let ok=0;
+  for(const [cid,x] of ent){const c=H.list.find(h=>h.id===cid);if(!c){bad.push(x.name+' (не найден)');continue;}try{await xpApply(c,+x.v,{w:'Сессия '+t.n+((x.why||t.why)?': '+(x.why||t.why):''),ses:t.id});ok++;}catch(e){bad.push((c.name||'?')+': '+(e.message||e));}}
+  const L2=jLoad(),u=L2.find(z=>z.id===id);u.applied=ok>0;jSave(L2);if(bad.length)alert('Начислено героям: '+ok+'.\n\nНе получилось:\n'+bad.join('\n'));else toast('Опыт начислен и сохранён: '+ok+' героям');jEdit(id);};
+ if(q('j-undo'))q('j-undo').onclick=async()=>{const t=jLoad().find(z=>z.id===id);if(!confirm('Забрать начисленный за эту сессию опыт обратно?'))return;let short=[];
+  for(const [cid,x] of Object.entries(t.xp||{})){const c=H.list.find(h=>h.id===cid);if(!c||!+x.v)continue;if((c.xp&&c.xp.cur||0)<+x.v)short.push(c.name);try{await xpApply(c,-(+x.v),{w:'отмена: Сессия '+t.n});}catch(e){short.push((c.name||'?')+' — не сохранилось');}}
   const L2=jLoad(),u=L2.find(z=>z.id===id);u.applied=false;jSave(L2);if(short.length)toast('У '+short.join(', ')+' часть опыта уже потрачена — свободный опыт обнулён');jEdit(id);};
  q('j-md').onclick=()=>{const t=grab();dl('Сессия '+t.n+'.md',jMD(t),'text/markdown');};
  if(q('j-del'))q('j-del').onclick=()=>{if(!confirm('Удалить запись о сессии? Начисленный опыт останется у героев.'))return;jSave(jLoad().filter(z=>z.id!==id));renderJournal();};}
