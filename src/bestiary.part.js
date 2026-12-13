@@ -157,7 +157,34 @@ function npcCard(n){const b=bOf(n),A=bArt(),art=A[n.bid],w=n.wounds==null?+n.wm|
   hpBlock(w,+n.wm||0,'n'+n.id).replace(/data-hp="n([^:]+):/g,'data-nw="$1:')+'<div class="nrow"><button class="btn g s" data-ndm="'+n.id+'">💥 Урон</button>'+(n.fight?'<span class="ntag">⚔ в бою</span>':'')+'</div>'+
   '<input class="nnote" data-nf="'+n.id+':note" value="'+E(n.note||'')+'" placeholder="заметка: кто он, где встречен…">'+
   '<div class="nrow">'+(b?'<button class="btn s" data-nr="'+n.id+'" title="Бросок">🎲</button><button class="btn g s" data-ned="'+n.id+'" title="Править характеристики, черты, навыки">✎</button><button class="btn g s" data-nb="'+n.id+'" title="Открыть в бестиарии">📜</button>':'')+'<button class="btn g s" data-nfi="'+n.id+'">'+(n.fight?'Из боя':'⚔ В бой')+'</button><button class="btn g s" data-nt="'+n.id+'" title="Перенести в другую вкладку">⇄ '+(n.tab==='h'?'к врагам':'к героям')+'</button><button class="rm" data-nx="'+n.id+'" title="Удалить">✕</button></div></div></div>';}
+/* карточка экземпляра: всё о существе в одном окне */
+function npcOpen(n,after){const b=bOf(n);if(!b){toast('Существо удалено из бестиария');return;}
+ const A=bArt(),art=A[n.bid],W=bWeapons(b),ap=bArmour(b),m=+n.wm||+b.ch[11]||0,w=n.wounds==null?m:n.wounds;
+ let box=q('rollbox');if(!box){box=document.createElement('div');box.id='rollbox';document.body.appendChild(box);}box.className='rollwrap';
+ let h='<div class="parch rolld bcard" style="max-width:860px"><button class="rm" id="no-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button>'+
+  '<div class="bhead">'+(art?'<img class="bart" src="'+art+'">':'<div class="bart none">'+E((n.name||'?')[0])+'</div>')+'<div style="flex:1"><h2 style="margin:0">'+E(n.name||b.n)+'</h2><div class="mut">'+E(b.g+' · '+b.n)+(n.ov?' · <b>изменён</b>':'')+(n.fight?' · <span class="ntag">⚔ в бою</span>':'')+'</div>'+
+  '<div class="rowx" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button class="btn" id="no-roll">🎲 Бросок</button><button class="btn g" id="no-dmg">💥 Урон</button><button class="btn g" id="no-ed">✎ Править</button><button class="btn g" id="no-fi">'+(n.fight?'Из боя':'⚔ В бой')+'</button></div></div></div>';
+ h+=bStatTable(Object.assign({},b,{ch:b.ch.map((v,i)=>i===11?(w+' / '+m):v)}));
+ h+='<div class="bsum mut">Бонус силы '+B(b.ch[3]||0)+' · Бонус выносливости '+B(b.ch[4]||0)+' · Броня '+ap+' · Размер: '+SIZE_N[bSize(b)]+'</div>';
+ if(W.length)h+='<h3><span>Атаки</span></h3><div class="rowx" style="flex-wrap:wrap;gap:6px">'+W.map((x,i)=>'<span class="opt" data-now="'+i+'">🎲 '+E(x.name)+' <b>урон '+E(x.dmg.replace('+',''))+'</b></span>').join('')+'</div>';
+ h+='<h3><span>Черты</span></h3><div class="btrs">'+bTraitRows(b.tr,'main',b)+'</div>';
+ if((b.opt||[]).length)h+='<h3><span>Дополнительные черты</span></h3><div class="mut" style="font-size:12.5px;margin-bottom:4px">Добавить их этому существу можно в «✎ Править».</div><div class="btrs">'+bTraitRows(b.opt,'',b)+'</div>';
+ if(b.sk&&Object.keys(b.sk).length)h+='<h3><span>Навыки</span></h3><div class="rowx" style="flex-wrap:wrap;gap:6px">'+Object.keys(b.sk).map(s=>'<span class="opt" data-nok="'+E(s)+'">'+E(s)+' <b>'+b.sk[s]+'</b></span>').join('')+'</div>';
+ if((b.tal||[]).length)h+='<h3><span>Таланты</span></h3><p>'+E(b.tal.join(', '))+'</p>';
+ if(b.eq)h+='<h3><span>Имущество</span></h3><p>'+E(b.eq)+'</p>';
+ if(n.note)h+='<div class="note"><b>Заметка:</b> '+E(n.note)+'</div>';
+ if(b.note)h+='<div class="note">'+E(b.note)+'</div>';
+ box.innerHTML=h+'</div>';
+ const close=()=>box.remove(),re=()=>{after&&after();if(q('rollbox')===box)npcOpen(n,after);};
+ box.onclick=e=>{if(e.target===box)close();};q('no-x').onclick=close;
+ q('no-roll').onclick=()=>{close();bRoll(b,n);};
+ q('no-dmg').onclick=()=>{close();hitDlg(n,'f',after);};
+ q('no-ed').onclick=()=>{close();bEdit(b,{npc:n,after:()=>{after&&after();npcOpen(n,after);}});};
+ q('no-fi').onclick=()=>{n.fight=!n.fight;npcSave();toast(n.fight?n.name+' — на экране мастера':n.name+' убран из боя');re();};
+ box.querySelectorAll('[data-now]').forEach(e=>e.onclick=()=>{close();openRoll(bProxy(b,n),{kind:'attack',weapon:+e.dataset.now,combat:true});});
+ box.querySelectorAll('[data-nok]').forEach(e=>e.onclick=()=>{close();openRoll(bProxy(b,n),{kind:'skill',sel:e.dataset.nok});});}
 function npcBind(Z,after){const L=npcLoad(),f=id=>L.find(x=>x.id===id);
+ Z.querySelectorAll('.ncard[data-nid]').forEach(c=>{c.style.cursor='pointer';c.title='Открыть карточку';c.onclick=e=>{if(e.target.closest('input,button,select,textarea,a,label'))return;const n=f(c.dataset.nid);if(n)npcOpen(n,after);};});
  Z.querySelectorAll('[data-nf]').forEach(i=>i.onchange=()=>{const [id,k]=i.dataset.nf.split(':'),n=f(id);if(n){n[k]=i.value;npcSave();}});
  Z.querySelectorAll('[data-nw]').forEach(b=>b.onclick=()=>{const [id,d]=b.dataset.nw.split(':'),n=f(id);if(!n)return;const wm=+n.wm||0,w=n.wounds==null?wm:n.wounds;n.wounds=Math.max(0,Math.min(wm||999,w+(+d)));npcSave();after();});
  Z.querySelectorAll('[data-ndm]').forEach(b=>b.onclick=()=>{const n=f(b.dataset.ndm);if(n)hitDlg(n,'f',after);});
