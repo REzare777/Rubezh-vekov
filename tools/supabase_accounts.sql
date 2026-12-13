@@ -124,6 +124,17 @@ begin
   return found;
 end $$;
 
+-- Сделать свой аккаунт мастерским, введя пароль мастера
+create or replace function rv_upgrade(gpw text) returns boolean
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if rv_player() is null then return false; end if;
+  if not exists (select 1 from rv_secrets where role = 'gm' and hash = crypt(gpw, hash)) then return false; end if;
+  update rv_players set role = 'gm' where id = rv_player();
+  return true;
+end $$;
+grant execute on function rv_upgrade(text) to authenticated;
+
 -- Старые функции: теперь работают через аккаунт
 create or replace function rv_code(cid uuid) returns text
 language sql stable security definer set search_path = public as $$
