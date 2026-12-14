@@ -156,7 +156,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=fa2c5000"></script>
+<script id="mapdata" src="data.js?v=b7aa3300"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -2217,7 +2217,7 @@ function bCardMini(x,A){return '<a href="#" class="parch bcardm" data-bs="'+E(x.
 function renderBest(){H.view='best';const all=bAll().filter(x=>!x.hid),A=bArt(),Bq=H.bq||'',Bg=H.bg||'';
  const b=H.bopen?bEff(bGet(H.bsel)):null;if(!b)H.bopen=false;
  let crumbs='<a href="#" data-bcat="">Каталоги</a>'+(Bg?Bg.split(BSEP).map((s,i,a)=>' › <a href="#" data-bcat="'+E(a.slice(0,i+1).join(BSEP))+'">'+E(s)+'</a>').join(''):'')+(b?' › '+E(b.n):'');
- let h=(gmSecretOK()?'':'<div class="parch" style="padding:8px 14px;margin-bottom:10px"><span class="mut">Сюжетные враги скрыты: данные мастера не открыты.</span> <button class="btn g s" id="bs-sec">🔑 Открыть</button></div>')+'<div class="hbar"><h1>Бестиарий</h1><button class="btn g s" id="bs-gm">🛡 Экран мастера</button> <button class="btn g s" id="bs-new">+ Своё существо</button><span class="sp"></span><input id="bs-q" placeholder="🔍 Найти: имя, черта…" value="'+E(Bq)+'" style="width:240px"></div>';
+ let h='<div class="hbar"><h1>Бестиарий</h1><button class="btn g s" id="bs-gm">🛡 Экран мастера</button> <button class="btn g s" id="bs-new">+ Своё существо</button><span class="sp"></span><input id="bs-q" placeholder="🔍 Найти: имя, черта…" value="'+E(Bq)+'" style="width:240px"></div>';
  const backL=b?(H.bq?'← К результатам поиска':'← Назад к «'+E(bLast(Bg||b.g))+'»'):Bq?'✕ Сбросить поиск':Bg?(Bg.includes(BSEP)?'← Назад к «'+E(bLast(Bg.split(BSEP).slice(0,-1).join(BSEP)))+'»':'← Все каталоги'):'';
  h+='<div class="bcrumb">'+(backL?'<button class="btn bback" id="bs-up">'+backL+'</button>':'')+crumbs+'</div>';
  if(b)h+=bDetail(b,A);
