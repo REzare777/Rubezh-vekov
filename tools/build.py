@@ -65,7 +65,7 @@ def encrypt_maps(D, K):
             data = open(P('private', 'maps_src', src), 'rb').read()
             key = ub64u(K['gm_maps'])
             iv = hashlib.sha256(key + data).digest()[:12]
-            name = 'q-' + Q['id'] + '-' + M['id'] + '.bin'
+            name = 'q-' + Q['id'] + '-' + M['id'] + '-' + hashlib.sha256(data).hexdigest()[:8] + '.bin'
             open(P('maps', name), 'wb').write(iv + AESGCM(key).encrypt(iv, data, None))
             M['img'] = 'maps/' + name; M['k'] = K['gm_maps']
 
