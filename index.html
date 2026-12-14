@@ -156,7 +156,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=3cf723b7"></script>
+<script id="mapdata" src="data.js?v=eb854d1a"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -798,6 +798,7 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
 .qnote{margin-bottom:10px}.qmded{font-family:ui-monospace,Consolas,monospace;font-size:13.5px;line-height:1.45}
 @media(max-width:800px){.qside{grid-template-columns:1fr}.qnav{position:static;flex-direction:row;flex-wrap:wrap}.qnpcs,.qnpcs.sm,.qscales{grid-template-columns:1fr}}
 .qlink summary .qstsel{width:130px!important;flex:none}.qlink summary .qses{width:110px!important;flex:none}.parch .qdef input,.parch .qcl input{width:auto!important;display:inline-block;margin:0 6px 0 0;vertical-align:middle}.qlt small.qsg{font-style:italic;color:#5a4a30;margin-top:2px}
+.qport{width:84px;height:84px;object-fit:cover;border-radius:8px;border:2px solid #8a6a3a;cursor:zoom-in;flex:none}.qnpcs.sm .qport{width:64px;height:64px}.qnpc.qdrag{box-shadow:0 0 0 3px #4f7a3a inset}.qartg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.qartg figure{margin:0}.qartg img{width:100%;border-radius:6px;cursor:zoom-in;display:block}.qartg figcaption{display:flex;gap:6px;justify-content:space-between;margin-top:6px}
 </style>
 <script id="heroes-js">
 /* ===== Книга героев: создание и листы персонажей WFRP 4e ===== */
@@ -3428,6 +3429,10 @@ function qTabNpc(Z,Q,tier){const L=qItems(Q.id,'npc',Q.npcs).filter(n=>!n.del&&(
  Z.querySelectorAll('[data-qnp]').forEach(b=>b.onclick=()=>{const n=find(b.dataset.qnp),s=qNpcStat(n);
   const tpl=s||{id:'q-'+Q.id+'-'+n.id,n:n.name+' — '+(n.role||''),g:'Задания / '+Q.t,src:'Кампания «Рубеж веков»',ch:[4,30,30,30,30,30,30,30,30,30,30,12],tr:[],opt:[],sk:{},tal:[],eq:'',st:'',note:''};
   bEdit(tpl,{title:'Профиль: '+n.name,hint:'Профиль НПС задания. Правка сохраняется в задании'+(n.bid?' и заменяет запись в бестиарии':'')+'.',save:async nb=>{nb.id=tpl.id;nb.g=tpl.g;nb.src=tpl.src||'Кампания «Рубеж веков»';delete nb.custom;await qPatch(Q.id,'npc',n.id,{stat:nb});renderQuests();}});});
+ Z.querySelectorAll('[data-qna]').forEach(b=>b.onclick=()=>qPickArt(Q,find(b.dataset.qna)));
+ Z.querySelectorAll('[data-qav]').forEach(b=>b.onclick=()=>qArtView(Q,find(b.dataset.qav)));
+ Z.querySelectorAll('[data-qdrop]').forEach(el=>{el.ondragover=e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();el.classList.add('qdrag');}};el.ondragleave=()=>el.classList.remove('qdrag');
+  el.ondrop=e=>{e.preventDefault();el.classList.remove('qdrag');const fs=[...e.dataTransfer.files].filter(f=>/^image\//.test(f.type));if(fs.length)qAddArts(Q,find(el.dataset.qdrop),fs);};});
  q('q-nadd').onclick=()=>qEditNpc(Q,{id:qNew(),name:'',role:'',tier,grp:G[0]||'',md:'',_new:true});qBindHidden(Z,Q);
  if(H.qsec)setTimeout(()=>{const el=document.getElementById('q-'+H.qsec);if(el)el.classList.add('qhl');},10);}
 function qNpcCard(Q,n,tier){const s=qNpcStat(n);let st='';
@@ -3435,7 +3440,20 @@ function qNpcCard(Q,n,tier){const s=qNpcStat(n);let st='';
   '<div class="mut" style="font-size:12.5px">Броня '+bArmour(s)+'</div><div style="margin:4px 0">'+bChips(s.tr)+'</div>'+((s.tal||[]).length?'<div><b>Таланты:</b> '+E(s.tal.join(', '))+'</div>':'')+(Object.keys(s.sk||{}).length?'<div class="mut" style="font-size:13px"><b>Навыки:</b> '+E(Object.entries(s.sk).map(([k,v])=>k+' '+v).join(', '))+'</div>':'')+(s.eq?'<div class="mut" style="font-size:13px"><b>Имущество:</b> '+E(s.eq)+'</div>':'')+(s.note?'<div class="mut" style="font-size:13px;margin-top:4px">'+E(s.note)+'</div>':'')+
   '<div class="rowx" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn s" data-qnr="'+E(n.id)+'">🎲 Бросок</button><button class="btn g s" data-qnf="'+E(n.id)+'">⚔ В бой</button><button class="btn g s" data-qnn="'+E(n.id)+'">➕ Во «Враги и НПС»</button><button class="btn g s" data-qnp="'+E(n.id)+'">✎ Профиль</button></div></details>';}
  else if(tier==='main')st='<button class="btn g s" data-qnp="'+E(n.id)+'" style="margin-top:6px">＋ Боевой профиль</button>';
- return '<div class="parch qnpc" id="q-'+E(n.id)+'"><div class="qhd"><div><h3>'+E(n.name)+'</h3><div class="mut">'+E(n.role||'')+'</div></div>'+(n._mod&&!n._new?'<span class="ctag fut">изменено</span>':'')+'<span class="sp" style="flex:1"></span><button class="btn g s" data-qne="'+E(n.id)+'">✎</button></div>'+qMd(n.md,Q,'n:'+n.id)+st+'</div>';}
+ const ar=qArts(Q,n);return '<div class="parch qnpc" id="q-'+E(n.id)+'" data-qdrop="'+E(n.id)+'"><div class="qhd">'+(ar.length?'<img class="qport" src="'+ar[0]+'" data-qav="'+E(n.id)+'" title="Открыть арты ('+ar.length+')">':'')+'<div><h3>'+E(n.name)+'</h3><div class="mut">'+E(n.role||'')+'</div>'+(ar.length>1?'<div class="mut" style="font-size:12px">артов: '+ar.length+'</div>':'')+'</div>'+(n._mod&&!n._new?'<span class="ctag fut">изменено</span>':'')+'<span class="sp" style="flex:1"></span><button class="btn g s" data-qna="'+E(n.id)+'" title="Добавить арт (можно перетащить картинку на карточку)">🖼'+(ar.length?'':' Арт')+'</button><button class="btn g s" data-qne="'+E(n.id)+'">✎</button></div>'+qMd(n.md,Q,'n:'+n.id)+st+'</div>';}
+/* арты НПС: хранятся в задании (общая база мастера), сжимаются до 640 px */
+function qArts(Q,n){const o=QS.o[Q.id+'/art/'+n.id];return o&&Array.isArray(o.imgs)?o.imgs:[];}
+function qShrink(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,640/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(img,0,0,cv.width,cv.height);ok(cv.toDataURL('image/jpeg',.82));};img.onerror=no;img.src=r.result;};r.onerror=no;r.readAsDataURL(f);});}
+async function qAddArts(Q,n,files){if(!n)return;toast('Сохраняю арт…');try{const L=qArts(Q,n).slice();for(const f of files)L.push(await qShrink(f));await qSaveArts(Q,n,L);toast('Арт добавлен: '+n.name);}catch(e){toast('Не получилось прочитать картинку');}}
+async function qSaveArts(Q,n,L){await qSet(Q.id+'/art/'+n.id,L.length?{imgs:L}:null);
+ const s=qNpcStat(n);if(s){const A=bArt();if(L.length)A[s.id]=L[0];else delete A[s.id];bArtSave(A);}renderQuests();}
+function qPickArt(Q,n){const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;i.onchange=()=>{const fs=[...i.files];if(fs.length)qAddArts(Q,n,fs);};i.click();}
+function qArtView(Q,n){const L=qArts(Q,n);let box=q('rollbox');if(!box){box=document.createElement('div');box.id='rollbox';document.body.appendChild(box);}box.className='rollwrap';
+ box.innerHTML='<div class="parch rolld" style="max-width:1100px;width:96vw"><button class="rm" id="qa-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:24px">'+E(n.name)+' — арты</h2><div class="qartg">'+L.map((u,i)=>'<figure><img src="'+u+'" data-qbig="'+i+'"><figcaption>'+(i?'<button class="btn g s" data-qmain="'+i+'">★ Главный</button>':'<span class="mut">главный</span>')+'<button class="btn g s" data-qdel="'+i+'">✕ Убрать</button></figcaption></figure>').join('')+'</div><div class="rowx" style="margin-top:10px"><button class="btn" id="qa-add">🖼 Добавить ещё</button></div></div>';
+ box.onclick=e=>{if(e.target===box)box.remove();};q('qa-x').onclick=()=>box.remove();q('qa-add').onclick=()=>{box.remove();qPickArt(Q,n);};
+ box.querySelectorAll('[data-qbig]').forEach(im=>im.onclick=()=>{const w=window.open();if(w)w.document.write('<title>'+E(n.name)+'</title><body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh"><img src="'+im.src+'" style="max-width:100%;max-height:100vh">');});
+ box.querySelectorAll('[data-qmain]').forEach(b=>b.onclick=async()=>{const M=L.slice(),i=+b.dataset.qmain;M.unshift(M.splice(i,1)[0]);box.remove();await qSaveArts(Q,n,M);});
+ box.querySelectorAll('[data-qdel]').forEach(b=>b.onclick=async()=>{if(!confirm('Убрать этот арт?'))return;const M=L.slice();M.splice(+b.dataset.qdel,1);box.remove();await qSaveArts(Q,n,M);});}
 function qEditNpc(Q,n){const base=(Q.npcs||[]).some(x=>x.id===n.id);
  qEditForm(n.name?'НПС «'+n.name+'»':'Новый НПС',[['name','Имя',n.name],['role','Кто он',n.role||''],['grp','Группа (место, семья, «Враги»…)',n.grp||''],['tier','Где показывать',n.tier||'sec','sel',[['main','Главные НПС'],['sec','Второстепенные']]],['md','Описание',n.md||'','md']],
   async v=>{await qPatch(Q.id,'npc',n.id,{name:v.name,role:v.role,grp:v.grp,tier:v.tier,md:v.md});H.qsec=n.id;renderQuests();},
