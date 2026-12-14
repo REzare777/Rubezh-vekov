@@ -57,6 +57,17 @@ def encrypt_maps(D, K):
         M['img'] = 'maps/' + mid + '.bin'
         if M.get('gm'):
             M['k'] = K['gm_maps']
+    # карты вкладки «Задания» — только мастер
+    for Q in D.get('QUESTS', []):
+        for M in Q.get('maps', []):
+            src = os.path.basename(M.get('src') or '')
+            if not src: continue
+            data = open(P('private', 'maps_src', src), 'rb').read()
+            key = ub64u(K['gm_maps'])
+            iv = hashlib.sha256(key + data).digest()[:12]
+            name = 'q-' + Q['id'] + '-' + M['id'] + '.bin'
+            open(P('maps', name), 'wb').write(iv + AESGCM(key).encrypt(iv, data, None))
+            M['img'] = 'maps/' + name; M['k'] = K['gm_maps']
 
 
 def public_part(D, CY):
@@ -82,7 +93,7 @@ def public_part(D, CY):
     c['EVENTS'] = [e for e in c['EVENTS'] if e[2]]
     for M in c['MAPS'].values():
         M.pop('src', None); M.pop('k', None)
-    c.pop('_MY', None); c.pop('_CY', None); c.pop('_TS', None); c.pop('FOES', None)
+    c.pop('_MY', None); c.pop('_CY', None); c.pop('_TS', None); c.pop('FOES', None); c.pop('QUESTS', None)
     return c
 
 
@@ -137,7 +148,7 @@ def build():
         if f.startswith('rules') and f.endswith('.bin') and 'maps/' + f != rname: os.remove(P('maps', f))
     open(P(rname), 'wb').write(rblob)
     html = ''.join(open(P('src', f), encoding='utf-8').read() for f in ('head.html', 'body.html', 'app.js'))
-    heroes = open(P('src', 'heroes.css'), encoding='utf-8').read() + open(P('src', 'heroes.js'), encoding='utf-8').read().replace('__RULES__', rname).replace('/* ---------- запуск ---------- */', open(P('src', 'rolls.part.js'), encoding='utf-8').read() + '\n' + open(P('src', 'table.part.js'), encoding='utf-8').read() + '\n' + open(P('src', 'bestiary.part.js'), encoding='utf-8').read() + '\n' + open(P('src', 'magic.part.js'), encoding='utf-8').read() + '\n' + open(P('src', 'extra.part.js'), encoding='utf-8').read() + '\n/* ---------- запуск ---------- */')
+    heroes = open(P('src', 'heroes.css'), encoding='utf-8').read() + open(P('src', 'heroes.js'), encoding='utf-8').read().replace('__RULES__', rname).replace('/* ---------- запуск ---------- */', open(P('src', 'rolls.part.js'), encoding='utf-8').read() + '\n' + open(P('src', 'table.part.js'), encoding='utf-8').read() + '\n' + open(P('src', 'bestiary.part.js'), encoding='utf-8').read() + '\n' + open(P('src', 'magic.part.js'), encoding='utf-8').read() + '\n' + open(P('src', 'extra.part.js'), encoding='utf-8').read() + '\n' + open(P('src', 'quests.part.js'), encoding='utf-8').read() + '\n/* ---------- запуск ---------- */')
     html = html.replace('</body>', heroes + '\n</body>')
     dv = hashlib.sha256(open(P('data.js'), 'rb').read()).hexdigest()[:8]
     html = html.replace('<script id="mapdata" src="data.js">', '<script id="mapdata" src="data.js?v=' + dv + '">')

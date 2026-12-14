@@ -5,7 +5,7 @@ function bCustomSave(L){try{localStorage.setItem('rv_bcust',JSON.stringify(L));}
 function bArt(){try{return JSON.parse(localStorage.getItem('rv_bart')||'{}');}catch(e){return{};}}
 function bArtSave(A){try{localStorage.setItem('rv_bart',JSON.stringify(A));return true;}catch(e){toast('Не хватило памяти браузера для картинки');return false;}}
 function bFoes(){try{return isGM()&&typeof D!=='undefined'&&D&&Array.isArray(D.FOES)?D.FOES:[];}catch(e){return [];}}
-function bAll(){return bCustom().concat(bFoes(),R().bestiary||[]);}
+function bAll(){const seen=new Set(),out=[];let qs=[];try{qs=bQStats();}catch(e){}for(const x of bCustom().concat(qs,bFoes(),R().bestiary||[])){if(!x||seen.has(x.id))continue;seen.add(x.id);out.push(x);}return out;}
 const BSEP=' / ',bIn=(g,P)=>g===P||g.startsWith(P+BSEP),bLast=g=>g.split(BSEP).pop();
 function bGet(id){return bAll().find(b=>b.id===id);}
 const bBase=t=>lc(String(t).replace(/\s*\+\s*\d+.*$/,'').replace(/\s*\(.*$/,'').trim());
@@ -61,7 +61,7 @@ function bHpSave(o){try{localStorage.setItem('rv_bhp',JSON.stringify(o));}catch(
 function bStatTable(b){return '<table class="bst"><tr>'+BCH.map((x,i)=>'<th'+(i===11?' class="hpc" title="Здоровье — сколько ран выдерживает"':'')+'>'+(i===11?'❤ Зд':x)+'</th>').join('')+'</tr><tr>'+b.ch.map((v,i)=>'<td'+(i===11?' class="hpc"':'')+'>'+(v==null?'–':v)+'</td>').join('')+'</tr></table>';}
 function bChips(L,cls){return (L||[]).map(t=>{const d=bTraitInfo(t);return '<span class="bchip'+(cls?' '+cls:'')+'"'+(d?' title="'+E(d)+'"':'')+'>'+E(t)+(d?' <i>ⓘ</i>':'')+'</span>';}).join(' ');}
 function bCardMini(x,A){return '<a href="#" class="parch bcardm" data-bs="'+E(x.id)+'">'+(A[x.id]?'<img src="'+A[x.id]+'">':'<div class="bph">'+E(x.n[0])+'</div>')+'<div class="bcn">'+E(x.n)+'</div><div class="mut bcs"><span class="hp">❤ '+(x.ch[11]??'–')+'</span> · ББ '+(x.ch[1]??'–')+' · В '+(x.ch[4]??'–')+(x.custom?' · своё':'')+'</div></a>';}
-function renderBest(){H.view='best';const all=bAll(),A=bArt(),Bq=H.bq||'',Bg=H.bg||'';
+function renderBest(){H.view='best';const all=bAll().filter(x=>!x.hid),A=bArt(),Bq=H.bq||'',Bg=H.bg||'';
  const b=H.bopen?bEff(bGet(H.bsel)):null;if(!b)H.bopen=false;
  let crumbs='<a href="#" data-bcat="">Каталоги</a>'+(Bg?Bg.split(BSEP).map((s,i,a)=>' › <a href="#" data-bcat="'+E(a.slice(0,i+1).join(BSEP))+'">'+E(s)+'</a>').join(''):'')+(b?' › '+E(b.n):'');
  let h='<div class="hbar"><h1>Бестиарий</h1><button class="btn g s" id="bs-gm">🛡 Экран мастера</button> <button class="btn g s" id="bs-new">+ Своё существо</button><span class="sp"></span><input id="bs-q" placeholder="🔍 Найти: имя, черта…" value="'+E(Bq)+'" style="width:240px"></div>';
@@ -122,8 +122,8 @@ function bToFight(b,k){H.enc=H.enc||encLoad();const e=H.enc,base=b.n.split(' —
 function bEdit(src,opt){opt=opt||{};const npc=opt.npc,own=src&&src.custom&&!npc,o=src?JSON.parse(JSON.stringify(src)):{n:'',g:'Свои существа',ch:[4,30,30,30,30,30,30,30,30,30,30,12],tr:[],opt:[],note:''};
  let box=q('rollbox');if(!box){box=document.createElement('div');box.id='rollbox';document.body.appendChild(box);}box.className='rollwrap';
  const sk=Object.keys(o.sk||{}).map(s=>s+' '+o.sk[s]).join('; ');
- box.innerHTML='<div class="parch rolld"><button class="rm" id="be-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:26px">'+(npc?'Править «'+E(npc.name||o.n)+'»':own?'Изменить существо':'Своё существо')+'</h2>'+(npc?'<p class="mut">Это твой экземпляр в Книге героев: правки касаются только его, бестиарий не меняется.</p>':src&&!own?'<p class="mut">Это копия «'+E(src.n)+'»: книжная запись не меняется.</p>':'')+
-  '<div class="grid g2"><div><label>Название</label><input id="be-n" value="'+E(npc||own||!src?o.n:o.n+(o._var?' (вариант)':' (своё)'))+'"></div><div><label>Группа</label><input id="be-g" value="'+E(npc?o.g:own?o.g:'Свои существа')+'"></div></div>'+
+ box.innerHTML='<div class="parch rolld"><button class="rm" id="be-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:26px">'+(opt.title?E(opt.title):npc?'Править «'+E(npc.name||o.n)+'»':own?'Изменить существо':'Своё существо')+'</h2>'+(opt.hint?'<p class="mut">'+E(opt.hint)+'</p>':npc?'<p class="mut">Это твой экземпляр в Книге героев: правки касаются только его, бестиарий не меняется.</p>':src&&!own?'<p class="mut">Это копия «'+E(src.n)+'»: книжная запись не меняется.</p>':'')+
+  '<div class="grid g2"><div><label>Название</label><input id="be-n" value="'+E(npc||own||!src||opt.save?o.n:o.n+(o._var?' (вариант)':' (своё)'))+'"></div><div><label>Группа</label><input id="be-g" value="'+E(npc?o.g:own?o.g:'Свои существа')+'"></div></div>'+
   '<label>Характеристики</label><div class="bedit">'+BCH.map((x,i)=>'<div><small>'+x+'</small><input class="num" data-bc="'+i+'" value="'+(o.ch[i]==null?'–':o.ch[i])+'"></div>').join('')+'</div>'+
   '<label>Черты (через запятую; атаки — «оружие +8», «рога +9», «стрельба +7 (50)»)</label><textarea id="be-t" rows="2">'+E((o.tr||[]).join(', '))+'</textarea>'+
   '<div class="betr">'+((o.opt||[]).length?'<div class="mut" style="font-size:12.5px">Дополнительные черты — нажми, чтобы добавить к основным:</div>'+(o.opt||[]).map(t=>'<button class="btn g s" data-beadd="'+E(t)+'">＋ '+E(t)+'</button>').join(' '):'')+'<details style="margin-top:6px"><summary class="mut" style="cursor:pointer">📖 Справочник всех черт</summary><div class="beref">'+Object.keys(R().btraits||{}).sort().map(k=>'<div><button class="btn g s" data-beadd="'+E(k)+'">＋</button> <b>'+E(k)+'</b> — <span class="mut">'+E((R().btraits[k]||'').split(/\n/)[0])+'</span></div>').join('')+'</div></details></div>'+
@@ -142,6 +142,7 @@ function bEdit(src,opt){opt=opt||{};const npc=opt.npc,own=src&&src.custom&&!npc,
   const ch=[...box.querySelectorAll('[data-bc]')].map(i=>{const v=parseInt(i.value);return isNaN(v)?null:v;});
   const split=s=>s.split(/,\s*(?![^()]*\))/).map(x=>x.trim()).filter(Boolean);const skO={};q('be-s').value.split(/[;\n]/).forEach(p=>{const m=p.trim().match(/^(.*?)\s+(\d+)$/);if(m)skO[m[1]]=+m[2];});
   const nb={id:npc?(src.id||npc.bid):own?o.id:'c'+Date.now().toString(36),custom:!npc,n,g:q('be-g').value.trim()||'Свои существа',src:npc?(src.src||'своё'):'своё',ch,tr:split(q('be-t').value),opt:split(q('be-o').value),sk:skO,tal:split(q('be-tl').value),eq:q('be-eq').value.trim(),st:o.st||'',note:q('be-no').value.trim()};
+  if(opt.save){box.remove();opt.save(nb);return;}
   if(npc){const oldM=+npc.wm||0;npc.ov=nb;npc.wm=ch[11]??npc.wm;if(npc.wounds!=null&&+npc.wm)npc.wounds=npc.wounds>=oldM?+npc.wm:Math.min(npc.wounds,+npc.wm);npc.I=ch[5]??npc.I;npc.Ag=ch[6]??npc.Ag;npcSave();box.remove();toast('«'+(npc.name||n)+'» изменён');if(opt.after)opt.after();return;}
   const L=bCustom().filter(x=>x.id!==nb.id);L.unshift(nb);bCustomSave(L);
   if(src&&!own){const A=bArt();if(A[src.id]&&!A[nb.id]){A[nb.id]=A[src.id];bArtSave(A);}}
@@ -217,12 +218,13 @@ function navCur(){if(!document.body.classList.contains('heroes'))return {pg:'map
  if(v==='journal')return H.jid?{pg:'jedit',id:H.jid}:{pg:'journal'};
  if(v==='best'||v==='bestlock')return {pg:'best',bg:H.bg||'',bq:H.bq||'',bsel:H.bsel||null,bopen:!!H.bopen};
  if(v==='wiz')return {pg:'wiz'};
+ if(v==='quest'||v==='questlock')return {pg:'quest',qid:H.qid||'',qt:H.qtab||'obzor',qs:H.qsec||''};
  if(v==='cal')return {pg:'cal',y:H.cy,m:H.cm,sel:H.csel};
  if(v==='chron')return {pg:'chron',t:H.chtab||'all'};
  if(v==='gmh'||v==='gmhlock')return {pg:'gmh',sec:H.gsec||''};
  if(v==='magic')return {pg:'magic',mtab:H.mtab||'s',mg:H.mg||'',mq:H.mq||'',msel:H.msel||null,mopen:!!H.mopen};
  return null;}
-function navKey(s){return s.pg==='map'?'map:'+s.map:s.pg==='list'?'list:'+s.ltab:s.pg==='sheet'?'sheet:'+s.id:s.pg==='jedit'?'jedit:'+s.id:s.pg==='best'?'best:'+(s.bopen?'o:'+s.bsel:s.bq?'q':'g:'+s.bg):s.pg==='magic'?'magic:'+s.mtab+(s.mopen?'o:'+s.msel:s.mq?'q':'g:'+s.mg):s.pg==='gmh'?'gmh:'+s.sec:s.pg;}
+function navKey(s){return s.pg==='map'?'map:'+s.map:s.pg==='list'?'list:'+s.ltab:s.pg==='sheet'?'sheet:'+s.id:s.pg==='jedit'?'jedit:'+s.id:s.pg==='best'?'best:'+(s.bopen?'o:'+s.bsel:s.bq?'q':'g:'+s.bg):s.pg==='magic'?'magic:'+s.mtab+(s.mopen?'o:'+s.msel:s.mq?'q':'g:'+s.mg):s.pg==='gmh'?'gmh:'+s.sec:s.pg==='quest'?'quest:'+s.qid+':'+s.qt+':'+s.qs:s.pg;}
 function navMark(){if(NAV.busy)return;const s=navCur();if(!s)return;const k=navKey(s);
  if(s.pg==='map'&&window.map&&map.getCenter){try{s.c=map.getCenter();s.z=map.getZoom();}catch(e){}}
  try{if(!NAV.init||k===NAV.key)history.replaceState({rv:s},'');else{const o=history.state&&history.state.rv;if(o&&o.pg==='map'&&window.map){o.c=map.getCenter();o.z=map.getZoom();history.replaceState({rv:o},'');}history.pushState({rv:s},'');}}catch(e){}
@@ -230,8 +232,8 @@ function navMark(){if(NAV.busy)return;const s=navCur();if(!s)return;const k=navK
 async function navApply(s){NAV.busy=true;try{const box=q('rollbox');if(box)box.remove();
  if(s.pg==='map'){if(document.body.classList.contains('heroes'))show(false);if(s.map&&D.MAPS[s.map]&&S.map!==s.map){if(HIST.length&&HIST[HIST.length-1].m===s.map)HIST.pop();load(s.map,null,true);}
   if(s.c&&s.z!=null)try{map.setView(s.c,s.z,{animate:false});}catch(e){}return;}
- if(!document.body.classList.contains('heroes')||!H.rulesOK){await show(true,s.pg==='best'?'best':s.pg==='magic'?'magic':s.pg==='gmh'?'gmh':s.pg==='cal'?'cal':s.pg==='chron'?'chron':undefined);if(!H.rulesOK)return;}
- railOn(s.pg==='best'?'r-best':s.pg==='magic'?'r-mag':s.pg==='gmh'?'r-gmh':s.pg==='cal'?'r-cal':s.pg==='chron'?'r-chr':'r-her');
+ if(!document.body.classList.contains('heroes')||!H.rulesOK){await show(true,s.pg==='best'?'best':s.pg==='magic'?'magic':s.pg==='gmh'?'gmh':s.pg==='cal'?'cal':s.pg==='chron'?'chron':s.pg==='quest'?'quest':undefined);if(!H.rulesOK)return;}
+ railOn(s.pg==='best'?'r-best':s.pg==='magic'?'r-mag':s.pg==='gmh'?'r-gmh':s.pg==='cal'?'r-cal':s.pg==='chron'?'r-chr':s.pg==='quest'?'r-qst':'r-her');
  if(s.pg==='list'){H.ltab=s.ltab;renderList();}
  else if(s.pg==='sheet'){H.cur=H.list.find(c=>c.id===s.id);H.adv=false;if(s.tab)H.tab=s.tab;if(H.cur)renderSheet();else renderList();}
  else if(s.pg==='gm')renderGM();
@@ -242,6 +244,7 @@ async function navApply(s){NAV.busy=true;try{const box=q('rollbox');if(box)box.r
  else if(s.pg==='gmh'){H.gsec=s.sec||'';if(isGM())renderGMH();else{NAV.busy=false;await showGMH();}}
  else if(s.pg==='chron'){H.chtab=s.t;await CalStore.load().catch(()=>{});renderChron();}
  else if(s.pg==='cal'){H.cy=s.y;H.cm=s.m;H.csel=s.sel;await CalStore.load();renderCal();}
+ else if(s.pg==='quest'){H.qid=s.qid;H.qtab=s.qt;H.qsec=s.qs;if(isGM()){if(!QS.ok)await qLoad();renderQuests();}else{NAV.busy=false;await showQuests();}}
  else if(s.pg==='wiz'){if(H.wiz)renderWiz();else renderList();}
  }finally{NAV.busy=false;const c=navCur();if(c){NAV.key=navKey(c);try{history.replaceState({rv:c},'');}catch(e){}}}}
 window.addEventListener('popstate',e=>{const s=e.state&&e.state.rv;if(s)navApply(s);});

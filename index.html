@@ -156,7 +156,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=7e0b8d34"></script>
+<script id="mapdata" src="data.js?v=94c96ae4"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -294,7 +294,7 @@ function arm(k){addMode=k;$('hint').textContent={route:'Кликни, куда �
 function toggleEdit(){S.edit=!S.edit;document.body.classList.toggle('editing',S.edit);$('edit').classList.toggle('on',S.edit);banner();draw();if(curPlace)showPlace(curPlace);}
 /* ---------- сохранение ---------- */
 function publicData(){const c=JSON.parse(JSON.stringify(D));c.EVENTS=c.EVENTS.filter(e=>e[0]<=CY);c.STORY=[];for(const k in c.PLACES)c.PLACES[k][2]='';
- c.GROM=Object.fromEntries(Object.entries(c.GROM).map(([k,v])=>[k,v.filter(g=>g[0]<=CY)]));c.PUBLIC_YEAR=CY;delete c.FOES;c.POLITICS=(c.POLITICS||[]).filter(p=>p[2]<=CY);delete c.GK;for(const k in c.MAPS)delete c.MAPS[k].k;c.PUBLIC_MARKS=MY.filter(k=>k.kind==='route');
+ c.GROM=Object.fromEntries(Object.entries(c.GROM).map(([k,v])=>[k,v.filter(g=>g[0]<=CY)]));c.PUBLIC_YEAR=CY;delete c.FOES;delete c.QUESTS;c.POLITICS=(c.POLITICS||[]).filter(p=>p[2]<=CY);delete c.GK;for(const k in c.MAPS)delete c.MAPS[k].k;c.PUBLIC_MARKS=MY.filter(k=>k.kind==='route');
  const gm=Object.keys(c.MAPS).filter(k=>c.MAPS[k].gm);gm.forEach(k=>delete c.MAPS[k]);
  for(const id in c.PLACES){gm.forEach(k=>delete c.PLACES[id][3][k]);if(!Object.keys(c.PLACES[id][3]).length)delete c.PLACES[id];}
  c.BORDERS=c.BORDERS.filter(b=>!gm.includes(b[0]));c.EVENTS=c.EVENTS.map(e=>[e[0],e[1],e[2].filter(p=>c.PLACES[p]),e[3],e[4]]).filter(e=>e[2].length);
@@ -769,6 +769,35 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
 
 .parch .ctag{background:rgba(90,60,30,.14);color:#6a4a1a}.parch .ctag.fut{background:rgba(60,80,140,.16);color:#2f4a86}.parch .ctag.sec{background:rgba(150,30,30,.16);color:#8a1a1a}.parch .ctag.d{background:rgba(160,120,30,.2);color:#7a5a10}
 @media(max-width:600px){.crow{grid-template-columns:70px 24px 1fr}}
+/* ===== Задания ===== */
+.qcat .bcn{margin-bottom:4px}.qsec{margin-bottom:14px}
+.qhd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.qhd h2,.qhd h3{margin:0}
+.qbq{margin:6px 0 10px;padding:6px 12px;border-left:3px solid #a67c00;background:rgba(166,124,0,.08);font-style:italic}
+.qwl{color:#7a3a1a;text-decoration:underline dotted;cursor:pointer}.qcl{list-style:none;padding-left:4px}.qcl li{margin:3px 0}.parch .qcl label,.parch label.qdef{text-transform:none;letter-spacing:normal;font-size:inherit;font-family:inherit;color:inherit;display:block;margin:3px 0;font-weight:normal}
+.qside{display:grid;grid-template-columns:240px 1fr;gap:16px;align-items:start}
+.qnav{display:flex;flex-direction:column;gap:2px;position:sticky;top:8px}.qnav a{padding:6px 10px;border-radius:6px;color:#e8d6ae;text-decoration:none;font-size:15px}
+.qnav a:hover{background:rgba(232,214,174,.08)}.qnav a.on{background:rgba(214,172,90,.25);color:#fff3d6}.qnav a i{font-size:12px;opacity:.7}
+.qchain{display:flex;flex-direction:column;align-items:stretch}.qarrow{text-align:center;color:#d6ac5a;font-size:20px;line-height:1.1;margin:2px 0}
+.qlink{margin:0;padding:10px 14px;border-left:6px solid #9a8a6a}.qlink summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none}
+.qlink summary::-webkit-details-marker{display:none}.qnum{flex:none;width:34px;height:34px;border-radius:50%;background:#3a2a18;color:#f3e2b8;display:flex;align-items:center;justify-content:center;font-weight:bold}
+.qlt{flex:1;display:flex;flex-direction:column}.qlt b{font-size:17px}.qlt small{color:#6a5536}.qstsel{width:auto;padding:3px 6px;font-size:13px}.qses{width:110px;padding:3px 6px;font-size:13px}
+.qgist{font-style:italic;color:#4a3a22;margin:8px 0}
+.qlink.st-ok{border-left-color:#4f7a3a}.qlink.st-go{border-left-color:#b8860b}.qlink.st-done{border-left-color:#3a5a8a;opacity:.85}.qlink.st-skip{border-left-color:#777;opacity:.6}
+.qbr{margin:6px 0 2px 22px;padding:10px 12px;border:1px dashed #d6ac5a;border-radius:8px;background:rgba(214,172,90,.08)}.qbrt{color:#e8c77c;font-weight:bold;margin-bottom:6px}
+.parch .qbr{background:rgba(166,124,0,.07);border-color:#a67c00}.parch .qbrt{color:#7a3a1a}
+.qbro{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}.qbro div{display:flex;flex-direction:column;padding:6px 8px;border-radius:6px;background:rgba(0,0,0,.12)}
+.parch .qbro div{background:rgba(255,255,255,.35)}.qbro b{color:#f0d79c}.parch .qbro b{color:#5a2a10}.qbro span{font-size:13.5px;color:#e0cfa8}.parch .qbro span{color:#3a2a18}
+.qgrp{color:#e2c27c;margin:18px 0 8px}.qnpcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px}.qnpcs.sm{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.qnpc{margin:0}.qnpc.qhl{box-shadow:0 0 0 3px #d6ac5a}.qstat{margin-top:8px}.qstat summary{cursor:pointer;color:#7a3a1a;font-weight:bold}
+.qmap img{max-width:100%;border-radius:6px;display:block}
+.qscales{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px}.qscales .parch{margin:0}
+.qmeter{display:flex;gap:4px;margin:8px 0}.qmeter span{flex:1;text-align:center;padding:6px 0;border-radius:4px;background:rgba(0,0,0,.08);cursor:pointer;font-size:13px}
+.qmeter span.on{background:#c9a25a;color:#2a1a08}.qmeter span.on.warm{background:#d07a3a;color:#fff}.qmeter span.on.hot{background:#a3271b;color:#fff}.qmeter span.on.food{background:#7a9a4a;color:#fff}
+.qdef{display:block;margin:3px 0;font-size:14.5px}.qver{padding:4px 10px;border-radius:6px;font-size:14px}.qver.ok{background:rgba(79,122,58,.25)}.qver.go{background:rgba(184,134,11,.25)}.qver.bad{background:rgba(163,39,27,.25)}
+.qkdet{margin-top:14px}.qkdet>summary{cursor:pointer;color:#e2c27c;font-size:17px}
+.qnote{margin-bottom:10px}.qmded{font-family:ui-monospace,Consolas,monospace;font-size:13.5px;line-height:1.45}
+@media(max-width:800px){.qside{grid-template-columns:1fr}.qnav{position:static;flex-direction:row;flex-wrap:wrap}.qnpcs,.qnpcs.sm,.qscales{grid-template-columns:1fr}}
+.qlink summary .qstsel{width:130px!important;flex:none}.qlink summary .qses{width:110px!important;flex:none}.parch .qdef input,.parch .qcl input{width:auto!important;display:inline-block;margin:0 6px 0 0;vertical-align:middle}.qlt small.qsg{font-style:italic;color:#5a4a30;margin-top:2px}
 </style>
 <script id="heroes-js">
 /* ===== Книга героев: создание и листы персонажей WFRP 4e ===== */
@@ -972,11 +1001,11 @@ function levelDone(c){const k=career(c);if(!k)return false;const L=c.level||1,ne
 function shell(){
  if(q('heroes'))return;
  const rail=document.createElement('div');rail.id='rail';
- rail.innerHTML='<button id="r-map" class="on" title="Карта мира">🗺<small>Карта</small></button><button id="r-her" title="Книга героев">⚔<small>Герои</small></button><button id="r-mag" title="Книга магии: заклинания и молитвы">📖<small>Магия</small></button><button id="r-cal" title="Календарь кампании">📅<small>Календарь</small></button><button id="r-chr" title="Хроника Империи: события, императоры, земли, изобретения">📜<small>Хроника</small></button><button id="r-best" title="Бестиарий (пароль мастера)">🐺<small>Бестиарий</small></button><button id="r-gmh" title="Помощь и закладки ведущего (пароль мастера)">🗝<small>Ведущий</small></button><span class="rsp"></span><button id="r-ui" title="Масштаб интерфейса">Aa<small>Масштаб</small></button>';
+ rail.innerHTML='<button id="r-map" class="on" title="Карта мира">🗺<small>Карта</small></button><button id="r-her" title="Книга героев">⚔<small>Герои</small></button><button id="r-mag" title="Книга магии: заклинания и молитвы">📖<small>Магия</small></button><button id="r-cal" title="Календарь кампании">📅<small>Календарь</small></button><button id="r-chr" title="Хроника Империи: события, императоры, земли, изобретения">📜<small>Хроника</small></button><button id="r-best" title="Бестиарий (пароль мастера)">🐺<small>Бестиарий</small></button><button id="r-qst" title="Задания и сюжетные арки (пароль мастера)">🧭<small>Задания</small></button><button id="r-gmh" title="Помощь и закладки ведущего (пароль мастера)">🗝<small>Ведущий</small></button><span class="rsp"></span><button id="r-ui" title="Масштаб интерфейса">Aa<small>Масштаб</small></button>';
  const app=q('app');app.insertBefore(rail,app.firstChild);
  const h=document.createElement('div');h.id='heroes';h.innerHTML='<div class="hz" id="hz"></div>';document.body.appendChild(h);
  const t=document.createElement('div');t.id='htoast';document.body.appendChild(t);
- q('r-map').onclick=()=>show(false);q('r-her').onclick=()=>{if(['best','bestlock','magic','gmh','gmhlock','cal','chron'].includes(H.view))H.view='list';show(true);};q('r-gmh').onclick=()=>showGMH();q('r-mag').onclick=()=>showMagic();q('r-cal').onclick=()=>showCal();q('r-chr').onclick=()=>showChron();q('r-best').onclick=()=>showBest();
+ q('r-map').onclick=()=>show(false);q('r-her').onclick=()=>{if(['best','bestlock','magic','gmh','gmhlock','cal','chron','quest','questlock'].includes(H.view))H.view='list';show(true);};q('r-qst').onclick=()=>showQuests();q('r-gmh').onclick=()=>showGMH();q('r-mag').onclick=()=>showMagic();q('r-cal').onclick=()=>showCal();q('r-chr').onclick=()=>showChron();q('r-best').onclick=()=>showBest();
  const pop=document.createElement('div');pop.id='uipop';document.body.appendChild(pop);pop.addEventListener('click',e=>e.stopPropagation());
  const cur=()=>{try{return +localStorage.getItem('rv_ui')||1;}catch(e){return 1;}};
  const setZ=z=>{z=Math.round(Math.min(1.6,Math.max(.7,z))*20)/20;document.documentElement.style.setProperty('--z',z);try{localStorage.setItem('rv_ui',z);}catch(e){}draw();clearTimeout(setZ.t);setZ.t=setTimeout(()=>window.dispatchEvent(new Event('resize')),60);};
@@ -984,13 +1013,13 @@ function shell(){
   q('ui-m').onclick=()=>setZ(cur()-.1);q('ui-p').onclick=()=>setZ(cur()+.1);q('ui-r').onclick=()=>setZ(1);q('ui-s').onchange=e=>setZ(e.target.value/100);};
  q('r-ui').onclick=e=>{e.stopPropagation();draw();pop.classList.toggle('on');};
  document.addEventListener('click',e=>{if(!pop.contains(e.target)&&e.target.id!=='r-ui')pop.classList.remove('on');});}
-function railOn(id){['r-map','r-her','r-mag','r-cal','r-chr','r-best','r-gmh'].forEach(k=>q(k)&&q(k).classList.toggle('on',k===id));}
+function railOn(id){['r-map','r-her','r-mag','r-cal','r-chr','r-best','r-qst','r-gmh'].forEach(k=>q(k)&&q(k).classList.toggle('on',k===id));}
 async function show(on,which){
- document.body.classList.toggle('heroes',on);railOn(!on?'r-map':which==='best'?'r-best':which==='magic'?'r-mag':which==='gmh'?'r-gmh':which==='cal'?'r-cal':which==='chron'?'r-chr':'r-her');H.rulesOK=false;
+ document.body.classList.toggle('heroes',on);railOn(!on?'r-map':which==='best'?'r-best':which==='magic'?'r-mag':which==='gmh'?'r-gmh':which==='cal'?'r-cal':which==='chron'?'r-chr':which==='quest'?'r-qst':'r-her');H.rulesOK=false;
  if(!on){setTimeout(()=>{try{map.invalidateSize();}catch(e){}},50);return;}
  q('hz').innerHTML='<div class="hbar"><h1>Книга героев</h1></div><p class="hst">Открываю книгу…</p>';
  try{await loadRules();H.rulesOK=true;}catch(e){q('hz').innerHTML='<div class="hbar"><h1>Книга героев</h1></div><div class="parch">Сначала войди паролем группы — правила и листы закрыты так же, как карты.</div>';return;}
- await cloudInit();H.view=which==='best'?'bestwait':which==='magic'?'magicwait':which==='cal'?'calwait':which==='chron'?'chronwait':(H.view==='sheet'&&H.cur)||H.view==='gm'?H.view:'list';await refresh();if(H.view==='sheet')renderSheet();
+ await cloudInit();H.view=which==='best'?'bestwait':which==='magic'?'magicwait':which==='cal'?'calwait':which==='chron'?'chronwait':which==='quest'?'questwait':(H.view==='sheet'&&H.cur)||H.view==='gm'?H.view:'list';await refresh();if(H.view==='sheet')renderSheet();
  clearInterval(H.poll);H.poll=setInterval(()=>{if(document.body.classList.contains('heroes')&&H.mode==='cloud')remoteChanged();},8000);}
 function bar(extra){
  const st=H.mode==='cloud'?('☁ Общая книга'+(H.role==='gm'?' · мастер':'')):H.mode==='join'?'🔑 Не подключено':'⚠ Только этот браузер';
@@ -2129,7 +2158,7 @@ function bCustomSave(L){try{localStorage.setItem('rv_bcust',JSON.stringify(L));}
 function bArt(){try{return JSON.parse(localStorage.getItem('rv_bart')||'{}');}catch(e){return{};}}
 function bArtSave(A){try{localStorage.setItem('rv_bart',JSON.stringify(A));return true;}catch(e){toast('Не хватило памяти браузера для картинки');return false;}}
 function bFoes(){try{return isGM()&&typeof D!=='undefined'&&D&&Array.isArray(D.FOES)?D.FOES:[];}catch(e){return [];}}
-function bAll(){return bCustom().concat(bFoes(),R().bestiary||[]);}
+function bAll(){const seen=new Set(),out=[];let qs=[];try{qs=bQStats();}catch(e){}for(const x of bCustom().concat(qs,bFoes(),R().bestiary||[])){if(!x||seen.has(x.id))continue;seen.add(x.id);out.push(x);}return out;}
 const BSEP=' / ',bIn=(g,P)=>g===P||g.startsWith(P+BSEP),bLast=g=>g.split(BSEP).pop();
 function bGet(id){return bAll().find(b=>b.id===id);}
 const bBase=t=>lc(String(t).replace(/\s*\+\s*\d+.*$/,'').replace(/\s*\(.*$/,'').trim());
@@ -2185,7 +2214,7 @@ function bHpSave(o){try{localStorage.setItem('rv_bhp',JSON.stringify(o));}catch(
 function bStatTable(b){return '<table class="bst"><tr>'+BCH.map((x,i)=>'<th'+(i===11?' class="hpc" title="Здоровье — сколько ран выдерживает"':'')+'>'+(i===11?'❤ Зд':x)+'</th>').join('')+'</tr><tr>'+b.ch.map((v,i)=>'<td'+(i===11?' class="hpc"':'')+'>'+(v==null?'–':v)+'</td>').join('')+'</tr></table>';}
 function bChips(L,cls){return (L||[]).map(t=>{const d=bTraitInfo(t);return '<span class="bchip'+(cls?' '+cls:'')+'"'+(d?' title="'+E(d)+'"':'')+'>'+E(t)+(d?' <i>ⓘ</i>':'')+'</span>';}).join(' ');}
 function bCardMini(x,A){return '<a href="#" class="parch bcardm" data-bs="'+E(x.id)+'">'+(A[x.id]?'<img src="'+A[x.id]+'">':'<div class="bph">'+E(x.n[0])+'</div>')+'<div class="bcn">'+E(x.n)+'</div><div class="mut bcs"><span class="hp">❤ '+(x.ch[11]??'–')+'</span> · ББ '+(x.ch[1]??'–')+' · В '+(x.ch[4]??'–')+(x.custom?' · своё':'')+'</div></a>';}
-function renderBest(){H.view='best';const all=bAll(),A=bArt(),Bq=H.bq||'',Bg=H.bg||'';
+function renderBest(){H.view='best';const all=bAll().filter(x=>!x.hid),A=bArt(),Bq=H.bq||'',Bg=H.bg||'';
  const b=H.bopen?bEff(bGet(H.bsel)):null;if(!b)H.bopen=false;
  let crumbs='<a href="#" data-bcat="">Каталоги</a>'+(Bg?Bg.split(BSEP).map((s,i,a)=>' › <a href="#" data-bcat="'+E(a.slice(0,i+1).join(BSEP))+'">'+E(s)+'</a>').join(''):'')+(b?' › '+E(b.n):'');
  let h='<div class="hbar"><h1>Бестиарий</h1><button class="btn g s" id="bs-gm">🛡 Экран мастера</button> <button class="btn g s" id="bs-new">+ Своё существо</button><span class="sp"></span><input id="bs-q" placeholder="🔍 Найти: имя, черта…" value="'+E(Bq)+'" style="width:240px"></div>';
@@ -2246,8 +2275,8 @@ function bToFight(b,k){H.enc=H.enc||encLoad();const e=H.enc,base=b.n.split(' —
 function bEdit(src,opt){opt=opt||{};const npc=opt.npc,own=src&&src.custom&&!npc,o=src?JSON.parse(JSON.stringify(src)):{n:'',g:'Свои существа',ch:[4,30,30,30,30,30,30,30,30,30,30,12],tr:[],opt:[],note:''};
  let box=q('rollbox');if(!box){box=document.createElement('div');box.id='rollbox';document.body.appendChild(box);}box.className='rollwrap';
  const sk=Object.keys(o.sk||{}).map(s=>s+' '+o.sk[s]).join('; ');
- box.innerHTML='<div class="parch rolld"><button class="rm" id="be-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:26px">'+(npc?'Править «'+E(npc.name||o.n)+'»':own?'Изменить существо':'Своё существо')+'</h2>'+(npc?'<p class="mut">Это твой экземпляр в Книге героев: правки касаются только его, бестиарий не меняется.</p>':src&&!own?'<p class="mut">Это копия «'+E(src.n)+'»: книжная запись не меняется.</p>':'')+
-  '<div class="grid g2"><div><label>Название</label><input id="be-n" value="'+E(npc||own||!src?o.n:o.n+(o._var?' (вариант)':' (своё)'))+'"></div><div><label>Группа</label><input id="be-g" value="'+E(npc?o.g:own?o.g:'Свои существа')+'"></div></div>'+
+ box.innerHTML='<div class="parch rolld"><button class="rm" id="be-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:26px">'+(opt.title?E(opt.title):npc?'Править «'+E(npc.name||o.n)+'»':own?'Изменить существо':'Своё существо')+'</h2>'+(opt.hint?'<p class="mut">'+E(opt.hint)+'</p>':npc?'<p class="mut">Это твой экземпляр в Книге героев: правки касаются только его, бестиарий не меняется.</p>':src&&!own?'<p class="mut">Это копия «'+E(src.n)+'»: книжная запись не меняется.</p>':'')+
+  '<div class="grid g2"><div><label>Название</label><input id="be-n" value="'+E(npc||own||!src||opt.save?o.n:o.n+(o._var?' (вариант)':' (своё)'))+'"></div><div><label>Группа</label><input id="be-g" value="'+E(npc?o.g:own?o.g:'Свои существа')+'"></div></div>'+
   '<label>Характеристики</label><div class="bedit">'+BCH.map((x,i)=>'<div><small>'+x+'</small><input class="num" data-bc="'+i+'" value="'+(o.ch[i]==null?'–':o.ch[i])+'"></div>').join('')+'</div>'+
   '<label>Черты (через запятую; атаки — «оружие +8», «рога +9», «стрельба +7 (50)»)</label><textarea id="be-t" rows="2">'+E((o.tr||[]).join(', '))+'</textarea>'+
   '<div class="betr">'+((o.opt||[]).length?'<div class="mut" style="font-size:12.5px">Дополнительные черты — нажми, чтобы добавить к основным:</div>'+(o.opt||[]).map(t=>'<button class="btn g s" data-beadd="'+E(t)+'">＋ '+E(t)+'</button>').join(' '):'')+'<details style="margin-top:6px"><summary class="mut" style="cursor:pointer">📖 Справочник всех черт</summary><div class="beref">'+Object.keys(R().btraits||{}).sort().map(k=>'<div><button class="btn g s" data-beadd="'+E(k)+'">＋</button> <b>'+E(k)+'</b> — <span class="mut">'+E((R().btraits[k]||'').split(/\n/)[0])+'</span></div>').join('')+'</div></details></div>'+
@@ -2266,6 +2295,7 @@ function bEdit(src,opt){opt=opt||{};const npc=opt.npc,own=src&&src.custom&&!npc,
   const ch=[...box.querySelectorAll('[data-bc]')].map(i=>{const v=parseInt(i.value);return isNaN(v)?null:v;});
   const split=s=>s.split(/,\s*(?![^()]*\))/).map(x=>x.trim()).filter(Boolean);const skO={};q('be-s').value.split(/[;\n]/).forEach(p=>{const m=p.trim().match(/^(.*?)\s+(\d+)$/);if(m)skO[m[1]]=+m[2];});
   const nb={id:npc?(src.id||npc.bid):own?o.id:'c'+Date.now().toString(36),custom:!npc,n,g:q('be-g').value.trim()||'Свои существа',src:npc?(src.src||'своё'):'своё',ch,tr:split(q('be-t').value),opt:split(q('be-o').value),sk:skO,tal:split(q('be-tl').value),eq:q('be-eq').value.trim(),st:o.st||'',note:q('be-no').value.trim()};
+  if(opt.save){box.remove();opt.save(nb);return;}
   if(npc){const oldM=+npc.wm||0;npc.ov=nb;npc.wm=ch[11]??npc.wm;if(npc.wounds!=null&&+npc.wm)npc.wounds=npc.wounds>=oldM?+npc.wm:Math.min(npc.wounds,+npc.wm);npc.I=ch[5]??npc.I;npc.Ag=ch[6]??npc.Ag;npcSave();box.remove();toast('«'+(npc.name||n)+'» изменён');if(opt.after)opt.after();return;}
   const L=bCustom().filter(x=>x.id!==nb.id);L.unshift(nb);bCustomSave(L);
   if(src&&!own){const A=bArt();if(A[src.id]&&!A[nb.id]){A[nb.id]=A[src.id];bArtSave(A);}}
@@ -2341,12 +2371,13 @@ function navCur(){if(!document.body.classList.contains('heroes'))return {pg:'map
  if(v==='journal')return H.jid?{pg:'jedit',id:H.jid}:{pg:'journal'};
  if(v==='best'||v==='bestlock')return {pg:'best',bg:H.bg||'',bq:H.bq||'',bsel:H.bsel||null,bopen:!!H.bopen};
  if(v==='wiz')return {pg:'wiz'};
+ if(v==='quest'||v==='questlock')return {pg:'quest',qid:H.qid||'',qt:H.qtab||'obzor',qs:H.qsec||''};
  if(v==='cal')return {pg:'cal',y:H.cy,m:H.cm,sel:H.csel};
  if(v==='chron')return {pg:'chron',t:H.chtab||'all'};
  if(v==='gmh'||v==='gmhlock')return {pg:'gmh',sec:H.gsec||''};
  if(v==='magic')return {pg:'magic',mtab:H.mtab||'s',mg:H.mg||'',mq:H.mq||'',msel:H.msel||null,mopen:!!H.mopen};
  return null;}
-function navKey(s){return s.pg==='map'?'map:'+s.map:s.pg==='list'?'list:'+s.ltab:s.pg==='sheet'?'sheet:'+s.id:s.pg==='jedit'?'jedit:'+s.id:s.pg==='best'?'best:'+(s.bopen?'o:'+s.bsel:s.bq?'q':'g:'+s.bg):s.pg==='magic'?'magic:'+s.mtab+(s.mopen?'o:'+s.msel:s.mq?'q':'g:'+s.mg):s.pg==='gmh'?'gmh:'+s.sec:s.pg;}
+function navKey(s){return s.pg==='map'?'map:'+s.map:s.pg==='list'?'list:'+s.ltab:s.pg==='sheet'?'sheet:'+s.id:s.pg==='jedit'?'jedit:'+s.id:s.pg==='best'?'best:'+(s.bopen?'o:'+s.bsel:s.bq?'q':'g:'+s.bg):s.pg==='magic'?'magic:'+s.mtab+(s.mopen?'o:'+s.msel:s.mq?'q':'g:'+s.mg):s.pg==='gmh'?'gmh:'+s.sec:s.pg==='quest'?'quest:'+s.qid+':'+s.qt+':'+s.qs:s.pg;}
 function navMark(){if(NAV.busy)return;const s=navCur();if(!s)return;const k=navKey(s);
  if(s.pg==='map'&&window.map&&map.getCenter){try{s.c=map.getCenter();s.z=map.getZoom();}catch(e){}}
  try{if(!NAV.init||k===NAV.key)history.replaceState({rv:s},'');else{const o=history.state&&history.state.rv;if(o&&o.pg==='map'&&window.map){o.c=map.getCenter();o.z=map.getZoom();history.replaceState({rv:o},'');}history.pushState({rv:s},'');}}catch(e){}
@@ -2354,8 +2385,8 @@ function navMark(){if(NAV.busy)return;const s=navCur();if(!s)return;const k=navK
 async function navApply(s){NAV.busy=true;try{const box=q('rollbox');if(box)box.remove();
  if(s.pg==='map'){if(document.body.classList.contains('heroes'))show(false);if(s.map&&D.MAPS[s.map]&&S.map!==s.map){if(HIST.length&&HIST[HIST.length-1].m===s.map)HIST.pop();load(s.map,null,true);}
   if(s.c&&s.z!=null)try{map.setView(s.c,s.z,{animate:false});}catch(e){}return;}
- if(!document.body.classList.contains('heroes')||!H.rulesOK){await show(true,s.pg==='best'?'best':s.pg==='magic'?'magic':s.pg==='gmh'?'gmh':s.pg==='cal'?'cal':s.pg==='chron'?'chron':undefined);if(!H.rulesOK)return;}
- railOn(s.pg==='best'?'r-best':s.pg==='magic'?'r-mag':s.pg==='gmh'?'r-gmh':s.pg==='cal'?'r-cal':s.pg==='chron'?'r-chr':'r-her');
+ if(!document.body.classList.contains('heroes')||!H.rulesOK){await show(true,s.pg==='best'?'best':s.pg==='magic'?'magic':s.pg==='gmh'?'gmh':s.pg==='cal'?'cal':s.pg==='chron'?'chron':s.pg==='quest'?'quest':undefined);if(!H.rulesOK)return;}
+ railOn(s.pg==='best'?'r-best':s.pg==='magic'?'r-mag':s.pg==='gmh'?'r-gmh':s.pg==='cal'?'r-cal':s.pg==='chron'?'r-chr':s.pg==='quest'?'r-qst':'r-her');
  if(s.pg==='list'){H.ltab=s.ltab;renderList();}
  else if(s.pg==='sheet'){H.cur=H.list.find(c=>c.id===s.id);H.adv=false;if(s.tab)H.tab=s.tab;if(H.cur)renderSheet();else renderList();}
  else if(s.pg==='gm')renderGM();
@@ -2366,6 +2397,7 @@ async function navApply(s){NAV.busy=true;try{const box=q('rollbox');if(box)box.r
  else if(s.pg==='gmh'){H.gsec=s.sec||'';if(isGM())renderGMH();else{NAV.busy=false;await showGMH();}}
  else if(s.pg==='chron'){H.chtab=s.t;await CalStore.load().catch(()=>{});renderChron();}
  else if(s.pg==='cal'){H.cy=s.y;H.cm=s.m;H.csel=s.sel;await CalStore.load();renderCal();}
+ else if(s.pg==='quest'){H.qid=s.qid;H.qtab=s.qt;H.qsec=s.qs;if(isGM()){if(!QS.ok)await qLoad();renderQuests();}else{NAV.busy=false;await showQuests();}}
  else if(s.pg==='wiz'){if(H.wiz)renderWiz();else renderList();}
  }finally{NAV.busy=false;const c=navCur();if(c){NAV.key=navKey(c);try{history.replaceState({rv:c},'');}catch(e){}}}}
 window.addEventListener('popstate',e=>{const s=e.state&&e.state.rv;if(s)navApply(s);});
@@ -3233,6 +3265,219 @@ function renderChron(){H.view='chron';const R0=R().chron;const hz=q('hz');if(!R0
  hz.querySelectorAll('[data-cht]').forEach(t=>t.onclick=()=>{H.chtab=t.dataset.cht;renderChron();});
  if(q('ch-pl'))q('ch-pl').onclick=()=>{H.chPl=!H.chPl;renderChron();};
  if(typeof navMark==='function')navMark();}
+
+/* ===================== ЗАДАНИЯ (только мастер) =====================
+   Основа арок лежит в зашифрованной части мастера (D.QUESTS). Правки мастера — поверх основы:
+   в общей базе (таблица rv_quest) или, если её нет, в этом браузере. */
+const QS={o:{},cloud:false,err:'',ok:false};
+const QTABS=[['obzor','🧭 Обзор'],['chain','⛓ Цепочка'],['npc','👥 НПС'],['minor','🧑 Второстепенные'],['map','🗺 Карты'],['scale','🌡 Шкалы'],['ref','📚 Справочник'],['notes','📝 Заметки']];
+const QST=['черновик','готово','идёт','сыграно','пропущено'];
+function qBase(){try{return (typeof D!=='undefined'&&D&&Array.isArray(D.QUESTS))?D.QUESTS:[];}catch(e){return [];}}
+async function qLoad(){QS.o={};QS.cloud=false;QS.err='';
+ if(H.mode==='cloud'&&H.sb){const {data,error}=await H.sb.from('rv_quest').select('k,data');if(!error){QS.cloud=true;data.forEach(r=>QS.o[r.k]=r.data);QS.ok=true;return;}QS.err=error.message||String(error);}
+ try{QS.o=JSON.parse(localStorage.getItem('rv_quest')||'{}');}catch(e){QS.o={};}QS.ok=true;}
+async function qSet(k,v){if(v==null)delete QS.o[k];else QS.o[k]=v;
+ if(QS.cloud){const r=v==null?await H.sb.from('rv_quest').delete().eq('k',k):await H.sb.from('rv_quest').upsert({k,data:v});if(r.error){toast('Не сохранилось: '+r.error.message);throw r.error;}}
+ else{try{localStorage.setItem('rv_quest',JSON.stringify(QS.o));}catch(e){}}}
+function qPatch(qid,kind,id,p){const k=qid+'/'+kind+'/'+id;return qSet(k,Object.assign({},QS.o[k]||{},p));}
+function qItems(qid,kind,base){const pre=qid+'/'+kind+'/';const L=(base||[]).map(b=>{const o=QS.o[pre+b.id];return o?Object.assign({},b,o,{_mod:true}):Object.assign({},b);});
+ Object.keys(QS.o).forEach(k=>{if(!k.startsWith(pre))return;const id=k.slice(pre.length);if(!(base||[]).some(b=>b.id===id))L.push(Object.assign({id,_new:true},QS.o[k]));});
+ return L;}
+function qList(){const L=qBase().map(q=>Object.assign({},q,QS.o[q.id+'/meta']||{}));
+ Object.keys(QS.o).forEach(k=>{const m=k.match(/^([^/]+)\/meta$/);if(m&&!L.some(q=>q.id===m[1]))L.push(Object.assign({id:m[1],secs:[],links:[],npcs:[],maps:[],branch:[]},QS.o[k]));});
+ return L.filter(q=>!q.del);}
+function qGet(id){return qList().find(q=>q.id===id);}
+function qState(Q){return Object.assign({kotel:0,zak:0,zakh:0,part:0,checks:{},def:{},sq:0},Q.state0||{},QS.o[Q.id+'/state']||{});}
+function qSaveState(Q,p){const s=Object.assign({},QS.o[Q.id+'/state']||{},p);return qSet(Q.id+'/state',s);}
+function qNew(){return 'c'+Date.now().toString(36)+Math.floor(Math.random()*90+10);}
+
+/* профили НПС заданий — в общий бестиарий (скрыты из каталога, но доступны бою и экрану мастера) */
+function bQStats(){if(!isGM()||!QS.ok&&!qBase().length)return [];const L=[];
+ qList().forEach(Q=>qItems(Q.id,'npc',Q.npcs).forEach(n=>{if(n.del)return;
+  if(n.stat){const base=n.bid&&(bFoes().concat(R().bestiary||[])).find(b=>b.id===n.bid);L.push(Object.assign({},n.stat,base?{id:base.id,g:base.g}:{hid:1,g:'Задания / '+Q.t}));}}));
+ return L;}
+
+/* ---------- разметка ---------- */
+function qIndex(Q){const I=[];qItems(Q.id,'sec',Q.secs).filter(x=>!x.del).forEach(s=>{[s.t].concat(s.alias||[]).forEach(a=>I.push([lc(a),'sec:'+s.id]));});
+ qItems(Q.id,'link',Q.links).filter(x=>!x.del).forEach(l=>{[l.t,l.o+' — '+l.t].concat(l.alias||[]).forEach(a=>I.push([lc(a),'link:'+l.id]));});
+ qItems(Q.id,'npc',Q.npcs).filter(x=>!x.del).forEach(n=>{I.push([lc(n.name),'npc:'+n.id]);});
+ I.push([lc('Цепочка — '+String(Q.t).replace(' — ',' ')),'tab:chain']);return I;}
+function qWiki(h,Q){const I=Q._idx||(Q._idx=qIndex(Q));
+ return h.replace(/!\[\[([^\]]+)\]\]/g,'<a href="#" data-qgo="tab:map">🗺 карта</a>').replace(/\[\[([^\]|¦]+)(?:[|¦]([^\]]+))?\]\]/g,(m,a,b)=>{const t=lc(a.trim()),hit=I.find(x=>x[0]===t)||I.find(x=>x[0].startsWith(t));const lab=E(b||a);return hit?'<a href="#" class="qwl" data-qgo="'+hit[1]+'">'+lab+'</a>':'<b>'+lab+'</b>';});}
+function qMd(md,Q,key){const st=qState(Q),L=String(md||'').replace(/\[\[[^\]]*\]\]/g,m=>m.replace(/\\\|/g,'¦').replace(/\|/g,'¦')).split('\n');let h='',i=0,list=null,tn=0;
+ const close=()=>{if(list){h+='</'+list+'>';list=null;}};const inl=s=>qWiki(mdInline(s),Q);
+ while(i<L.length){const l=L[i];let m;
+  if(/^```/.test(l)){close();i++;while(i<L.length&&!/^```/.test(L[i]))i++;i++;continue;}
+  if(/^\|/.test(l)){close();const T=[];while(i<L.length&&/^\|/.test(L[i]))T.push(L[i++]);h+=qWiki(mdHtml(T.join('\n'),'q'+key+(tn++)),Q);continue;}
+  if(/^>\s*\[!/.test(l)){close();i++;while(i<L.length&&/^>/.test(L[i]))i++;continue;}
+  if((m=l.match(/^>\s?(.*)/))){close();h+='<blockquote class="qbq">'+inl(m[1])+'</blockquote>';}
+  else if((m=l.match(/^(#{1,4})\s+(.*)/))){close();const n=Math.min(4,m[1].length+1);h+='<h'+n+' class="mdh">'+inl(m[2])+'</h'+n+'>';}
+  else if((m=l.match(/^\s*[-*]\s+\[( |x)\]\s+(.*)/i))){if(list!=='ul'){close();h+='<ul class="qcl">';list='ul';}const ck=key+':'+m[2].trim().slice(0,80),on=st.checks[ck]!=null?st.checks[ck]:m[1].toLowerCase()==='x';h+='<li><label><input type="checkbox" data-qck="'+E(ck)+'"'+(on?' checked':'')+'> '+inl(m[2])+'</label></li>';}
+  else if((m=l.match(/^\s*[-*]\s+(.*)/))){if(list!=='ul'){close();h+='<ul>';list='ul';}h+='<li>'+inl(m[1])+'</li>';}
+  else if((m=l.match(/^\s*\d+\.\s+(.*)/))){if(list!=='ol'){close();h+='<ol>';list='ol';}h+='<li>'+inl(m[1])+'</li>';}
+  else if(l.trim()){close();h+='<p>'+inl(l)+'</p>';}else close();
+  i++;}
+ close();return h;}
+const QHINT='Разметка: «## заголовок», «**жирный**», «*курсив*», «- список», «1. список», «- [ ] галочка», «> цитата», таблица «| a | b |», ссылка «[[Название|текст]]».';
+
+/* ---------- вход ---------- */
+async function showQuests(){await show(true,'quest');if(!H.rulesOK)return;
+ if(isGM()){await qLoad();renderQuests();return;}
+ H.view='questlock';q('hz').innerHTML='<div class="hbar"><h1>Задания</h1></div><div class="parch" style="max-width:460px"><h2>Только для мастера</h2><p class="mut">Задания и сюжетные арки открываются паролем мастера.</p><label>Пароль</label><input type="password" id="ql-pw" autocomplete="current-password"><p id="ql-err" class="mut" style="color:var(--rub)"></p><div class="rowx" style="justify-content:flex-end"><button class="btn" id="ql-ok">Открыть</button></div></div>';
+ const go=async()=>{const v=q('ql-pw').value;if(!v)return;q('ql-err').textContent='Проверяю…';let ok=false;
+  try{ok=await unlock(v,true);}catch(e){}if(H.sb){try{if(await joinCloud(v))ok=ok||H.role==='gm';}catch(e){}}
+  if(ok&&isGM()){await qLoad();renderQuests();}else q('ql-err').textContent='Неверный пароль';};
+ q('ql-ok').onclick=go;q('ql-pw').onkeydown=e=>{if(e.key==='Enter')go();};q('ql-pw').focus();}
+
+function qStoreLine(){return QS.cloud?'<span class="hst" title="Правки видны мастеру с любого устройства">☁ Правки — в общей базе</span>':'<span class="hst" style="color:#e0a060" title="'+E(QS.err||'')+'">⚠ Правки только в этом браузере'+(H.mode==='cloud'?' — выполни в Supabase файл tools/supabase_quests.sql':'')+'</span>';}
+
+function renderQuests(){H.view='quest';const hz=q('hz');const Q=H.qid&&qGet(H.qid);
+ if(!Q){H.qid='';const L=qList();
+  let h='<div class="hbar"><h1>Задания</h1><button class="btn g s" id="q-add">＋ Новое задание</button><span class="sp"></span>'+qStoreLine()+'</div><div class="bcats">'+L.map(x=>'<a href="#" class="parch bcat qcat" data-qopen="'+E(x.id)+'"><div class="bcn" style="font-size:20px">'+E(x.t)+'</div><div class="mut">'+E(x.sub||'')+'</div><div class="mut bcs">'+qItems(x.id,'link',x.links).filter(l=>!l.del).length+' звеньев · '+qItems(x.id,'npc',x.npcs).filter(n=>!n.del).length+' НПС</div></a>').join('')+'</div>'+(L.length?'':'<p class="mut">Заданий пока нет.</p>');
+  hz.innerHTML=h;hz.querySelectorAll('[data-qopen]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.qid=a.dataset.qopen;H.qtab='obzor';H.qsec='';renderQuests();});
+  q('q-add').onclick=async()=>{const t=prompt('Название задания');if(!t)return;const id=qNew();await qSet(id+'/meta',{t,sub:'',custom:true});H.qid=id;H.qtab='obzor';renderQuests();};
+  if(typeof navMark==='function')navMark();return;}
+ Q._idx=null;const tab=H.qtab||'obzor';
+ let h='<div class="hbar"><h1>'+E(Q.t)+'</h1><button class="btn g s" id="q-meta" title="Название и подпись">✎</button><span class="sp"></span>'+qStoreLine()+'</div>'+
+  '<div class="bcrumb"><button class="btn bback" id="q-up">← Все задания</button><span class="mut">'+E(Q.sub||'')+'</span></div>'+
+  '<div class="htabs">'+QTABS.map(([k,n])=>'<span class="htab'+(tab===k?' on':'')+'" data-qt="'+k+'">'+n+'</span>').join('')+'</div><div id="qbody"></div>';
+ hz.innerHTML=h;
+ hz.querySelectorAll('[data-qt]').forEach(t=>t.onclick=()=>{H.qtab=t.dataset.qt;H.qsec='';renderQuests();});
+ q('q-up').onclick=()=>{H.qid='';renderQuests();};
+ q('q-meta').onclick=()=>qEditForm('Задание',[['t','Название',Q.t],['sub','Подпись',Q.sub||'']],async v=>{await qSet(Q.id+'/meta',Object.assign({},QS.o[Q.id+'/meta']||{},v));renderQuests();},Q.custom?async()=>{if(!confirm('Удалить задание «'+Q.t+'» со всеми правками и заметками?'))return;for(const k of Object.keys(QS.o))if(k.startsWith(Q.id+'/'))await qSet(k,null);H.qid='';renderQuests();}:null);
+ const B=q('qbody');
+ ({obzor:qTabOverview,chain:qTabChain,npc:Z=>qTabNpc(Z,Q,'main'),minor:Z=>qTabNpc(Z,Q,'sec'),map:qTabMaps,scale:qTabScale,ref:qTabRef,notes:qTabNotes}[tab]||qTabOverview)(B,Q);
+ qBindCommon(B,Q);if(typeof navMark==='function')navMark();}
+
+function qBindCommon(Z,Q){mdBind(Z);
+ Z.querySelectorAll('[data-qgo]').forEach(a=>a.onclick=ev=>{ev.preventDefault();const [t,id]=a.dataset.qgo.split(':');
+  if(t==='tab'){H.qtab=id;H.qsec='';}else if(t==='sec'){H.qtab=id==='kotel'?'scale':'ref';H.qsec=id;}else if(t==='link'){H.qtab='chain';H.qsec=id;}else if(t==='npc'){const n=qItems(Q.id,'npc',Q.npcs).find(x=>x.id===id);H.qtab=n&&n.tier==='sec'?'minor':'npc';H.qsec=id;}
+  renderQuests();setTimeout(()=>{const el=document.getElementById('q-'+H.qsec);if(el){el.scrollIntoView({block:'start'});if(el.tagName==='DETAILS')el.open=true;}},30);});
+ Z.querySelectorAll('[data-qck]').forEach(c=>c.onchange=async()=>{const s=qState(Q);const ch=Object.assign({},s.checks,{[c.dataset.qck]:c.checked});await qSaveState(Q,{checks:ch});});}
+
+/* ---------- общая форма правки ---------- */
+function qEditForm(title,fields,save,del,extra){let box=q('rollbox');if(!box){box=document.createElement('div');box.id='rollbox';document.body.appendChild(box);}box.className='rollwrap';
+ box.innerHTML='<div class="parch rolld" style="max-width:900px;width:94vw"><button class="rm" id="qe-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:24px">'+E(title)+'</h2>'+
+  fields.map(([k,lab,v,kind,opts])=>'<label>'+E(lab)+'</label>'+(kind==='md'?'<textarea data-qf="'+k+'" rows="20" class="qmded">'+E(v)+'</textarea><div class="mut" style="font-size:12px">'+QHINT+'</div>':kind==='sel'?'<select data-qf="'+k+'">'+opts.map(o=>'<option'+(o[0]===v?' selected':'')+' value="'+E(o[0])+'">'+E(o[1])+'</option>').join('')+'</select>':kind==='area'?'<textarea data-qf="'+k+'" rows="4">'+E(v)+'</textarea>':'<input data-qf="'+k+'" value="'+E(v)+'">')).join('')+
+  '<div class="rowx" style="margin-top:12px;gap:8px">'+(del?'<button class="btn g" id="qe-del">'+(extra&&extra.delLabel||'Удалить')+'</button>':'')+(extra&&extra.reset?'<button class="btn g" id="qe-rs" title="Вернуть исходный текст">↺ Исходное</button>':'')+'<span class="sp" style="flex:1"></span><button class="btn" id="qe-ok">Сохранить</button></div></div>';
+ box.onclick=e=>{if(e.target===box)box.remove();};q('qe-x').onclick=()=>box.remove();
+ q('qe-ok').onclick=async()=>{const v={};box.querySelectorAll('[data-qf]').forEach(i=>v[i.dataset.qf]=i.value);try{await save(v);box.remove();toast('Сохранено');}catch(e){}};
+ if(del)q('qe-del').onclick=async()=>{await del();box.remove();};
+ if(extra&&extra.reset)q('qe-rs').onclick=async()=>{if(!confirm('Вернуть исходный текст? Твои правки этого блока пропадут.'))return;await extra.reset();box.remove();};
+ const ta=box.querySelector('textarea');if(ta)ta.focus();}
+
+/* ---------- обзор ---------- */
+function qTabOverview(Z,Q){const S=qItems(Q.id,'sec',Q.secs).find(s=>s.id==='obzor'&&!s.del);
+ let h='';if(Q.branch&&Q.branch.length)h+='<div class="parch"><h2>Главные развилки</h2>'+Q.branch.map(qBranchHtml).join('')+'</div>';
+ h+=S?qSecCard(Q,S,true):'<div class="parch"><p class="mut">Обзора пока нет.</p><button class="btn g s" id="q-mkov">＋ Написать обзор</button></div>';
+ Z.innerHTML=h;qBindSec(Z,Q);if(q('q-mkov'))q('q-mkov').onclick=()=>qEditSec(Q,{id:'obzor',t:'Обзор',md:'',_new:true});}
+function qBranchHtml(b){return '<div class="qbr"><div class="qbrt">⑂ '+E(b.t)+'</div><div class="qbro">'+b.opts.map(o=>'<div><b>'+E(o[0])+'</b><span>'+E(o[1])+'</span></div>').join('')+'</div></div>';}
+
+/* ---------- разделы ---------- */
+function qSecCard(Q,S,open){return '<div class="parch qsec" id="q-'+E(S.id)+'"><div class="qhd"><h2>'+E(S.t)+'</h2>'+(S._mod&&!S._new?'<span class="ctag fut">изменено</span>':'')+'<span class="sp" style="flex:1"></span><button class="btn g s" data-qes="'+E(S.id)+'">✎ Править</button></div>'+qMd(S.md,Q,'s:'+S.id)+'</div>';}
+function qBindSec(Z,Q){Z.querySelectorAll('[data-qes]').forEach(b=>b.onclick=()=>{const S=qItems(Q.id,'sec',Q.secs).find(s=>s.id===b.dataset.qes);if(S)qEditSec(Q,S);});}
+function qEditSec(Q,S){const base=(Q.secs||[]).some(s=>s.id===S.id);
+ qEditForm('Раздел «'+(S.t||'новый')+'»',[['t','Название',S.t||''],['md','Текст',S.md||'','md']],async v=>{await qPatch(Q.id,'sec',S.id,{t:v.t,md:v.md});renderQuests();},
+  async()=>{if(!confirm('Убрать раздел «'+S.t+'»?'))return;if(base)await qPatch(Q.id,'sec',S.id,{del:true});else await qSet(Q.id+'/sec/'+S.id,null);renderQuests();},
+  {reset:base&&S._mod?async()=>{await qSet(Q.id+'/sec/'+S.id,null);renderQuests();}:null,delLabel:'Убрать раздел'});}
+function qTabRef(Z,Q){const S=qItems(Q.id,'sec',Q.secs).filter(s=>!s.del&&s.id!=='obzor'&&s.id!=='kotel');const cur=S.find(s=>s.id===H.qsec)||S[0];
+ let h='<div class="qside"><div class="qnav">'+S.map(s=>'<a href="#" class="'+(cur&&s.id===cur.id?'on':'')+'" data-qref="'+E(s.id)+'">'+E(s.t)+(s._mod?' <i>✎</i>':'')+'</a>').join('')+'<button class="btn g s" id="q-sadd" style="margin-top:8px">＋ Раздел</button>'+qHiddenLink(Q,'sec')+'</div><div>'+(cur?qSecCard(Q,cur):'<p class="mut">Разделов нет.</p>')+'</div></div>';
+ Z.innerHTML=h;qBindSec(Z,Q);Z.querySelectorAll('[data-qref]').forEach(a=>a.onclick=ev=>{ev.preventDefault();H.qsec=a.dataset.qref;renderQuests();});
+ q('q-sadd').onclick=()=>qEditSec(Q,{id:qNew(),t:'',md:'',_new:true});qBindHidden(Z,Q);}
+function qHiddenLink(Q,kind){const n=qItems(Q.id,kind,kind==='sec'?Q.secs:kind==='link'?Q.links:Q.npcs).filter(x=>x.del).length;return n?'<div class="mut" style="margin-top:8px;font-size:12.5px"><a href="#" data-qhid="'+kind+'">Убранные: '+n+' — вернуть</a></div>':'';}
+function qBindHidden(Z,Q){Z.querySelectorAll('[data-qhid]').forEach(a=>a.onclick=async ev=>{ev.preventDefault();const kind=a.dataset.qhid;const L=qItems(Q.id,kind,kind==='sec'?Q.secs:kind==='link'?Q.links:Q.npcs).filter(x=>x.del);
+ const pick=prompt('Какой вернуть? Номер:\n'+L.map((x,i)=>(i+1)+'. '+(x.t||x.name)).join('\n'));const x=L[(+pick||0)-1];if(!x)return;await qPatch(Q.id,kind,x.id,{del:false});renderQuests();});}
+
+/* ---------- цепочка ---------- */
+function qTabChain(Z,Q){const L=qItems(Q.id,'link',Q.links).filter(l=>!l.del).sort((a,b)=>(+a.o||0)-(+b.o||0));
+ let h='<div class="rowx" style="margin-bottom:10px;gap:8px"><button class="btn g s" id="q-ladd">＋ Звено</button><button class="btn g s" id="q-lall">Развернуть всё</button><span class="mut">Нажми на звено, чтобы открыть. Статус и сессию меняй прямо здесь.</span></div><div class="qchain">';
+ L.forEach(l=>{h+='<details class="parch qlink st-'+E(qStCls(l.st))+'" id="q-'+E(l.id)+'"'+(H.qsec===l.id?' open':'')+'><summary><span class="qnum">'+E(l.o)+'</span><span class="qlt"><b>'+E(l.t)+'</b><small>'+E(l.when||'')+'</small>'+(l.gist?'<small class="qsg">'+E(l.gist)+'</small>':'')+'</span><select data-qls="'+E(l.id)+'" class="qstsel">'+QST.map(s=>'<option'+(s===(l.st||'черновик')?' selected':'')+'>'+s+'</option>').join('')+'</select><input data-qlses="'+E(l.id)+'" class="qses" placeholder="сессия" value="'+E(l.ses||'')+'"></summary>'+
+  qMd(l.md,Q,'l:'+l.id)+'<div class="rowx" style="justify-content:flex-end"><button class="btn g s" data-qle="'+E(l.id)+'">✎ Править звено</button></div></details>';
+  (Q.branch||[]).filter(b=>b.at===l.id).forEach(b=>h+=qBranchHtml(b));h+='<div class="qarrow">↓</div>';});
+ h+='</div>'+qHiddenLink(Q,'link');Z.innerHTML=h;
+ Z.querySelectorAll('.qlink summary select,.qlink summary input').forEach(e=>e.onclick=ev=>ev.stopPropagation());
+ Z.querySelectorAll('[data-qls]').forEach(s=>s.onchange=async()=>{await qPatch(Q.id,'link',s.dataset.qls,{st:s.value});s.closest('details').className='parch qlink st-'+qStCls(s.value);toast('Статус: '+s.value);});
+ Z.querySelectorAll('[data-qlses]').forEach(s=>s.onchange=async()=>{await qPatch(Q.id,'link',s.dataset.qlses,{ses:s.value});toast('Сохранено');});
+ Z.querySelectorAll('[data-qle]').forEach(b=>b.onclick=()=>qEditLink(Q,L.find(l=>l.id===b.dataset.qle)));
+ q('q-ladd').onclick=()=>qEditLink(Q,{id:qNew(),o:(L.length?Math.max(...L.map(l=>+l.o||0))+1:0),t:'',when:'',gist:'',md:'',_new:true});
+ q('q-lall').onclick=()=>Z.querySelectorAll('details.qlink').forEach(d=>d.open=true);qBindHidden(Z,Q);}
+function qStCls(s){return {'готово':'ok','идёт':'go','сыграно':'done','пропущено':'skip'}[s]||'dr';}
+function qEditLink(Q,l){const base=(Q.links||[]).some(x=>x.id===l.id);
+ qEditForm('Звено «'+(l.t||'новое')+'»',[['o','Номер',String(l.o)],['t','Название',l.t],['when','Когда',l.when||''],['gist','Суть одной фразой',l.gist||'','area'],['md','Текст звена',l.md||'','md']],
+  async v=>{await qPatch(Q.id,'link',l.id,{o:+v.o||0,t:v.t,when:v.when,gist:v.gist,md:v.md});H.qsec=l.id;renderQuests();},
+  async()=>{if(!confirm('Убрать звено «'+l.t+'»?'))return;if(base)await qPatch(Q.id,'link',l.id,{del:true});else await qSet(Q.id+'/link/'+l.id,null);renderQuests();},
+  {reset:base&&l._mod?async()=>{await qSet(Q.id+'/link/'+l.id,null);renderQuests();}:null,delLabel:'Убрать звено'});}
+
+/* ---------- НПС ---------- */
+function qNpcStat(n){if(n.stat)return n.stat;if(n.bid)return bGet(n.bid);return null;}
+function qTabNpc(Z,Q,tier){const L=qItems(Q.id,'npc',Q.npcs).filter(n=>!n.del&&(n.tier||'sec')===tier);const G=[...new Set(L.map(n=>n.grp||'Прочие'))];
+ let h='<div class="rowx" style="margin-bottom:10px;gap:8px"><button class="btn g s" id="q-nadd">＋ '+(tier==='main'?'НПС':'Второстепенный')+'</button><span class="mut">'+(tier==='main'?'Главные лица, враги и отряды. Профили можно бросать, отправлять в бой и править.':'Небольшая предыстория — правь и согласуем.')+'</span></div>';
+ G.forEach(g=>{h+='<h2 class="qgrp">'+E(g)+'</h2><div class="'+(tier==='main'?'qnpcs':'qnpcs sm')+'">'+L.filter(n=>(n.grp||'Прочие')===g).map(n=>qNpcCard(Q,n,tier)).join('')+'</div>';});
+ h+=qHiddenLink(Q,'npc');Z.innerHTML=h;
+ const find=id=>L.find(n=>n.id===id);
+ Z.querySelectorAll('[data-qne]').forEach(b=>b.onclick=()=>qEditNpc(Q,find(b.dataset.qne)));
+ Z.querySelectorAll('[data-qnr]').forEach(b=>b.onclick=()=>{const s=qNpcStat(find(b.dataset.qnr));if(s)bRoll(s);});
+ Z.querySelectorAll('[data-qnf]').forEach(b=>b.onclick=()=>{const s=qNpcStat(find(b.dataset.qnf));if(s){bToFight(s,1);toast(find(b.dataset.qnf).name+' — на экране мастера');}});
+ Z.querySelectorAll('[data-qnn]').forEach(b=>b.onclick=()=>{const s=qNpcStat(find(b.dataset.qnn));if(s){npcAdd(s,'n',1);toast(find(b.dataset.qnn).name+' → «Враги и НПС»');}});
+ Z.querySelectorAll('[data-qnw]').forEach(b=>b.onclick=()=>{const s=qNpcStat(find(b.dataset.qnw));if(s){const p=bProxy(s);openRoll(p,{kind:'attack',weapon:+b.dataset.w,combat:true});}});
+ Z.querySelectorAll('[data-qnp]').forEach(b=>b.onclick=()=>{const n=find(b.dataset.qnp),s=qNpcStat(n);
+  const tpl=s||{id:'q-'+Q.id+'-'+n.id,n:n.name+' — '+(n.role||''),g:'Задания / '+Q.t,src:'Кампания «Рубеж веков»',ch:[4,30,30,30,30,30,30,30,30,30,30,12],tr:[],opt:[],sk:{},tal:[],eq:'',st:'',note:''};
+  bEdit(tpl,{title:'Профиль: '+n.name,hint:'Профиль НПС задания. Правка сохраняется в задании'+(n.bid?' и заменяет запись в бестиарии':'')+'.',save:async nb=>{nb.id=tpl.id;nb.g=tpl.g;nb.src=tpl.src||'Кампания «Рубеж веков»';delete nb.custom;await qPatch(Q.id,'npc',n.id,{stat:nb});renderQuests();}});});
+ q('q-nadd').onclick=()=>qEditNpc(Q,{id:qNew(),name:'',role:'',tier,grp:G[0]||'',md:'',_new:true});qBindHidden(Z,Q);
+ if(H.qsec)setTimeout(()=>{const el=document.getElementById('q-'+H.qsec);if(el)el.classList.add('qhl');},10);}
+function qNpcCard(Q,n,tier){const s=qNpcStat(n);let st='';
+ if(s){const W=bWeapons(s);st='<details class="qstat"><summary>⚔ Профиль'+(n.stat&&n.bid?' (изменён)':'')+'</summary>'+bStatTable(s)+(W.length?'<div class="rowx" style="flex-wrap:wrap;gap:6px;margin:6px 0">'+W.map((w,i)=>'<span class="opt" data-qnw="'+E(n.id)+'" data-w="'+i+'">🎲 '+E(w.name)+' <b>урон '+E(w.dmg.replace('+',''))+'</b></span>').join('')+'</div>':'')+
+  '<div class="mut" style="font-size:12.5px">Броня '+bArmour(s)+'</div><div style="margin:4px 0">'+bChips(s.tr)+'</div>'+((s.tal||[]).length?'<div><b>Таланты:</b> '+E(s.tal.join(', '))+'</div>':'')+(Object.keys(s.sk||{}).length?'<div class="mut" style="font-size:13px"><b>Навыки:</b> '+E(Object.entries(s.sk).map(([k,v])=>k+' '+v).join(', '))+'</div>':'')+(s.eq?'<div class="mut" style="font-size:13px"><b>Имущество:</b> '+E(s.eq)+'</div>':'')+(s.note?'<div class="mut" style="font-size:13px;margin-top:4px">'+E(s.note)+'</div>':'')+
+  '<div class="rowx" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn s" data-qnr="'+E(n.id)+'">🎲 Бросок</button><button class="btn g s" data-qnf="'+E(n.id)+'">⚔ В бой</button><button class="btn g s" data-qnn="'+E(n.id)+'">➕ Во «Враги и НПС»</button><button class="btn g s" data-qnp="'+E(n.id)+'">✎ Профиль</button></div></details>';}
+ else if(tier==='main')st='<button class="btn g s" data-qnp="'+E(n.id)+'" style="margin-top:6px">＋ Боевой профиль</button>';
+ return '<div class="parch qnpc" id="q-'+E(n.id)+'"><div class="qhd"><div><h3>'+E(n.name)+'</h3><div class="mut">'+E(n.role||'')+'</div></div>'+(n._mod&&!n._new?'<span class="ctag fut">изменено</span>':'')+'<span class="sp" style="flex:1"></span><button class="btn g s" data-qne="'+E(n.id)+'">✎</button></div>'+qMd(n.md,Q,'n:'+n.id)+st+'</div>';}
+function qEditNpc(Q,n){const base=(Q.npcs||[]).some(x=>x.id===n.id);
+ qEditForm(n.name?'НПС «'+n.name+'»':'Новый НПС',[['name','Имя',n.name],['role','Кто он',n.role||''],['grp','Группа (место, семья, «Враги»…)',n.grp||''],['tier','Где показывать',n.tier||'sec','sel',[['main','Главные НПС'],['sec','Второстепенные']]],['md','Описание',n.md||'','md']],
+  async v=>{await qPatch(Q.id,'npc',n.id,{name:v.name,role:v.role,grp:v.grp,tier:v.tier,md:v.md});H.qsec=n.id;renderQuests();},
+  async()=>{if(!confirm('Убрать «'+n.name+'»?'))return;if(base)await qPatch(Q.id,'npc',n.id,{del:true});else await qSet(Q.id+'/npc/'+n.id,null);renderQuests();},
+  {reset:base&&n._mod?async()=>{if(QS.o[Q.id+'/npc/'+n.id]&&QS.o[Q.id+'/npc/'+n.id].stat&&!confirm('Вместе с текстом вернётся и исходный профиль. Продолжить?'))return;await qSet(Q.id+'/npc/'+n.id,null);renderQuests();}:null,delLabel:'Убрать'});}
+
+/* ---------- карты ---------- */
+const QIMG={};
+async function qImg(M){if(QIMG[M.img])return QIMG[M.img];if(!/\.bin$/.test(M.img))return M.img;
+ const buf=new Uint8Array(await (await fetch(M.img)).arrayBuffer());const key=await crypto.subtle.importKey('raw',ub64u(M.k),'AES-GCM',false,['decrypt']);
+ const pt_=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));return QIMG[M.img]=URL.createObjectURL(new Blob([pt_],{type:'image/jpeg'}));}
+function qTabMaps(Z,Q){const M=Q.maps||[];
+ Z.innerHTML=M.length?M.map((m,i)=>'<div class="parch"><div class="qhd"><h2>'+E(m.t)+'</h2><span class="sp" style="flex:1"></span><button class="btn g s" data-qmo="'+i+'">↗ Открыть крупно</button></div><div class="qmap" id="qm-'+i+'"><p class="mut">Расшифровываю…</p></div></div>').join(''):'<p class="mut">Карт пока нет.</p>';
+ M.forEach((m,i)=>qImg(m).then(u=>{const el=q('qm-'+i);if(el)el.innerHTML='<img src="'+u+'" alt="">';}).catch(()=>{const el=q('qm-'+i);if(el)el.innerHTML='<p class="mut">Не удалось открыть карту.</p>';}));
+ Z.querySelectorAll('[data-qmo]').forEach(b=>b.onclick=async()=>{const u=await qImg(M[+b.dataset.qmo]);window.open(u,'_blank');});}
+
+/* ---------- шкалы ---------- */
+function qTabScale(Z,Q){const s=qState(Q),SC=Q.scales;if(!SC){Z.innerHTML='<p class="mut">У этого задания нет шкал.</p>';return;}const QKOT=SC.kot,QDEF=SC.def;const kl=QKOT.filter(x=>s.kotel>=x[0]).pop();const def=QDEF.reduce((a,d)=>a+(s.def[d[0]]?d[2]:0),0);
+const sq0=s.sq||SC.sq||4,verdict=def>=sq0+2?['ok',SC.v[0]]:def>=sq0?['go',SC.v[1]]:['bad',SC.v[2]];
+ const L=qItems(Q.id,'link',Q.links).filter(l=>!l.del).sort((a,b)=>(+a.o||0)-(+b.o||0));
+ let h='<div class="qscales"><div class="parch"><h2>Где мы</h2><select id="qs-part">'+L.map(l=>'<option value="'+E(l.o)+'"'+(+s.part===+l.o?' selected':'')+'>'+E(l.o+' — '+l.t)+'</option>').join('')+'</select></div>'+
+  '<div class="parch"><h2>'+E(SC.kname)+' <small class="mut">'+E(SC.ksub)+'</small></h2><div class="qmeter">'+Array.from({length:11},(_,i)=>'<span class="'+(i<=s.kotel?'on':'')+(i>=8?' hot':i>=6?' warm':'')+'" data-qkot="'+i+'">'+i+'</span>').join('')+'</div><div class="rowx" style="gap:6px"><button class="btn g s" data-qkd="-1">−1</button><button class="btn g s" data-qkd="1">+1</button><b style="margin-left:8px">'+E(kl[1])+'</b><span class="mut">— '+E(kl[2])+'</span></div></div>'+
+  '<div class="parch"><h2>'+E(SC.zname)+' <small class="mut">'+E(SC.zsub)+'</small></h2><div class="qmeter">'+Array.from({length:9},(_,i)=>'<span class="'+(i<=s.zak&&i>0?'on food':'')+'" data-qzak="'+i+'">'+i+'</span>').join('')+'</div><div class="rowx" style="gap:6px;flex-wrap:wrap"><button class="btn g s" data-qzd="-1">−1</button><button class="btn g s" data-qzd="1">+1</button><span class="mut">'+E(SC.hid)+' <b>'+s.zakh+'</b></span>'+(s.zakh>0?'<button class="btn g s" id="qs-open">'+E(SC.hidopen)+' (+'+s.zakh+')</button>':'')+'</div>'+(s.zak<=0?'<p style="color:var(--rub)">'+E(SC.zero)+'</p>':'')+'</div>'+
+  '<div class="parch"><h2>'+E(SC.dname)+' <small class="mut">'+E(SC.dsub)+'</small></h2>'+QDEF.map(d=>'<label class="qdef"><input type="checkbox" data-qdef="'+d[0]+'"'+(s.def[d[0]]?' checked':'')+'> '+E(d[1])+' <b>'+(d[2]>0?'+':'')+d[2]+'</b></label>').join('')+
+  '<div class="rowx" style="margin-top:8px;gap:8px;align-items:center"><b>Оборона: '+def+'</b><span class="mut">против отряда</span><input type="number" id="qs-sq" class="num" style="width:56px" value="'+s.sq+'"><span class="qver '+verdict[0]+'">'+E(verdict[1])+'</span></div><p class="mut" style="font-size:12.5px">'+E(SC.sqnote)+'</p></div></div>';
+ const K=qItems(Q.id,'sec',Q.secs).find(x=>x.id==='kotel'&&!x.del);if(K)h+='<details class="qkdet"'+(H.qsec==='kotel'?' open':'')+'><summary>📖 Правила шкал полностью</summary>'+qSecCard(Q,K)+'</details>';
+ Z.innerHTML=h;qBindSec(Z,Q);
+ const upd=async p=>{await qSaveState(Q,p);renderQuests();};
+ Z.querySelectorAll('[data-qkot]').forEach(e=>e.onclick=()=>upd({kotel:+e.dataset.qkot}));Z.querySelectorAll('[data-qkd]').forEach(e=>e.onclick=()=>upd({kotel:Math.max(0,Math.min(10,s.kotel+ +e.dataset.qkd))}));
+ Z.querySelectorAll('[data-qzak]').forEach(e=>e.onclick=()=>upd({zak:+e.dataset.qzak}));Z.querySelectorAll('[data-qzd]').forEach(e=>e.onclick=()=>upd({zak:Math.max(0,Math.min(8,s.zak+ +e.dataset.qzd))}));
+ if(q('qs-open'))q('qs-open').onclick=()=>upd({zak:Math.min(8,s.zak+s.zakh),zakh:0});
+ Z.querySelectorAll('[data-qdef]').forEach(e=>e.onchange=()=>upd({def:Object.assign({},s.def,{[e.dataset.qdef]:e.checked})}));
+ q('qs-sq').onchange=e=>upd({sq:+e.target.value||4});q('qs-part').onchange=e=>upd({part:+e.target.value});
+}
+
+/* ---------- заметки ---------- */
+function qTabNotes(Z,Q){const pre=Q.id+'/note/';const N=Object.keys(QS.o).filter(k=>k.startsWith(pre)).map(k=>Object.assign({id:k.slice(pre.length)},QS.o[k])).sort((a,b)=>(b.ts||0)-(a.ts||0));
+ const refs=[['','Общее']].concat(qItems(Q.id,'link',Q.links).filter(l=>!l.del).sort((a,b)=>a.o-b.o).map(l=>['link:'+l.id,'Звено '+l.o+' — '+l.t]),qItems(Q.id,'npc',Q.npcs).filter(n=>!n.del).map(n=>['npc:'+n.id,'НПС: '+n.name]),qItems(Q.id,'sec',Q.secs).filter(s=>!s.del).map(s=>['sec:'+s.id,'Раздел: '+s.t]));
+ const rn=r=>(refs.find(x=>x[0]===r)||['',''])[1];const flt=H.qnf||'';
+ let h='<div class="parch"><h2>Новая заметка</h2><textarea id="qn-t" rows="4" placeholder="Что случилось на сессии, идеи, что поменять…"></textarea><div class="rowx" style="gap:8px;margin-top:6px"><select id="qn-r">'+refs.map(r=>'<option value="'+E(r[0])+'">'+E(r[1])+'</option>').join('')+'</select><span class="sp" style="flex:1"></span><button class="btn" id="qn-ok">Записать</button></div></div>'+
+  '<div class="rowx" style="gap:8px;margin:10px 0"><span class="mut">Показать:</span><select id="qn-f"><option value="">все</option>'+refs.slice(1).filter(r=>N.some(n=>n.ref===r[0])).map(r=>'<option value="'+E(r[0])+'"'+(flt===r[0]?' selected':'')+'>'+E(r[1])+'</option>').join('')+'</select><span class="mut">'+N.length+' заметок</span></div>'+
+  N.filter(n=>!flt||n.ref===flt).map(n=>'<div class="parch qnote"><div class="qhd"><span class="mut">'+new Date(n.ts||0).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</span>'+(n.ref?'<a href="#" class="qwl" data-qgo="'+E(n.ref)+'">'+E(rn(n.ref))+'</a>':'')+'<span class="sp" style="flex:1"></span><button class="btn g s" data-qnoe="'+E(n.id)+'">✎</button><button class="btn g s" data-qnox="'+E(n.id)+'">✕</button></div>'+qMd(n.txt,Q,'nt:'+n.id)+'</div>').join('');
+ Z.innerHTML=h;
+ q('qn-ok').onclick=async()=>{const t=q('qn-t').value.trim();if(!t)return;await qSet(pre+qNew(),{txt:t,ref:q('qn-r').value,ts:Date.now()});renderQuests();};
+ q('qn-f').onchange=e=>{H.qnf=e.target.value;renderQuests();};
+ Z.querySelectorAll('[data-qnoe]').forEach(b=>b.onclick=()=>{const n=N.find(x=>x.id===b.dataset.qnoe);qEditForm('Заметка',[['txt','Текст',n.txt,'md'],['ref','К чему',n.ref||'','sel',refs]],async v=>{await qSet(pre+n.id,Object.assign({},n,{txt:v.txt,ref:v.ref,id:undefined}));renderQuests();});});
+ Z.querySelectorAll('[data-qnox]').forEach(b=>b.onclick=async()=>{if(!confirm('Удалить заметку?'))return;await qSet(pre+b.dataset.qnox,null);renderQuests();});}
 
 /* ---------- запуск ---------- */
 shell();setTimeout(()=>{try{map.invalidateSize();}catch(e){}},100);
