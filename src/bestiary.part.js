@@ -64,7 +64,7 @@ function bCardMini(x,A){return '<a href="#" class="parch bcardm" data-bs="'+E(x.
 function renderBest(){H.view='best';const all=bAll().filter(x=>!x.hid),A=bArt(),Bq=H.bq||'',Bg=H.bg||'';
  const b=H.bopen?bEff(bGet(H.bsel)):null;if(!b)H.bopen=false;
  let crumbs='<a href="#" data-bcat="">Каталоги</a>'+(Bg?Bg.split(BSEP).map((s,i,a)=>' › <a href="#" data-bcat="'+E(a.slice(0,i+1).join(BSEP))+'">'+E(s)+'</a>').join(''):'')+(b?' › '+E(b.n):'');
- let h='<div class="hbar"><h1>Бестиарий</h1><button class="btn g s" id="bs-gm">🛡 Экран мастера</button> <button class="btn g s" id="bs-new">+ Своё существо</button><span class="sp"></span><input id="bs-q" placeholder="🔍 Найти: имя, черта…" value="'+E(Bq)+'" style="width:240px"></div>';
+ let h=(gmSecretOK()?'':'<div class="parch" style="padding:8px 14px;margin-bottom:10px"><span class="mut">Сюжетные враги скрыты: данные мастера не открыты.</span> <button class="btn g s" id="bs-sec">🔑 Открыть</button></div>')+'<div class="hbar"><h1>Бестиарий</h1><button class="btn g s" id="bs-gm">🛡 Экран мастера</button> <button class="btn g s" id="bs-new">+ Своё существо</button><span class="sp"></span><input id="bs-q" placeholder="🔍 Найти: имя, черта…" value="'+E(Bq)+'" style="width:240px"></div>';
  const backL=b?(H.bq?'← К результатам поиска':'← Назад к «'+E(bLast(Bg||b.g))+'»'):Bq?'✕ Сбросить поиск':Bg?(Bg.includes(BSEP)?'← Назад к «'+E(bLast(Bg.split(BSEP).slice(0,-1).join(BSEP)))+'»':'← Все каталоги'):'';
  h+='<div class="bcrumb">'+(backL?'<button class="btn bback" id="bs-up">'+backL+'</button>':'')+crumbs+'</div>';
  if(b)h+=bDetail(b,A);
@@ -94,7 +94,7 @@ function bDetail(b,A){const W=bWeapons(b),ap=bArmour(b);
  return h+'<p class="mut" style="font-size:12.5px;margin-top:12px">Нажми на черту — покажется её описание. При броске игроки в Discord видят имя существа и твой арт. Арт и свои существа хранятся только на этом устройстве.</p></div>';}
 function bUp(){if(H.bopen){H.bopen=false;}else if(H.bq)H.bq='';else H.bg=(H.bg||'').includes(BSEP)?H.bg.split(BSEP).slice(0,-1).join(BSEP):'';renderBest();}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&H.view==='best'&&!q('rollbox')&&(H.bopen||H.bg||H.bq)&&document.activeElement.id!=='bs-q')bUp();});
-function bindBest(b){const Z=q('hz');
+function bindBest(b){const Z=q('hz');if(q('bs-sec'))q('bs-sec').onclick=()=>gmSecretForm('Бестиарий',()=>renderBest());
  q('bs-gm').onclick=()=>{railOn('r-her');renderGM();};q('bs-new').onclick=()=>bEdit(null);
  if(q('bs-up'))q('bs-up').onclick=()=>bUp();
  q('bs-q').oninput=e=>{H.bq=e.target.value;H.bopen=false;renderBest();const i=q('bs-q');i.focus();i.setSelectionRange(i.value.length,i.value.length);};
@@ -201,7 +201,7 @@ function npcBind(Z,after){const L=npcLoad(),f=id=>L.find(x=>x.id===id);
 
 /* иконка слева: бестиарий под паролем мастера */
 async function showBest(){await show(true,'best');if(!H.rulesOK)return;
- if(isGM()){renderBest();return;}
+ if(isGM()){await gmSecretTry();if(!QS.ok&&gmSecretOK())await qLoad();renderBest();return;}
  H.view='bestlock';q('hz').innerHTML='<div class="hbar"><h1>Бестиарий</h1></div><div class="parch" style="max-width:460px"><h2>Только для мастера</h2><p class="mut">Бестиарий открывается паролем мастера.</p><label>Пароль</label><input type="password" id="bl-pw" autocomplete="current-password"><p id="bl-err" class="mut" style="color:var(--rub)"></p><div class="rowx" style="justify-content:flex-end"><button class="btn" id="bl-ok">Открыть</button></div></div>';
  const go=async()=>{const v=q('bl-pw').value;if(!v)return;q('bl-err').textContent='Проверяю…';let ok=false;
   try{ok=await unlock(v,true);}catch(e){}if(H.sb){try{if(await joinCloud(v))ok=ok||H.role==='gm';}catch(e){}}

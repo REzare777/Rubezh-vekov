@@ -53,12 +53,17 @@ function qMd(md,Q,key){const st=qState(Q),L=String(md||'').replace(/\[\[[^\]]*\]
 const QHINT='Разметка: «## заголовок», «**жирный**», «*курсив*», «- список», «1. список», «- [ ] галочка», «> цитата», таблица «| a | b |», ссылка «[[Название|текст]]».';
 
 /* ---------- вход ---------- */
+function gmSecretOK(){try{return typeof GM!=='undefined'&&GM&&typeof D!=='undefined'&&D&&Array.isArray(D.QUESTS);}catch(e){return false;}}
+async function gmSecretTry(){if(gmSecretOK())return true;let pw='';try{pw=sessionStorage.getItem('rv_pw')||'';}catch(e){}if(pw){try{await unlock(pw,true);}catch(e){}}return gmSecretOK();}
+function gmSecretForm(title,after){H.view='questlock';q('hz').innerHTML='<div class="hbar"><h1>'+E(title)+'</h1></div><div class="parch" style="max-width:520px"><h2>Открыть данные мастера</h2><p class="mut">Ты вошёл как мастер, но сюжетные данные (задания, сюжетные враги, карты) зашифрованы отдельно. Введи пароль мастера один раз — до закрытия вкладки браузера он запомнится.</p><label>Пароль мастера</label><input type="password" id="gs-pw" autocomplete="current-password"><p id="gs-err" class="mut" style="color:var(--rub)"></p><div class="rowx" style="justify-content:flex-end"><button class="btn" id="gs-ok">Открыть</button></div></div>';
+ const go=async()=>{const v=q('gs-pw').value;if(!v)return;q('gs-err').textContent='Проверяю…';let ok=false;try{ok=await unlock(v,true);}catch(e){}if(ok&&gmSecretOK())after();else q('gs-err').textContent='Неверный пароль';};
+ q('gs-ok').onclick=go;q('gs-pw').onkeydown=e=>{if(e.key==='Enter')go();};q('gs-pw').focus();}
 async function showQuests(){await show(true,'quest');if(!H.rulesOK)return;
- if(isGM()){await qLoad();renderQuests();return;}
+ if(isGM()){if(!(await gmSecretTry())){gmSecretForm('Задания',async()=>{await qLoad();renderQuests();});return;}await qLoad();renderQuests();return;}
  H.view='questlock';q('hz').innerHTML='<div class="hbar"><h1>Задания</h1></div><div class="parch" style="max-width:460px"><h2>Только для мастера</h2><p class="mut">Задания и сюжетные арки открываются паролем мастера.</p><label>Пароль</label><input type="password" id="ql-pw" autocomplete="current-password"><p id="ql-err" class="mut" style="color:var(--rub)"></p><div class="rowx" style="justify-content:flex-end"><button class="btn" id="ql-ok">Открыть</button></div></div>';
  const go=async()=>{const v=q('ql-pw').value;if(!v)return;q('ql-err').textContent='Проверяю…';let ok=false;
   try{ok=await unlock(v,true);}catch(e){}if(H.sb){try{if(await joinCloud(v))ok=ok||H.role==='gm';}catch(e){}}
-  if(ok&&isGM()){await qLoad();renderQuests();}else q('ql-err').textContent='Неверный пароль';};
+  if(ok&&isGM()){if(!(await gmSecretTry())){gmSecretForm('Задания',async()=>{await qLoad();renderQuests();});return;}await qLoad();renderQuests();}else q('ql-err').textContent='Неверный пароль';};
  q('ql-ok').onclick=go;q('ql-pw').onkeydown=e=>{if(e.key==='Enter')go();};q('ql-pw').focus();}
 
 function qStoreLine(){return QS.cloud?'<span class="hst" title="Правки видны мастеру с любого устройства">☁ Правки — в общей базе</span>':'<span class="hst" style="color:#e0a060" title="'+E(QS.err||'')+'">⚠ Правки только в этом браузере'+(H.mode==='cloud'?' — выполни в Supabase файл tools/supabase_quests.sql':'')+'</span>';}
