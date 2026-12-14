@@ -156,7 +156,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=c7fe39ff"></script>
+<script id="mapdata" src="data.js?v=1ce25ece"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -294,7 +294,7 @@ function arm(k){addMode=k;$('hint').textContent={route:'Кликни, куда �
 function toggleEdit(){S.edit=!S.edit;document.body.classList.toggle('editing',S.edit);$('edit').classList.toggle('on',S.edit);banner();draw();if(curPlace)showPlace(curPlace);}
 /* ---------- сохранение ---------- */
 function publicData(){const c=JSON.parse(JSON.stringify(D));c.EVENTS=c.EVENTS.filter(e=>e[0]<=CY);c.STORY=[];for(const k in c.PLACES)c.PLACES[k][2]='';
- c.GROM=Object.fromEntries(Object.entries(c.GROM).map(([k,v])=>[k,v.filter(g=>g[0]<=CY)]));c.PUBLIC_YEAR=CY;c.POLITICS=(c.POLITICS||[]).filter(p=>p[2]<=CY);delete c.GK;for(const k in c.MAPS)delete c.MAPS[k].k;c.PUBLIC_MARKS=MY.filter(k=>k.kind==='route');
+ c.GROM=Object.fromEntries(Object.entries(c.GROM).map(([k,v])=>[k,v.filter(g=>g[0]<=CY)]));c.PUBLIC_YEAR=CY;delete c.FOES;c.POLITICS=(c.POLITICS||[]).filter(p=>p[2]<=CY);delete c.GK;for(const k in c.MAPS)delete c.MAPS[k].k;c.PUBLIC_MARKS=MY.filter(k=>k.kind==='route');
  const gm=Object.keys(c.MAPS).filter(k=>c.MAPS[k].gm);gm.forEach(k=>delete c.MAPS[k]);
  for(const id in c.PLACES){gm.forEach(k=>delete c.PLACES[id][3][k]);if(!Object.keys(c.PLACES[id][3]).length)delete c.PLACES[id];}
  c.BORDERS=c.BORDERS.filter(b=>!gm.includes(b[0]));c.EVENTS=c.EVENTS.map(e=>[e[0],e[1],e[2].filter(p=>c.PLACES[p]),e[3],e[4]]).filter(e=>e[2].length);
@@ -2128,7 +2128,9 @@ function bCustom(){try{return JSON.parse(localStorage.getItem('rv_bcust')||'[]')
 function bCustomSave(L){try{localStorage.setItem('rv_bcust',JSON.stringify(L));}catch(e){toast('Не удалось сохранить: память браузера заполнена');}}
 function bArt(){try{return JSON.parse(localStorage.getItem('rv_bart')||'{}');}catch(e){return{};}}
 function bArtSave(A){try{localStorage.setItem('rv_bart',JSON.stringify(A));return true;}catch(e){toast('Не хватило памяти браузера для картинки');return false;}}
-function bAll(){return bCustom().concat(R().bestiary||[]);}
+function bFoes(){try{return isGM()&&typeof D!=='undefined'&&D&&Array.isArray(D.FOES)?D.FOES:[];}catch(e){return [];}}
+function bAll(){return bCustom().concat(bFoes(),R().bestiary||[]);}
+const BSEP=' / ',bIn=(g,P)=>g===P||g.startsWith(P+BSEP),bLast=g=>g.split(BSEP).pop();
 function bGet(id){return bAll().find(b=>b.id===id);}
 const bBase=t=>lc(String(t).replace(/\s*\+\s*\d+.*$/,'').replace(/\s*\(.*$/,'').trim());
 function bTraitInfo(t){const T=R().btraits||{},k=bBase(t);if(T[k])return T[k];let best='';for(const x in T)if(k.startsWith(x)&&x.length>best.length)best=x;if(!best)for(const x in T)if(x.length>3&&k.includes(x.slice(0,-1))&&x.length>best.length)best=x;return best?T[best]:'';}
@@ -2185,16 +2187,17 @@ function bChips(L,cls){return (L||[]).map(t=>{const d=bTraitInfo(t);return '<spa
 function bCardMini(x,A){return '<a href="#" class="parch bcardm" data-bs="'+E(x.id)+'">'+(A[x.id]?'<img src="'+A[x.id]+'">':'<div class="bph">'+E(x.n[0])+'</div>')+'<div class="bcn">'+E(x.n)+'</div><div class="mut bcs"><span class="hp">❤ '+(x.ch[11]??'–')+'</span> · ББ '+(x.ch[1]??'–')+' · В '+(x.ch[4]??'–')+(x.custom?' · своё':'')+'</div></a>';}
 function renderBest(){H.view='best';const all=bAll(),A=bArt(),Bq=H.bq||'',Bg=H.bg||'';
  const b=H.bopen?bEff(bGet(H.bsel)):null;if(!b)H.bopen=false;
- let crumbs='<a href="#" data-bcat="">Каталоги</a>'+(Bg?' › <a href="#" data-bcat="'+E(Bg)+'">'+E(Bg)+'</a>':'')+(b?' › '+E(b.n):'');
+ let crumbs='<a href="#" data-bcat="">Каталоги</a>'+(Bg?Bg.split(BSEP).map((s,i,a)=>' › <a href="#" data-bcat="'+E(a.slice(0,i+1).join(BSEP))+'">'+E(s)+'</a>').join(''):'')+(b?' › '+E(b.n):'');
  let h='<div class="hbar"><h1>Бестиарий</h1><button class="btn g s" id="bs-gm">🛡 Экран мастера</button> <button class="btn g s" id="bs-new">+ Своё существо</button><span class="sp"></span><input id="bs-q" placeholder="🔍 Найти: имя, черта…" value="'+E(Bq)+'" style="width:240px"></div>';
- const backL=b?(H.bq?'← К результатам поиска':'← Назад к «'+E(Bg||b.g)+'»'):Bq?'✕ Сбросить поиск':Bg?'← Все каталоги':'';
+ const backL=b?(H.bq?'← К результатам поиска':'← Назад к «'+E(bLast(Bg||b.g))+'»'):Bq?'✕ Сбросить поиск':Bg?(Bg.includes(BSEP)?'← Назад к «'+E(bLast(Bg.split(BSEP).slice(0,-1).join(BSEP)))+'»':'← Все каталоги'):'';
  h+='<div class="bcrumb">'+(backL?'<button class="btn bback" id="bs-up">'+backL+'</button>':'')+crumbs+'</div>';
  if(b)h+=bDetail(b,A);
  else if(Bq){const stem=w=>{w=w.replace(/ё/g,'е');let k=0;while(w.length>4&&k<2&&/[аеиоуыэюяйь]$/.test(w)){w=w.slice(0,-1);k++;}return w;};const Q=lc(Bq).split(/[\s,]+/).filter(Boolean).map(stem);
   const L=all.filter(x=>{const t=lc(x.n+' '+x.g+' '+(x.tr||[]).join(' ')+' '+(x.opt||[]).join(' ')+' '+(x.note||'')).replace(/ё/g,'е');return Q.every(w=>t.includes(w));}).map(x=>[x,Q.every(w=>lc(x.n).replace(/ё/g,'е').includes(w))?0:1]).sort((a,b)=>a[1]-b[1]).map(z=>z[0]);h+=L.length?'<div class="bgrid">'+L.map(x=>bCardMini(x,A)).join('')+'</div>':'<p class="mut" style="color:#cbb58a">Ничего не нашлось.</p>';}
- else if(Bg){const L=all.filter(x=>x.g===Bg);h+='<div class="bgrid">'+L.map(x=>bCardMini(x,A)).join('')+'</div>';}
- else{const G=[...new Set(all.map(x=>x.g))];h+='<div class="bcats">'+G.map(g=>{const L=all.filter(x=>x.g===g),arts=L.filter(x=>A[x.id]).slice(0,3);
-  return '<a href="#" class="parch bcat" data-bcat="'+E(g)+'"><div class="bcimg">'+(arts.length?arts.map(x=>'<img src="'+A[x.id]+'">').join(''):'<span>📜</span>')+'</div><div class="bcn">'+E(g)+'</div><div class="mut bcs">'+L.length+' '+(L.length%10===1&&L.length%100!==11?'запись':L.length%10>=2&&L.length%10<=4&&(L.length%100<10||L.length%100>=20)?'записи':'записей')+'</div></a>';}).join('')+'</div>';}
+ else{const pre=Bg?Bg+BSEP:'',G=[...new Set(all.filter(x=>!Bg||x.g.startsWith(pre)).map(x=>(pre+x.g.slice(pre.length).split(BSEP)[0])))].sort((a,b)=>(b.startsWith('Сюжетные')?1:0)-(a.startsWith('Сюжетные')?1:0)),L0=Bg?all.filter(x=>x.g===Bg):[];
+  if(G.length)h+='<div class="bcats">'+G.map(g=>{const L=all.filter(x=>bIn(x.g,g)),arts=L.filter(x=>A[x.id]).slice(0,3),sub=all.some(x=>x.g.startsWith(g+BSEP));
+  return '<a href="#" class="parch bcat" data-bcat="'+E(g)+'"><div class="bcimg">'+(arts.length?arts.map(x=>'<img src="'+A[x.id]+'">').join(''):'<span>'+(sub?'📁':'📜')+'</span>')+'</div><div class="bcn">'+E(bLast(g))+'</div><div class="mut bcs">'+L.length+' '+(L.length%10===1&&L.length%100!==11?'запись':L.length%10>=2&&L.length%10<=4&&(L.length%100<10||L.length%100>=20)?'записи':'записей')+'</div></a>';}).join('')+'</div>';
+  if(L0.length)h+='<div class="bgrid">'+L0.map(x=>bCardMini(x,A)).join('')+'</div>';}
  q('hz').innerHTML=h;bindBest(b);}
 function bDetail(b,A){const W=bWeapons(b),ap=bArmour(b);
  let h='<div class="parch bcard"><div class="bhead">'+(A[b.id]?'<img class="bart" src="'+A[b.id]+'">':'<div class="bart none" title="Своя картинка уйдёт в Discord вместе с броском">нет арта</div>')+'<div style="flex:1"><h2 style="margin:0">'+E(b.n)+'</h2><div class="mut">'+E(b.g)+(b.st?' · '+E(b.st):'')+' · '+E(b.custom?'своё существо':b.src)+'</div>'+
@@ -2213,7 +2216,7 @@ function bDetail(b,A){const W=bWeapons(b),ap=bArmour(b);
  if(b.eq)h+='<h3><span>Имущество</span></h3><p>'+E(b.eq)+'</p>';
  if(b.note)h+='<div class="note">'+E(b.note)+'</div>';
  return h+'<p class="mut" style="font-size:12.5px;margin-top:12px">Нажми на черту — покажется её описание. При броске игроки в Discord видят имя существа и твой арт. Арт и свои существа хранятся только на этом устройстве.</p></div>';}
-function bUp(){if(H.bopen){H.bopen=false;}else if(H.bq)H.bq='';else H.bg='';renderBest();}
+function bUp(){if(H.bopen){H.bopen=false;}else if(H.bq)H.bq='';else H.bg=(H.bg||'').includes(BSEP)?H.bg.split(BSEP).slice(0,-1).join(BSEP):'';renderBest();}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&H.view==='best'&&!q('rollbox')&&(H.bopen||H.bg||H.bq)&&document.activeElement.id!=='bs-q')bUp();});
 function bindBest(b){const Z=q('hz');
  q('bs-gm').onclick=()=>{railOn('r-her');renderGM();};q('bs-new').onclick=()=>bEdit(null);
