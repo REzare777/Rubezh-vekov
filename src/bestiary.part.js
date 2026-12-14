@@ -29,12 +29,13 @@ function bTraitRows(L,kind,b){return (L||[]).map(t=>{const d=bTraitInfo(t)||'О�
 function bSize(b){const s=(b.tr||[]).map(lc).find(t=>t.startsWith('размер'))||'';return /маленький|крошечный|крохотный|небольшой/.test(s)?'S':/большой|огромный|чудовищный/.test(s)?'L':'A';}
 function bArmour(b){let a=0;(b.tr||[]).forEach(t=>{const m=lc(t).match(/^броня\s*\((\d+)\)/)||lc(t).match(/^броня.*?(\d+)\s*$/);if(m)a=Math.max(a,+m[1]);});return a;}
 /* оружие из черт: «оружие +7», «рога +10», «оружие (дубина +9, кастет +9)», «стрельба +8 (50)» */
+function bRGrp(n){n=lc(n);return /арбалет/.test(n)?'арбалеты':/лук/.test(n)?'луки':/пистол|ружь|мушкет|винтовк/.test(n)?'пороховое':/праща/.test(n)?'пращи':'метательное';}
 function bWeapons(b){const W=[];(b.tr||[]).forEach(t=>{const s=String(t),l=lc(s);
   const inner=s.match(/^оружие\s*\((.*)\)\s*$/i);
-  if(inner){inner[1].split(/,\s*/).forEach(p=>{const m=p.match(/^(.*?)\s*\+\s*(\d+)/);if(m){const rg=/лук|арбалет|праща|пистол|ружь|мушкет/.test(lc(m[1]));W.push({name:m[1].trim(),dmg:'+'+m[2],group:rg?(/лук/.test(lc(m[1]))?'луки':'метательное'):'основное',ranged:rg});}});return;}
+  if(inner){inner[1].split(/,\s*(?![^()]*\))/).forEach(p=>{const m=p.match(/^(.*?)\s*\+\s*(\d+)(?:\s*\((\d+)\))?/);if(m){const rg=/лук|арбалет|праща|пистол|ружь|мушкет|винтовк/.test(lc(m[1]));W.push({name:m[1].trim(),dmg:'+'+m[2],group:rg?bRGrp(m[1]):'основное',ranged:rg,reach:rg?(m[3]||''):''});}});return;}
   const m=s.match(/^(.*?)\s*\+\s*(\d+)\s*(?:\(([^)]*)\))?/);if(!m||/^(магическ|ярость|броня)/.test(l))return;
   const nm=m[1].trim(),rg=/^(стрельба|смертоносное дыхание|атака языком|плевок|отрыжка|духовая трубка|короткий лук|длинный лук|лук|арбалет|праща|мушкет|пистол|ружь|метательн|дротик)/.test(lc(nm));
-  W.push({name:nm[0].toUpperCase()+nm.slice(1)+(m[3]?' ('+m[3]+')':''),dmg:'+'+m[2],group:rg?'метательное':'основное',ranged:rg,reach:rg?(m[3]||'').replace(/\D.*$/,''):''});});
+  W.push({name:nm[0].toUpperCase()+nm.slice(1)+(m[3]?' ('+m[3]+')':''),dmg:'+'+m[2],group:rg?bRGrp(nm):'основное',ranged:rg,reach:rg?(m[3]||'').replace(/\D.*$/,''):''});});
  return W;}
 /* герой-заменитель: бросок существа идёт через обычное окно броска */
 function bProxy(b,foe){const ch={};CK.forEach((k,i)=>{const v=b.ch[i+1];ch[k]={init:v==null?0:v,adv:0};});
