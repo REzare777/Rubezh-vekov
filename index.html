@@ -67,6 +67,7 @@ button.t.warn{border-color:#7a3b2e;color:#f0b5a5}
 .players .gm{display:none!important}
 #back{position:absolute;z-index:1000;left:56px;top:10px;background:rgba(20,18,16,.92);color:var(--acc);border:1px solid #6b5f4c;border-radius:8px;padding:7px 14px;font:15px Georgia,serif;cursor:pointer;display:none}
 #back:hover{background:#3d372f}
+.rtab{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0}.rtab td{padding:3px 4px;border-bottom:1px solid #3a342c;vertical-align:top}.rtab td:last-child{white-space:nowrap;text-align:right}
 #hint{position:absolute;z-index:999;left:50%;top:12px;transform:translateX(-50%);background:#2b6a96;color:#fff;padding:6px 12px;border-radius:6px;font-size:13px;display:none}
 #lockbox{padding:10px 16px;border-top:1px solid var(--line)}
 .locked .gm{display:none!important}
@@ -140,6 +141,13 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
   <button class="t on" data-l="grom">Путь Грома</button>
   <button class="t on gm" data-l="story">Сюжет</button>
   <button class="t on" data-l="mine">Метки и маршрут</button>
+  <button class="t on" data-l="routes">Пути и расстояния</button>
+ </div>
+ <div class="sec" id="rulsec">
+  <div class="sub" style="margin-bottom:4px">Расстояния</div>
+  <button class="t" id="rul">📏 Измерить путь</button>
+  <button class="t" id="rscale" style="display:none">⚙ Масштаб карты</button>
+  <div class="sub" id="rscinfo" style="margin-top:4px"></div>
  </div>
  <div class="sec gm">
   <div class="sub" style="margin-bottom:4px">Панель мастера</div>
@@ -156,14 +164,14 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=6b3f8624"></script>
+<script id="mapdata" src="data.js?v=a913d78f"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
 try{localStorage.removeItem('rv_data');}catch(e){}
 const COL={w:'#e0673c',m:'#a08cf0',p:'#43b98f'};
 const map=L.map('map',{crs:L.CRS.Simple,minZoom:-6,maxZoom:6,zoomSnap:.25,zoomDelta:.5,doubleClickZoom:false,attributionControl:false});
-const S={map:'world',edit:false,L:{dim:1,borders:1,places:1,events:1,grom:1,story:1,mine:1}};
+const S={map:'world',edit:false,L:{dim:1,borders:1,places:1,events:1,grom:1,story:1,mine:1,routes:1}};
 let overlay,fitZ=0,addMode=null,curPlace=null,CY=PUB.PUBLIC_YEAR||2399;const HIST=[];
 let MY=PUB.PUBLIC_MARKS||[];
 const layer=L.layerGroup().addTo(map);
@@ -210,7 +218,7 @@ function load(m,focus,isBack){if(!D.MAPS[m]||(D.MAPS[m].gm&&!GM)){lockForm(m);re
  $('title').innerHTML=esc(M.name)+'<small>'+(M.gm?'только для мастера':'')+'</small>';map.setMaxBounds(null);map.options.minZoom=-8;map.options.maxZoom=8;
  fitZ=map.getBoundsZoom(b);map.options.minZoom=fitZ-1;map.options.maxZoom=fitZ+2.5;map.fire('zoomlevelschange');
  map.setView(focus||b.getCenter(),focus?fitZ+1.5:fitZ,{animate:false});map.setMaxBounds(b.pad(.3));
- $('mapsel').value=m;crumbs();banner();lod();draw();
+ $('mapsel').value=m;crumbs();banner();lod();if(typeof RUL!=='undefined'&&RUL)rulStop();draw();if(typeof mnInfo==='function')mnInfo();
  (D.BORDERS||[]).filter(x=>x[0]===m&&x[4]&&D.MAPS[x[4]]).forEach(x=>{if(!D.MAPS[x[4]].gm||GM)setTimeout(()=>imgURL(x[4]).catch(()=>{}),400);});
  $('back').style.display=HIST.length?'block':'none';if(HIST.length)$('back').textContent='← Назад: '+D.MAPS[HIST[HIST.length-1].m].name;}
 function goBack(){const h=HIST.pop();if(!h)return;load(h.m,null,true);map.setView(h.c,h.z,{animate:false});}
@@ -244,7 +252,8 @@ function draw(){layer.clearLayers();const m=S.map,y=year();$('yrout').textConten
  if(S.L.mine){const ours=MY.filter(k=>k.map===m&&(GM||k.kind==='route'));const route=ours.filter(k=>k.kind==='route');
   if(route.length>1)L.polyline(route.map(k=>k.ll),{color:'#4aa3df',weight:3,opacity:.9,interactive:false}).addTo(layer);
   ours.forEach(k=>{L.marker(k.ll,{icon:L.divIcon({className:'',html:'<div class="'+(k.kind==='route'?'route':'mymark')+'"></div>',iconSize:[14,14],iconAnchor:[7,7]})}).addTo(layer)
-   .bindTooltip(k.name,{className:'lbl'}).on('click',e=>{L.DomEvent.stop(e);showMine(k);});});}}
+   .bindTooltip(k.name,{className:'lbl'}).on('click',e=>{L.DomEvent.stop(e);showMine(k);});});}
+ if(S.L.routes)mnDraw(m);}
 /* ---------- карточки ---------- */
 function showPlace(id){curPlace=id;const P=D.PLACES[id];if(!P)return;const evs=evAt(id);const st=storyAt(id);const E=S.edit&&GM;let h='';
  const child=(D.BORDERS||[]).find(b=>b[5]===id&&b[4]);
@@ -336,6 +345,73 @@ function lockForm(target){$('detail').innerHTML='<h2>Панель мастера
  $('pw').focus();const go=async()=>{const v=$('pw').value;if(!v){$('pwerr').textContent='Введи пароль';return;}$('pwerr').textContent='Проверяю…';if(!(await unlock(v)))$('pwerr').textContent='Неверный пароль';else if(target&&D.MAPS[target])load(target);};
  $('pwok').onclick=go;$('pw').onkeydown=e=>{if(e.key==='Enter')go();};$('pwc').onclick=intro;}
 $('lockbtn').onclick=()=>{if(GM){if(dirty&&!DIR&&!confirm('Есть несохранённые правки. Всё равно закрыть?'))return;try{sessionStorage.removeItem('rv_pw');}catch(e){}location.reload();}else lockForm();};
+
+/* ---------- расстояния: линейка, масштаб, сохранённые пути ---------- */
+const MN={rows:[],ok:false,local:false,err:''};let RUL=null;const rlayer=L.layerGroup().addTo(map);
+const TRAVEL=[['Пешком (человек, Скорость 4)',4,1],['Пешком (гном, полурослик, Скорость 3)',3,1],['Пешком (эльф, Скорость 5)',5,1],['Верхом (лошадь, Скорость 8)',8,1],['Повозка, обоз',3,1],['Лодка, баржа по реке',5,0]];
+const TERR=[['Тракт',1],['Просёлок',.75],['Бездорожье, лес',.5],['Горы, болото',.25]];
+const SEAS=[['Хорошая погода',1],['Дождь, грязь',.75],['Зима, снег, распутица',.5]];
+let ROPT={t:0,s:0,h:8};try{Object.assign(ROPT,JSON.parse(localStorage.getItem('rv_ropt')||'{}'));}catch(e){}
+function amGM(){try{return GM||(typeof isGM==='function'&&isGM());}catch(e){return GM;}}
+function mnCloud(){return typeof H!=='undefined'&&H.sb&&H.mode==='cloud';}
+async function mnLoad(){MN.err='';
+ try{if(typeof H!=='undefined'&&!mnCloud()&&window.RV_CLOUD&&typeof cloudInit==='function')await cloudInit();}catch(e){}
+ if(mnCloud()){const {data,error}=await H.sb.from('rv_mapnotes').select('*');if(!error){MN.rows=data||[];MN.local=false;MN.ok=true;draw();mnInfo();return;}MN.err=error.message||String(error);}
+ try{MN.rows=JSON.parse(localStorage.getItem('rv_mapnotes')||'[]');}catch(e){MN.rows=[];}MN.local=true;MN.ok=true;draw();mnInfo();}
+function mnLocalSave(){try{localStorage.setItem('rv_mapnotes',JSON.stringify(MN.rows));}catch(e){}}
+async function mnInsert(row){if(!MN.local){const {data,error}=await H.sb.from('rv_mapnotes').insert(row).select().single();if(error){alert('Не сохранилось: '+error.message);return null;}MN.rows.push(data);return data;}
+ row.id='l'+Date.now();row.owner='me';MN.rows.push(row);mnLocalSave();return row;}
+async function mnDelete(row){if(!MN.local){const {error}=await H.sb.from('rv_mapnotes').delete().eq('id',row.id);if(error){alert('Не удалилось: '+error.message);return;}}
+ MN.rows=MN.rows.filter(r=>r!==row);if(MN.local)mnLocalSave();}
+function mnScale(m){const r=MN.rows.filter(x=>x.kind==='scale'&&x.map===m).sort((a,b)=>String(b.created_at||b.id).localeCompare(String(a.created_at||a.id)))[0];return r&&r.data&&+r.data.mpu||(D.MAPS[m]&&D.MAPS[m].mpu)||0;}
+function mnLen(pts){let s=0;for(let i=1;i<pts.length;i++)s+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);return s;}
+function mnMi(u,m){const k=mnScale(m);return k?u*k:null;}
+const fmi=x=>x==null?'—':(x<10?x.toFixed(1):Math.round(x))+' миль';
+function fdays(mi,mph,road){const per=mph*ROPT.h*(road?TERR[ROPT.t][1]*SEAS[ROPT.s][1]:1);if(!per)return '—';const d=mi/per,h=mi/(mph*(road?TERR[ROPT.t][1]*SEAS[ROPT.s][1]:1));
+ return (d<1?'≈ '+Math.max(1,Math.round(h))+' ч в пути':'≈ '+(d<10?d.toFixed(1).replace('.',','):Math.round(d))+' дн.')+' <span class="sub">('+Math.round(per)+' миль/день)</span>';}
+function mnTravel(mi){if(mi==null)return '';
+ return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><select id="r_t">'+TERR.map((x,i)=>'<option value="'+i+'"'+(i==ROPT.t?' selected':'')+'>'+x[0]+'</option>').join('')+'</select><select id="r_s">'+SEAS.map((x,i)=>'<option value="'+i+'"'+(i==ROPT.s?' selected':'')+'>'+x[0]+'</option>').join('')+'</select><label class="sub" style="display:flex;align-items:center;gap:4px">часов в день <input type="number" id="r_h" min="1" max="16" value="'+ROPT.h+'" style="width:52px"></label></div>'+
+  '<table class="rtab">'+TRAVEL.map(x=>'<tr><td>'+x[0]+'</td><td>'+fdays(mi,x[1],x[2])+'</td></tr>').join('')+'</table><p class="sub">Скорость по книге — мили в час без спешки. Остальное (часы в пути, дорога, погода) — прикидка мастера.</p>';}
+function mnBindOpt(re){['r_t','r_s','r_h'].forEach(id=>{const e=$(id);if(e)e.onchange=()=>{ROPT.t=+$('r_t').value;ROPT.s=+$('r_s').value;ROPT.h=Math.max(1,Math.min(16,+$('r_h').value||8));try{localStorage.setItem('rv_ropt',JSON.stringify(ROPT));}catch(e){}re();};});}
+function mnInfo(){const k=mnScale(S.map);$('rscale').style.display=amGM()?'':'none';
+ $('rscinfo').innerHTML=k?'':(amGM()?'Масштаб этой карты не задан — нажми «⚙ Масштаб карты».':'Масштаб этой карты ещё не задан мастером.')+(MN.local&&MN.err&&amGM()?'<br>⚠ Пути сохраняются только в этом браузере: выполни в Supabase tools/supabase_mapnotes.sql':'');}
+function rulStart(cal){RUL={cal:!!cal,pts:[]};rlayer.clearLayers();$('map').style.cursor='crosshair';$('rul').classList.add('on');
+ $('hint').textContent=cal?'Масштаб: кликни в начало и в конец известного отрезка (шкала карты или два города)':'Кликай по карте точки пути. Esc или «Готово» — закончить.';$('hint').style.display='block';rulPanel();}
+function rulStop(){RUL=null;rlayer.clearLayers();$('map').style.cursor='';$('rul').classList.remove('on');$('hint').style.display='none';}
+function rulDraw(){rlayer.clearLayers();if(!RUL||!RUL.pts.length)return;const m=S.map;
+ L.polyline(RUL.pts,{color:RUL.cal?'#e74c3c':'#f1c40f',weight:3,dashArray:'6 6',interactive:false}).addTo(rlayer);
+ let acc=0;RUL.pts.forEach((p,i)=>{if(i)acc+=Math.hypot(p[0]-RUL.pts[i-1][0],p[1]-RUL.pts[i-1][1]);const c=L.circleMarker(p,{radius:5,color:'#14120f',weight:1,fillColor:i?'#f1c40f':'#2ecc71',fillOpacity:1,interactive:false}).addTo(rlayer);
+  if(i&&!RUL.cal)c.bindTooltip(fmi(mnMi(acc,m)),{permanent:true,direction:'right',className:'lbl'});});}
+function rulPanel(){if(!RUL)return;const m=S.map,u=mnLen(RUL.pts),mi=mnMi(u,m);let h;
+ if(RUL.cal){h='<h2>Масштаб карты</h2><p class="sub">Кликни две точки, расстояние между которыми знаешь: концы шкалы на самой карте или два города. Потом введи мили.</p><p>Точек: '+RUL.pts.length+' из 2</p><p><button class="t" id="r_x">Отмена</button></p>';}
+ else{h='<h2>📏 Путь</h2>'+(RUL.pts.length<2?'<p class="sub">Кликни на карте начало пути, потом следующие точки.</p>':'<p style="font-size:22px;margin:4px 0"><b>'+(mi==null?'масштаб не задан':fmi(mi))+'</b></p><p class="sub">Отрезков: '+(RUL.pts.length-1)+'</p>'+mnTravel(mi))+
+  '<p style="display:flex;gap:6px;flex-wrap:wrap"><button class="t" id="r_undo"'+(RUL.pts.length?'':' disabled')+'>↶ Убрать точку</button><button class="t" id="r_done">Готово</button>'+(RUL.pts.length>1?'<button class="t" id="r_save">💾 Сохранить путь</button>':'')+'<button class="t" id="r_x">✕ Сбросить</button></p>';}
+ $('detail').innerHTML=h;mnBindOpt(rulPanel);
+ if($('r_x'))$('r_x').onclick=()=>{rulStop();$('detail').innerHTML='';};
+ if($('r_undo'))$('r_undo').onclick=()=>{RUL.pts.pop();rulDraw();rulPanel();};
+ if($('r_done'))$('r_done').onclick=()=>{$('map').style.cursor='';$('hint').style.display='none';RUL.done=true;};
+ if($('r_save'))$('r_save').onclick=async()=>{const name=prompt('Название пути (например: «Штайнгрубе → Сильнор»)');if(!name)return;
+  let vis='all';if(amGM())vis=confirm('Показать этот путь игрокам?\nОК — видят все, Отмена — только мастер.')?'all':'gm';
+  const row=await mnInsert({map:m,kind:'route',name,vis,data:{pts:RUL.pts.map(p=>[+p[0].toFixed(2),+p[1].toFixed(2)])}});if(row){rulStop();draw();mnShow(row);}};}
+map.on('click',e=>{if(!RUL||RUL.done||addMode)return;RUL.pts.push([e.latlng.lat,e.latlng.lng]);rulDraw();
+ if(RUL.cal&&RUL.pts.length===2){const u=mnLen(RUL.pts);const v=prompt('Сколько миль между этими точками?');const mi=parseFloat(String(v||'').replace(',','.'));
+  if(mi>0){mnInsert({map:S.map,kind:'scale',name:'масштаб',vis:'all',data:{mpu:mi/u}}).then(r=>{if(r){rulStop();mnInfo();draw();$('detail').innerHTML='<h2>Масштаб задан</h2><p>'+esc(D.MAPS[S.map].name)+': '+mi+' миль на отмеченный отрезок. Теперь линейка считает мили на этой карте — у тебя и у игроков.</p>';}});}
+  else{rulStop();$('detail').innerHTML='';}return;}
+ rulPanel();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&RUL&&!RUL.cal){RUL.done=true;$('map').style.cursor='';$('hint').style.display='none';}});
+function mnDraw(m){if(!MN.ok)return;MN.rows.filter(r=>r.kind==='route'&&r.map===m&&r.data&&Array.isArray(r.data.pts)&&r.data.pts.length>1).forEach(r=>{
+  const pts=r.data.pts,col=r.vis==='gm'?'#b07cf0':'#e8b04a';
+  L.polyline(pts,{color:'#14120f',weight:6,opacity:.45,interactive:false}).addTo(layer);
+  const pl=L.polyline(pts,{color:col,weight:3.5,opacity:.95}).addTo(layer);
+  const end=pts[pts.length-1];L.circleMarker(pts[0],{radius:5,color:'#14120f',weight:1,fillColor:col,fillOpacity:1,interactive:false}).addTo(layer);
+  L.circleMarker(end,{radius:5,color:'#14120f',weight:1,fillColor:col,fillOpacity:1}).addTo(layer).bindTooltip(esc(r.name)+' · '+fmi(mnMi(mnLen(pts),m)),{permanent:true,direction:'right',className:'lbl'}).on('click',e=>{L.DomEvent.stop(e);mnShow(r);});
+  pl.on('click',e=>{L.DomEvent.stop(e);mnShow(r);});});}
+function mnShow(r){const m=r.map,mi=mnMi(mnLen(r.data.pts),m);const can=amGM()||(typeof H!=='undefined'&&r.owner&&r.owner===H.me)||r.owner==='me';
+ const re=()=>{$('detail').innerHTML='<h2>'+esc(r.name)+'</h2><p class="sub">'+(r.vis==='gm'?'Путь мастера (игроки не видят)':'Путь — видят все')+'</p><p style="font-size:22px;margin:4px 0"><b>'+fmi(mi)+'</b></p>'+mnTravel(mi)+(can?'<p><button class="t warn" id="r_del">Удалить путь</button></p>':'');mnBindOpt(re);
+  if($('r_del'))$('r_del').onclick=async()=>{if(!confirm('Удалить путь «'+r.name+'»?'))return;await mnDelete(r);draw();$('detail').innerHTML='';};};re();}
+$('rul').onclick=()=>{if(RUL&&!RUL.cal)rulStop();else{if(!MN.ok)mnLoad();rulStart(false);}};
+$('rscale').onclick=()=>{if(!amGM())return;const k=mnScale(S.map);if(k&&!confirm('Масштаб уже задан. Задать заново?'))return;rulStart(true);};
+setTimeout(mnLoad,1500);
 /* ---------- управление ---------- */
 $('edit').onclick=toggleEdit;$('addplace').onclick=()=>arm('place');$('addnote').onclick=()=>arm('note');$('addroute').onclick=()=>arm('route');
 $('savedata').onclick=async()=>{dl('data.js',await dataJs(),'text/javascript');dirty=false;asStatus('data.js скачан — замени им файл в папке «Арты/Карты».');};
