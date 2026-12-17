@@ -556,10 +556,38 @@ function talIncome(c){const o=[],lv=+(c.level||1);const rich=talLvl(c,'Бога�
 
 /* ---------- Хроника Империи ---------- */
 const CHS={ev:['⚔','События'],emp:['👑','Императоры'],ter:['🗺','Земли'],tech:['⚙','Технологии']};
-async function showChron(){await show(true,'chron');if(!H.rulesOK)return;if(H.mode==='join'){renderJoin();return;}try{await CalStore.load();}catch(e){}renderChron();}
+async function showChron(){await show(true,'chron');if(!H.rulesOK)return;if(H.mode==='join'){renderJoin();return;}try{await CalStore.load();}catch(e){}
+ if(isGM())await gmSecretTry();await chPubLoad();renderChron();if(isGM())chPublish();}
+/* Хроника: игрокам — события до начала кампании из правил + то, что мастер уже открыл (таблица rv_pub).
+   Мастеру — полная хроника из его части данных. */
+const CHP={rows:{},ok:false,err:''};
+const chKey=it=>'chron/item/'+it.y+'/'+String(it.t).slice(0,60);
+async function chPubLoad(){CHP.rows={};CHP.err='';if(H.mode!=='cloud'||!H.sb)return;const {data,error}=await H.sb.from('rv_pub').select('k,data').like('k','chron/%');
+ if(error){CHP.err=error.message||String(error);return;}(data||[]).forEach(r=>CHP.rows[r.k]=r.data);CHP.ok=true;}
+function chFull(){try{if(isGM()&&typeof gmSecretOK==='function'&&gmSecretOK()&&D.CHRON)return D.CHRON;}catch(e){}return null;}
+function chData(){const F=chFull();if(F&&!H.chPl)return F;const P=R().chron||{items:[],emps:[],ter:[]};
+ const items=P.items.slice(),keys=new Set(items.map(chKey));const emps=P.emps.map(x=>Object.assign({},x));const ter=P.ter.map(x=>Object.assign({},x));
+ const src=F?chPlayerPreview(F):CHP.rows;
+ Object.keys(src).forEach(k=>{const v=src[k];if(k.startsWith('chron/item/')&&!keys.has(k)){items.push(v);keys.add(k);}
+  else if(k.startsWith('chron/emp/')){const i=emps.findIndex(e=>e.id===v.id);if(i>=0)emps[i]=v;else emps.push(v);}
+  else if(k.startsWith('chron/ter/')){const p=ter.find(x=>x.n===v.n);if(p)p.lost=v.lost;}});
+ emps.sort((a,b)=>a.y0-b.y0);return {items,emps,ter};}
+function chPlayerPreview(F){const T=calToday(),o={};chToPublish(F,T).forEach(([k,v])=>o[k]=v);return o;}
+function chToPublish(F,T){const out=[];
+ (F.items||[]).forEach(it=>{if(!it.gm&&chronSeen(it,T))out.push([chKey(it),it]);});
+ (F.emps||[]).forEach(e=>{if(e.y0<=T.y){const o={id:e.id,n:e.n,y0:e.y0,y1:e.y1<=T.y?e.y1:9999,r:e.y1<=T.y?e.r:e.r.split('–')[0]+'–…',house:e.house,court:e.court,pub:e.pub};if(e.y1<=T.y)o.end=e.end;out.push(['chron/emp/'+e.id,o]);}});
+ (F.ter||[]).forEach(p=>{if(p.lost&&p.lost.y<=T.y)out.push(['chron/ter/'+p.n,{n:p.n,lost:p.lost}]);});
+ return out;}
+async function chPublish(){const F=chFull();if(!F||H.mode!=='cloud'||!H.sb)return;const T=calToday();const want=chToPublish(F,T),wk=new Set(want.map(x=>x[0]));
+ const up=want.filter(([k,v])=>JSON.stringify(CHP.rows[k])!==JSON.stringify(v)).map(([k,v])=>({k,data:v}));
+ const del=Object.keys(CHP.rows).filter(k=>!wk.has(k));
+ try{if(up.length){const r=await H.sb.from('rv_pub').upsert(up);if(r.error)throw r.error;}
+  if(del.length){const r=await H.sb.from('rv_pub').delete().in('k',del);if(r.error)throw r.error;}
+  up.forEach(x=>CHP.rows[x.k]=x.data);del.forEach(k=>delete CHP.rows[k]);CHP.err='';}
+ catch(e){CHP.err=e.message||String(e);const el=q('ch-pub');if(el)el.innerHTML='⚠ Игрокам новые события не открываются: выполни в Supabase файл tools/supabase_pub.sql';}}
 function chronNow(){const t=calToday();return t;}
 function chronSeen(it,T){if(it.gm)return false;return it.y<T.y||(it.y===T.y&&(it.doy==null||it.doy<=T.doy));}
-function renderChron(){H.view='chron';const R0=R().chron;const hz=q('hz');if(!R0){hz.innerHTML='<div class="parch">Хроника ещё не загружена.</div>';return;}
+function renderChron(){H.view='chron';const R0=chData();const hz=q('hz');if(!R0){hz.innerHTML='<div class="parch">Хроника ещё не загружена.</div>';return;}
  const gm=isGM()&&!H.chPl,T=chronNow(),tab=H.chtab||'all';
  const vis=it=>gm||chronSeen(it,T),fut=it=>!chronSeen(it,T)&&!it.gm?'fut':it.gm?'sec':'';
  const tag=it=>(gm&&it.gm?'<span class="ctag sec">🔒 тайна мастера</span>':'')+(gm&&!it.gm&&!chronSeen(it,T)?'<span class="ctag fut">⏳ ещё не случилось</span>':'')+(gm&&it.st==='h'?'<span class="ctag h">наша кампания</span>':'')+(gm&&it.st==='d'?'<span class="ctag d">⚠ даты спорны</span>':'');
@@ -567,19 +595,20 @@ function renderChron(){H.view='chron';const R0=R().chron;const hz=q('hz');if(!R0
  const timeline=L=>{L=L.filter(vis).sort((a,b)=>a.y-b.y);if(!L.length)return '<p class="mut">Пока ничего.</p>';let h='',era=null;
   L.forEach(it=>{const e=it.y<2399?'До начала кампании':Math.floor(it.y/10)*10+'-е годы';if(e!==era){era=e;h+='<h3 class="cera"><span>'+e+'</span></h3>';}h+=row(it);});return h;};
  let h='<div class="hbar"><h1>Хроника Империи</h1><span class="sp"></span>'+(isGM()?'<button class="btn g s" id="ch-pl">'+(H.chPl?'🗝 Как мастер':'👁 Как видят игроки')+'</button>':'')+'</div>';
- h+='<p class="hst" style="color:#e2c27c">Сегодня в кампании: <b>'+E(calLabel(T.y,T.doy))+'</b>'+(gm?' · ты видишь всю историю, будущее помечено ⏳':' · хроника пополняется по мере того, как идёт время')+'</p>';
+ h+='<p class="hst" style="color:#e2c27c">Сегодня в кампании: <b>'+E(calLabel(T.y,T.doy))+'</b>'+(gm?' · ты видишь всю историю, будущее помечено ⏳':' · хроника пополняется по мере того, как идёт время')+'</p>'+(isGM()?'<p class="hst" id="ch-pub">'+(!chFull()?'🔒 Сейчас видна только открытая часть. <a href="#" id="ch-unl">Открыть полную хронику</a> (пароль мастера).':CHP.err?'⚠ Игрокам новые события не открываются: выполни в Supabase файл tools/supabase_pub.sql':'Наступившие события открываются игрокам сами, когда ты заходишь в Хронику.')+'</p>':'');
  h+='<div class="htabs">'+[['all','📜 Всё'],['ev','⚔ События'],['emp','👑 Императоры'],['ter','🗺 Земли'],['tech','⚙ Технологии']].map(([k,n])=>'<span class="htab'+(tab===k?' on':'')+'" data-cht="'+k+'">'+n+'</span>').join('')+'</div>';
  const I=R0.items||[];
  if(tab==='emp'){const E0=(R0.emps||[]).filter(x=>gm||x.y0<=T.y),cur=(R0.emps||[]).find(x=>x.y0<=T.y&&T.y<x.y1)||(R0.emps||[]).filter(x=>x.y0<=T.y).pop();
   h+='<div class="cemps">'+E0.map((x,i)=>{const f=x.y0>T.y,now=cur&&cur.id===x.id;return (i?'<div class="carr">→</div>':'')+'<div class="parch cemp'+(now?' now':'')+(f?' fut':'')+'"><div class="cen">'+E(x.n)+'</div><div class="mut">'+E(gm||x.y1<=T.y?x.r:x.r.split('–')[0]+'–…')+'</div><div class="cem">'+E(x.house)+' · двор: '+E(x.court)+'</div>'+(now?'<div class="ntag">правит сейчас</div>':'')+(f?'<div class="ctag fut">⏳ будущее</div>':'')+
    '<p>'+E(x.pub)+'</p>'+(gm?'<details><summary>🗝 Как мыслит</summary><p>'+E(x.mind)+'</p><p class="mut"><b>Итог:</b> '+E(x.end)+'</p></details>'+(x.st!=='c'?'<div class="ctag d">⚠ даты спорны</div>':''):(x.y1<=T.y?'<p class="mut">'+E(x.end)+'</p>':''))+'</div>';}).join('')+'</div>';
   h+='<h2 style="color:#e2c27c;margin-top:24px">Выборы, смерти, перевороты</h2>'+timeline(I.filter(x=>x.sec==='emp'));}
- else if(tab==='ter'){const lost=T.y>=2429||gm;
-  h+='<div class="cters">'+(R0.ter||[]).map(p=>{const indep=p.n==='Вестерланд'&&T.y>=2429;return '<div class="parch cter'+(indep?' lost':'')+'"><b>'+E(p.n)+'</b><div class="mut">'+E(p.cap)+'</div><div>'+E(p.d)+'</div>'+(indep?'<div class="ctag sec">отпал от Империи в 2429</div>':(gm&&p.n==='Вестерланд'?'<div class="ctag fut">⏳ отпадёт в 2429</div>':''))+'</div>';}).join('')+'</div>';
+ else if(tab==='ter'){
+  h+='<div class="cters">'+(R0.ter||[]).map(p=>{const indep=p.lost&&p.lost.y<=T.y;return '<div class="parch cter'+(indep?' lost':'')+'"><b>'+E(p.n)+'</b><div class="mut">'+E(p.cap)+'</div><div>'+E(p.d)+'</div>'+(indep?'<div class="ctag sec">'+E(p.lost.t)+'</div>':(gm&&p.lost?'<div class="ctag fut">⏳ '+E(p.lost.t)+'</div>':''))+'</div>';}).join('')+'</div>';
   h+='<h2 style="color:#e2c27c;margin-top:24px">Как менялась карта</h2>'+timeline(I.filter(x=>x.sec==='ter'));}
  else h+=timeline(tab==='all'?I:I.filter(x=>x.sec===tab));
  h+='<p class="mut" style="margin-top:18px;font-size:12.5px;color:#b9a27a">Источники: книги WFRP и Warhammer (пересказ по Лексиканум и Warhammer Wiki). Спорные даты и события нашей кампании видит только мастер.</p>';
  hz.innerHTML=h;
  hz.querySelectorAll('[data-cht]').forEach(t=>t.onclick=()=>{H.chtab=t.dataset.cht;renderChron();});
  if(q('ch-pl'))q('ch-pl').onclick=()=>{H.chPl=!H.chPl;renderChron();};
+ if(q('ch-unl'))q('ch-unl').onclick=e=>{e.preventDefault();gmSecretForm('Хроника',async()=>{await chPubLoad();renderChron();chPublish();});};
  if(typeof navMark==='function')navMark();}

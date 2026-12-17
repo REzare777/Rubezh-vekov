@@ -77,7 +77,7 @@ function renderQuests(){H.view='quest';const hz=q('hz');const Q=H.qid&&qGet(H.qi
  Q._idx=null;const tab=H.qtab||'obzor';
  let h='<div class="hbar"><h1>'+E(Q.t)+'</h1><button class="btn g s" id="q-meta" title="Название и подпись">✎</button><span class="sp"></span>'+qStoreLine()+'</div>'+
   '<div class="bcrumb"><button class="btn bback" id="q-up">← Все задания</button><span class="mut">'+E(Q.sub||'')+'</span></div>'+
-  '<div class="htabs">'+QTABS.map(([k,n])=>'<span class="htab'+(tab===k?' on':'')+'" data-qt="'+k+'">'+n+'</span>').join('')+'</div><div id="qbody"></div>';
+  '<div class="htabs">'+(Q.kind==='note'?QTABS.filter(t=>['obzor','ref','notes'].includes(t[0])):QTABS).map(([k,n])=>'<span class="htab'+(tab===k?' on':'')+'" data-qt="'+k+'">'+n+'</span>').join('')+'</div><div id="qbody"></div>';
  hz.innerHTML=h;
  hz.querySelectorAll('[data-qt]').forEach(t=>t.onclick=()=>{H.qtab=t.dataset.qt;H.qsec='';renderQuests();});
  q('q-up').onclick=()=>{H.qid='';renderQuests();};

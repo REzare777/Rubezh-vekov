@@ -93,7 +93,7 @@ def public_part(D, CY):
     c['EVENTS'] = [e for e in c['EVENTS'] if e[2]]
     for M in c['MAPS'].values():
         M.pop('src', None); M.pop('k', None)
-    c.pop('_MY', None); c.pop('_CY', None); c.pop('_TS', None); c.pop('FOES', None); c.pop('QUESTS', None)
+    c.pop('_MY', None); c.pop('_CY', None); c.pop('_TS', None); c.pop('FOES', None); c.pop('QUESTS', None); c.pop('CHRON', None)
     return c
 
 
