@@ -211,7 +211,14 @@ function shell(){
  const draw=()=>{const z=cur();pop.innerHTML='<div>Масштаб интерфейса</div><div class="ur"><button id="ui-m">−</button><b>'+Math.round(z*100)+'%</b><button id="ui-p">＋</button><button id="ui-r" title="Сбросить" style="font-size:13px">100%</button></div><div class="ur"><input type="range" id="ui-s" min="70" max="160" step="5" value="'+Math.round(z*100)+'"></div><small>Запоминается на этом устройстве. Карта масштабируется колесом мыши отдельно.</small>';
   q('ui-m').onclick=()=>setZ(cur()-.1);q('ui-p').onclick=()=>setZ(cur()+.1);q('ui-r').onclick=()=>setZ(1);q('ui-s').onchange=e=>setZ(e.target.value/100);};
  q('r-ui').onclick=e=>{e.stopPropagation();draw();pop.classList.toggle('on');};
- document.addEventListener('click',e=>{if(!pop.contains(e.target)&&e.target.id!=='r-ui')pop.classList.remove('on');});}
+ document.addEventListener('click',e=>{if(!pop.contains(e.target)&&e.target.id!=='r-ui')pop.classList.remove('on');});
+ /* телефон: боковая панель карты — выезжающий снизу лист */
+ const sb=document.createElement('button');sb.id='sidebtn';sb.textContent='☰ Слои · поиск · места';q('mapwrap').appendChild(sb);
+ const sg=document.createElement('div');sg.id='sidegrip';sg.innerHTML='<span>▾ Свернуть</span>';const side=q('side');side.insertBefore(sg,side.firstChild);
+ const mob=()=>matchMedia('(max-width:900px)').matches;
+ sb.onclick=()=>document.body.classList.add('sideopen');sg.onclick=()=>document.body.classList.remove('sideopen');
+ const det=q('detail');if(det)new MutationObserver(()=>{if(mob()&&det.innerHTML.trim())document.body.classList.add('sideopen');}).observe(det,{childList:true});
+ q('map').addEventListener('touchstart',()=>{if(mob())document.body.classList.remove('sideopen');},{passive:true});}
 function railOn(id){['r-map','r-her','r-mag','r-cal','r-chr','r-best','r-qst','r-gmh'].forEach(k=>q(k)&&q(k).classList.toggle('on',k===id));}
 async function show(on,which){
  document.body.classList.toggle('heroes',on);railOn(!on?'r-map':which==='best'?'r-best':which==='magic'?'r-mag':which==='gmh'?'r-gmh':which==='cal'?'r-cal':which==='chron'?'r-chr':which==='quest'?'r-qst':'r-her');H.rulesOK=false;

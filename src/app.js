@@ -67,6 +67,14 @@ function polStyle(b){const pol=(D.POLITICS||[]).find(p=>p[0]===S.map&&p[1]===b[1
  const st=Object.assign({fillColor:base.color},base);/* выделение будущих смен границ пока отключено */
  return {st,label:pol&&ind?pol[3]:b[1]};}
 function draw(){layer.clearLayers();const m=S.map,y=year();$('yrout').textContent=y;
+ {const R_=iefPanes(),w=map.getPane('iefWash');w.style.mixBlendMode=S.L.dim?'normal':'multiply';w.style.opacity=S.L.dim?.3:.3;
+  if(S.L.borders){const ord={country:0,province:1,sub:2};(D.BORDERS||[]).filter(b=>b[0]===m&&!(D.REGW||{})[m]&&WASHC[polStyle(b).label.replace(/ \(.*/,'')]).sort((a,b)=>ord[a[2]]-ord[b[2]]).forEach(b=>
+   L.polygon(b[3].map(p=>pt(m,p[0],p[1])),{renderer:R_.wash,stroke:false,fillColor:washSoft(WASHC[polStyle(b).label.replace(/ \(.*/,'')]),fillOpacity:1,interactive:false,smoothFactor:1.5}).addTo(layer));}
+  if(S.L.borders)((D.REGW||{})[m]||[]).forEach(r=>{const ll=r[2].map(q=>q.map(p=>pt(m,p[0],p[1])));
+   L.polygon(ll,{renderer:R_.wash,stroke:false,fillColor:r[1],fillOpacity:1,interactive:false,smoothFactor:1.5}).addTo(layer);
+   const st={renderer:R_.ink,color:'#3a2616',weight:1.6,opacity:0,dashArray:'1 5',lineCap:'round',fill:true,fillColor:r[1],fillOpacity:0,smoothFactor:1.5};
+   const pg=L.polygon(ll,st).addTo(layer);pg.bindTooltip(r[0],{sticky:true,className:'lbl hov'});
+   pg.on('mouseover',()=>pg.setStyle({opacity:.85,fillOpacity:.12}));pg.on('mouseout',()=>pg.setStyle({opacity:0,fillOpacity:0}));});}
  if(S.L.borders)(D.BORDERS||[]).filter(b=>b[0]===m).forEach(b=>{const {st,label}=polStyle(b);
   const pg=L.polygon(b[3].map(p=>pt(m,p[0],p[1])),Object.assign({smoothFactor:1.5,lineJoin:'round'},st)).addTo(layer);
   const gmLock=b[4]&&(!D.MAPS[b[4]]||D.MAPS[b[4]].gm)&&!GM;pg.bindTooltip((gmLock?'🔒 ':'')+label+(b[4]?(gmLock?' — только для мастера':' — нажми, чтобы открыть карту'):''),{sticky:true,className:'lbl hov'});
@@ -78,11 +86,11 @@ function draw(){layer.clearLayers();const m=S.map,y=year();$('yrout').textConten
  for(const [id,P] of Object.entries(D.PLACES)){const pos=P[3][m];if(!pos)continue;const rk=(P[4]&&P[4][m])||P[1];
   const evs=S.L.events?evAt(id):[];const st=S.L.story?storyAt(id):[];
   if(!S.L.places&&!evs.length&&!st.length&&!S.edit)continue;
-  let h='<div class="pm">';if(S.L.places||S.edit)h+='<div class="dot r'+rk+'"></div>';
+  let h='<div class="pm">';if(S.L.places||S.edit)h+=rk>1&&!S.edit?pmIcon(id,P,rk):'<div class="dot r'+rk+'"></div>';
   if(evs.length){const last=evs[evs.length-1];h+='<div class="badge'+(y-last[0]<=5?' new':'')+'" style="background:'+COL[last[1]]+'">'+evs.length+'</div>';}
   if(st.length)h+='<div class="story" title="Наш сюжет"></div>';h+='</div>';
   const mk=L.marker(pt(m,pos[0],pos[1]),{icon:L.divIcon({className:'',html:h,iconSize:[0,0]}),draggable:S.edit}).addTo(layer);
-  if(S.L.places)mk.bindTooltip(P[0],{permanent:true,direction:rk===1?'center':'right',offset:rk===1?[0,0]:[9,0],className:'lbl r'+rk});
+  if(S.L.places)mk.bindTooltip(P[0],{permanent:true,direction:rk===1?'center':'right',offset:rk===1?[0,0]:[rk===2?14:11,0],className:'lbl r'+rk});
   mk.on('click',e=>{L.DomEvent.stop(e);showPlace(id);});
   if(S.edit)mk.on('dragend',ev=>{P[3][m]=unpt(m,ev.target.getLatLng());changed();showPlace(id);});}
  if(S.L.mine){const ours=MY.filter(k=>k.map===m&&(GM||k.kind==='route'));const route=ours.filter(k=>k.kind==='route');
@@ -91,14 +99,58 @@ function draw(){layer.clearLayers();const m=S.map,y=year();$('yrout').textConten
    .bindTooltip(k.name,{className:'lbl'}).on('click',e=>{L.DomEvent.stop(e);showMine(k);});});}
  if(S.L.routes)mnDraw(m);}
 /* слой «Фракции Total War»: поселения Immortal Empires, привязанные к нашим картам по общим городам */
-function iefDraw(m){const I=D.IEF;if(!I||!I.m[m])return;const P=I.m[m],M=D.MAPS[m];
+/* «вайб»: геральдические акварельные заливки стран и провинций, тематические значки мест */
+const WASHC={'Империя':'#b08a4a','Бретония':'#4a6a9a','Кислев':'#7a9ab8','Тилея':'#a87a40','Эсталия':'#a85a3a','Пограничные княжества':'#8a7050','Бесплодные земли':'#7a6a30',
+ 'Горы Края Мира':'#6a6a7a','Арабия':'#c09a50','Ултуан':'#3a9a9a','Норска':'#4a6a8a','Пустоши Хаоса':'#5a3050','Альбион':'#4a7a5a','Атель Лорен':'#3a7a3a',
+ 'Рейкланд':'#c0c0c8','Мидденланд':'#7a8aa0','Нордланд':'#5a8a9a','Остланд':'#707070','Хохланд':'#6a8a4a','Талабекланд':'#9a7a3a','Остермарк':'#8a5a8a',
+ 'Штирланд':'#a0a040','Аверланд':'#c09a30','Визенланд':'#9a5a4a','Мут':'#8aa050','Сильвания':'#6a2a3a'};
+const PMG={city:'<path d="M5 18V11h2V9h2v2h2V7h2v4h2V9h2v2h2v7z"/>',town:'<path d="M6 18v-6l6-5 6 5v6h-4v-4h-4v4z"/>',crown:'<path d="M5 16.5 6 8l4 4 2-6 2 6 4-4 1 8.5z"/>',
+ dwarf:'<path d="M5 9h11l3 2.5h-5V13l2.5 4h-9L10 13v-1.5H5z"/>',ruin:'<path d="M6 18V9l2-1v10zm5 0v-5h2v5zm5 0V7l2 1v10zM5 18h14v1.3H5z"/>',
+ temple:'<path d="M12 4.5c2.5 3 4.5 4.5 4.5 8.5a4.5 4.5 0 0 1-9 0c0-2.2 1-3.4 2.3-4.6 0 2 .8 3 1.9 3.3-.3-2.7-.6-4.6.3-7.2z"/>',
+ mount:'<path d="M3.5 18 9 9l3 4.5 2.5-3.5 6 8z"/>',tree:'<path d="M12 4l5 7h-3l4 5h-5v3h-2v-3H6l4-5H7z"/>',
+ water:'<path fill="none" stroke-width="1.6" d="M4.5 10c2-2 3.5 2 5.5 0s3.5 2 5.5 0 3 1 4 0M4.5 15c2-2 3.5 2 5.5 0s3.5 2 5.5 0 3 1 4 0"/>',
+ skull:'<path fill-rule="evenodd" d="M12 5a6 6 0 0 0-6 6c0 2.2 1 3.3 2 4v2.5h8V15c1-.7 2-1.8 2-4a6 6 0 0 0-6-6zM9.6 9.6a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zm4.8 0a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z"/>',
+ castle:'<path d="M6 18V8h2v2h2V8h4v2h2V8h2v10h-4v-3h-4v3z"/>',anchor:'<path fill="none" stroke-width="1.7" d="M12 5.5v12M8.5 8.5h7M6 13c0 3 3 4.8 6 4.8s6-1.8 6-4.8"/>'};
+const PMCAP=/^(Альтдорф|Мидденхейм|Нульн|Талабхейм|Куронн|Кислев \(город\)|Лотерн|Магритта|Мариенбург|Карак-а-Карак)$/;
+function pmKind(id,P){const n=P[0].toLowerCase(),v=(P[2]||'').toLowerCase();
+ if(PMCAP.test(P[0]))return 'crown';
+ if(/руин|утрачен|мордхейм/.test(n))return 'ruin';
+ if(/дракенхоф|хель фенн|мусильон|лейхеберг|ванхальден|призрачн|кладбищ|курган|остров мёртвых|кхемри|ка-сабар|зандри|некро/.test(n))return 'skull';
+ if(/карак|караг|жуфбар|барак|крака|кузниц/.test(n))return 'dwarf';
+ if(/храм|святилищ|базилик|монастыр|архибазилик|святыня|огхам|камни/.test(n))return 'temple';
+ if(/перевал|гора|пик|скала|кряж|холм/.test(n))return 'mount';
+ if(/лес|рощ|поляна|рейквальд|лаурелорн|торгованн|видриот|аргвилон|талсин|анмир|модрин|ситрал|атилвит/.test(n))return 'tree';
+ if(/река|озеро|море|залив|брод|топи|болот|вода/.test(n))return 'water';
+ if(/замок|крепость|форт|цитадель|башня|бастонн|дворец/.test(n))return 'castle';
+ if(/порт|гавань|сартоза|мариенбург|лашиек|копер|кофер/.test(n))return 'anchor';
+ return P[1]===2?'city':'town';}
+function pmIcon(id,P,rk){const k=pmKind(id,P);return '<div class="pmi r'+rk+(k==='crown'?' cap':'')+'"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><g>'+PMG[k]+'</g></svg></div>';}
+let IEFR=null;
+function washSoft(h){const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),g=[150,136,110],m=c.reduce((a,b)=>a+b)/3;return '#'+c.map((v,i)=>Math.round(.55*(m+(v-m)*.6)+.45*g[i]).toString(16).padStart(2,'0')).join('');}
+function iefPanes(){if(IEFR)return IEFR;
+ const w=map.createPane('iefWash');w.style.zIndex=405;w.style.opacity=.5;w.style.mixBlendMode='multiply';w.style.filter='blur(5px)';w.style.pointerEvents='none';
+ const k=map.createPane('iefInk');k.style.zIndex=450;
+ IEFR={wash:L.svg({pane:'iefWash',padding:.5}),ink:L.svg({pane:'iefInk'})};
+ const fz=()=>{const k=Math.pow(2,map.getZoom()-fitZ);w.style.filter='blur('+Math.min(70,Math.max(5,5*k)).toFixed(1)+'px)';};map.on('zoomend',fz);fz();return IEFR;}
+function iefMute(hex){let r=parseInt(hex.slice(1,3),16)/255,g=parseInt(hex.slice(3,5),16)/255,b=parseInt(hex.slice(5,7),16)/255;
+ const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,s=0,l=(mx+mn)/2;
+ if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6;}
+ s=Math.min(.42,s*.55);l=Math.max(.30,Math.min(.46,l*.8));
+ const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q,f=t=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p;};
+ return 'rgb('+[f(h+1/3),f(h),f(h-1/3)].map(v=>Math.round(v*255)).join(',')+')';}
+/* слой «Фракции Total War»: поселения Immortal Empires, привязанные к нашим картам; стилизовано под чернила и акварель */
+function iefDraw(m){const I=D.IEF;if(!I||!I.m[m])return;const P=I.m[m],M=D.MAPS[m],R=iefPanes();
  const nn=P.map((p,k)=>{let b=1e9;P.forEach((q,j)=>{if(j!==k){const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<b)b=d;}});return b;});
- P.forEach((p,k)=>{const r=Math.min(nn[k]*.62*M.s,M.w*.03);if(r>0)L.circle(pt(m,p[0],p[1]),{radius:r,stroke:false,fillColor:I.c[p[2]],fillOpacity:.26,interactive:false}).addTo(layer);});
- P.forEach(p=>{const [x,y,f,cap,i]=p,fn=I.f[f];
-  const mk=L.circleMarker(pt(m,x,y),{radius:cap?6:4,color:cap?'#f1d27a':'#14120f',weight:cap?2:1,fillColor:I.c[f],fillOpacity:.95}).addTo(layer);
-  const tip='<b>'+esc(I.n[i])+'</b><br>'+(fn?esc(fn)+' · ':'')+I.r[f]+(cap?' · столица провинции':'');
-  if(cap)mk.bindTooltip(esc(I.n[i]),{permanent:true,direction:'right',offset:[7,0],className:'lbl r3 ief'});
-  mk.on('mouseover',()=>mk.bindPopup(tip,{closeButton:false,autoPan:false}).openPopup()).on('mouseout',()=>mk.closePopup());});}
+ P.forEach((p,k)=>{const r=Math.min(nn[k]*.6*M.s,M.w*.028);if(r>0&&I.f[p[2]])L.circle(pt(m,p[0],p[1]),{renderer:R.wash,radius:r,stroke:false,fillColor:iefMute(I.c[p[2]]),fillOpacity:1,interactive:false}).addTo(layer);});
+ (I.b&&I.b[m]||[]).forEach(s=>L.polyline(s.map(q=>pt(m,q[0],q[1])),{renderer:R.ink,color:'#2e1d10',weight:2.3,opacity:.85,dashArray:'1 6',lineCap:'round',lineJoin:'round',smoothFactor:0,interactive:false}).addTo(layer));
+ P.forEach(p=>{const [x,y,f,cap,i]=p,fn=I.f[f];if(m==='world'&&!cap)return;const ll=pt(m,x,y);
+  const tip='<b>'+esc(I.n[i])+'</b><br>'+(fn?esc(fn)+' · ':'без хозяина · ')+I.r[f]+(cap?'<br><i>столица провинции</i>':'');
+  let mk;
+  if(cap){mk=L.circleMarker(ll,{renderer:R.ink,radius:4.6,color:'#3a2616',weight:1.5,fillColor:'#efe4c8',fillOpacity:1}).addTo(layer);
+   L.circleMarker(ll,{renderer:R.ink,radius:1.7,stroke:false,fillColor:'#3a2616',fillOpacity:1,interactive:false}).addTo(layer);
+   L.tooltip({permanent:true,direction:'right',offset:[6,0],className:'iefname r3',interactive:false}).setLatLng(ll).setContent(esc(I.n[i])).addTo(layer);}
+  else mk=L.circleMarker(ll,{renderer:R.ink,radius:2.4,color:'#efe4c8',weight:.8,fillColor:'#2e1f14',fillOpacity:.9}).addTo(layer);
+  mk.bindTooltip(tip,{className:'iefpop',direction:'top',offset:[0,-4]});});}
 /* ---------- карточки ---------- */
 function showPlace(id){curPlace=id;const P=D.PLACES[id];if(!P)return;const evs=evAt(id);const st=storyAt(id);const E=S.edit&&GM;let h='';
  const child=(D.BORDERS||[]).find(b=>b[5]===id&&b[4]);
@@ -263,7 +315,7 @@ $('savedata').onclick=async()=>{dl('data.js',await dataJs(),'text/javascript');d
 $('connect').onclick=connectDir;
 $('cyear').onchange=()=>{CY=Math.max(2399,Math.min(2470,+$('cyear').value||2399));$('cyear').value=CY;changed();};
 document.querySelectorAll('#layers button').forEach(b=>b.onclick=()=>{const l=b.dataset.l;S.L[l]=!S.L[l];b.classList.toggle('on',!!S.L[l]);
- if(l==='dim')$('map').classList.toggle('dim',!!S.L.dim);else draw();});
+ if(l==='dim'){$('map').classList.toggle('dim',!!S.L.dim);draw();}else draw();});
 $('map').classList.add('dim');
 let rafP=false;$('year').oninput=()=>{if(rafP)return;rafP=true;requestAnimationFrame(()=>{rafP=false;draw();if(curPlace&&!S.edit)showPlace(curPlace);});};
 function fillMapsel(){$('mapsel').innerHTML='';Object.keys(D.MAPS).filter(k=>GM||!D.MAPS[k].gm).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=(D.MAPS[k].gm?'🔒 ':'')+D.MAPS[k].name;$('mapsel').appendChild(o);});$('mapsel').value=S.map;}
