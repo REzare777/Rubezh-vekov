@@ -61,7 +61,7 @@ function bHp(){try{return JSON.parse(localStorage.getItem('rv_bhp')||'{}');}catc
 function bHpSave(o){try{localStorage.setItem('rv_bhp',JSON.stringify(o));}catch(e){}}
 function bStatTable(b){return '<table class="bst"><tr>'+BCH.map((x,i)=>'<th'+(i===11?' class="hpc" title="Здоровье — сколько ран выдерживает"':'')+'>'+(i===11?'❤ Зд':x)+'</th>').join('')+'</tr><tr>'+b.ch.map((v,i)=>'<td'+(i===11?' class="hpc"':'')+'>'+(v==null?'–':v)+'</td>').join('')+'</tr></table>';}
 function bChips(L,cls){return (L||[]).map(t=>{const d=bTraitInfo(t);return '<span class="bchip'+(cls?' '+cls:'')+'"'+(d?' title="'+E(d)+'"':'')+'>'+E(t)+(d?' <i>ⓘ</i>':'')+'</span>';}).join(' ');}
-function bCardMini(x,A){return '<a href="#" class="parch bcardm" data-bs="'+E(x.id)+'">'+(A[x.id]?'<img src="'+A[x.id]+'">':'<div class="bph">'+E(x.n[0])+'</div>')+'<div class="bcn">'+E(x.n)+'</div><div class="mut bcs"><span class="hp">❤ '+(x.ch[11]??'–')+'</span> · ББ '+(x.ch[1]??'–')+' · В '+(x.ch[4]??'–')+(x.custom?' · своё':'')+'</div></a>';}
+function bCardMini(x,A){return '<a href="#" class="parch bcardm" data-bs="'+E(x.id)+'">'+(A[x.id]?'<img src="'+A[x.id]+'">':'<div class="bph">'+E(x.n[0])+'</div>')+'<div class="bcn">'+E(x.n)+'</div><div class="mut bcs"><span class="hp">❤ '+(x.ch[11]??'–')+'</span> · ББ '+(x.ch[1]??'–')+' · В '+(x.ch[4]??'–')+(x.custom?' · своё':'')+(x.conv?' · <span title="конверсия из 2-й ред.">2→4</span>':'')+'</div></a>';}
 function renderBest(){H.view='best';const all=bAll().filter(x=>!x.hid),A=bArt(),Bq=H.bq||'',Bg=H.bg||'';
  const b=H.bopen?bEff(bGet(H.bsel)):null;if(!b)H.bopen=false;
  let crumbs='<a href="#" data-bcat="">Каталоги</a>'+(Bg?Bg.split(BSEP).map((s,i,a)=>' › <a href="#" data-bcat="'+E(a.slice(0,i+1).join(BSEP))+'">'+E(s)+'</a>').join(''):'')+(b?' › '+E(b.n):'');
@@ -92,6 +92,8 @@ function bDetail(b,A){const W=bWeapons(b),ap=bArmour(b);
  if((b.tal||[]).length)h+='<h3><span>Таланты</span></h3><p>'+E(b.tal.join(', '))+'</p>';
  if(b.eq)h+='<h3><span>Имущество</span></h3><p>'+E(b.eq)+'</p>';
  if(b.note)h+='<div class="note">'+E(b.note)+'</div>';
+ if(b.conv)h+='<details class="note"><summary><b>⚙ Конверсия из 2-й редакции</b> — не книжный профиль 4-й ред. Как считали?</summary><div style="white-space:pre-line;margin-top:6px">'+E(R().obw_scheme||'')+'</div></details>';
+ if(b.lore)h+='<details class="blore"><summary><b>📜 Описание</b> <span class="mut">— '+E(b.lore.src)+'</span></summary><p>'+E(b.lore.t)+'</p></details>';
  return h+'<p class="mut" style="font-size:12.5px;margin-top:12px">Нажми на черту — покажется её описание. При броске игроки в Discord видят имя существа и твой арт. Арт и свои существа хранятся только на этом устройстве.</p></div>';}
 function bUp(){if(H.bopen){H.bopen=false;}else if(H.bq)H.bq='';else H.bg=(H.bg||'').includes(BSEP)?H.bg.split(BSEP).slice(0,-1).join(BSEP):'';renderBest();}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&H.view==='best'&&!q('rollbox')&&(H.bopen||H.bg||H.bq)&&document.activeElement.id!=='bs-q')bUp();});

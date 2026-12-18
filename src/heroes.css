@@ -425,4 +425,7 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
 @media(max-width:800px){.qside{grid-template-columns:1fr}.qnav{position:static;flex-direction:row;flex-wrap:wrap}.qnpcs,.qnpcs.sm,.qscales{grid-template-columns:1fr}}
 .qlink summary .qstsel{width:130px!important;flex:none}.qlink summary .qses{width:110px!important;flex:none}.parch .qdef input,.parch .qcl input{width:auto!important;display:inline-block;margin:0 6px 0 0;vertical-align:middle}.qlt small.qsg{font-style:italic;color:#5a4a30;margin-top:2px}
 .qport{width:84px;height:84px;object-fit:cover;border-radius:8px;border:2px solid #8a6a3a;cursor:zoom-in;flex:none}.qnpcs.sm .qport{width:64px;height:64px}.qnpc.qdrag{box-shadow:0 0 0 3px #4f7a3a inset}.qartg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.qartg figure{margin:0}.qartg img{width:100%;border-radius:6px;cursor:zoom-in;display:block}.qartg figcaption{display:flex;gap:6px;justify-content:space-between;margin-top:6px}
+.blore{margin-top:10px;border-left:2px solid #8a6a3f;padding:4px 10px;background:rgba(138,106,63,.08)}
+.blore summary{cursor:pointer}
+.blore p{margin:6px 0 0;font-style:italic;line-height:1.45}
 </style>
