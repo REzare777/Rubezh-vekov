@@ -142,6 +142,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
   <button class="t on gm" data-l="story">Сюжет</button>
   <button class="t on" data-l="mine">Метки и маршрут</button>
   <button class="t on" data-l="routes">Пути и расстояния</button>
+  <button class="t" data-l="ief" title="Поселения и фракции из Total War: Warhammer III (Immortal Empires), привязанные к нашим картам по общим городам. Ориентир, не канон 2399 года">Фракции Total War</button>
  </div>
  <div class="sec" id="rulsec">
   <div class="sub" style="margin-bottom:4px">Расстояния</div>
@@ -164,14 +165,14 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=2f1438c6"></script>
+<script id="mapdata" src="data.js?v=0d687981"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
 try{localStorage.removeItem('rv_data');}catch(e){}
 const COL={w:'#e0673c',m:'#a08cf0',p:'#43b98f'};
 const map=L.map('map',{crs:L.CRS.Simple,minZoom:-6,maxZoom:6,zoomSnap:.25,zoomDelta:.5,doubleClickZoom:false,attributionControl:false});
-const S={map:'world',edit:false,L:{dim:1,borders:1,places:1,events:1,grom:1,story:1,mine:1,routes:1}};
+const S={map:'world',edit:false,L:{dim:1,borders:1,places:1,events:1,grom:1,story:1,mine:1,routes:1,ief:0}};
 let overlay,fitZ=0,addMode=null,curPlace=null,CY=PUB.PUBLIC_YEAR||2399;const HIST=[];
 let MY=PUB.PUBLIC_MARKS||[];
 const layer=L.layerGroup().addTo(map);
@@ -237,6 +238,7 @@ function draw(){layer.clearLayers();const m=S.map,y=year();$('yrout').textConten
   const gmLock=b[4]&&(!D.MAPS[b[4]]||D.MAPS[b[4]].gm)&&!GM;pg.bindTooltip((gmLock?'🔒 ':'')+label+(b[4]?(gmLock?' — только для мастера':' — нажми, чтобы открыть карту'):''),{sticky:true,className:'lbl hov'});
   pg.on('mouseover',()=>pg.setStyle({fillOpacity:Math.max(.16,st.fillOpacity),weight:st.weight+1.2}));pg.on('mouseout',()=>pg.setStyle(st));
   pg.on('click',e=>{if(addMode)return;L.DomEvent.stop(e);if(b[4])go(b[4]);else if(b[5])showPlace(b[5]);});});
+ if(S.L.ief)iefDraw(m);
  if(S.L.grom&&D.GROM[m]){const pts=D.GROM[m].filter(g=>g[0]<=y);if(pts.length){L.polyline(pts.map(g=>pt(m,g[1],g[2])),{color:'#c0392b',weight:3,dashArray:'8 6',opacity:.9,interactive:false}).addTo(layer);
   pts.forEach(g=>L.circleMarker(pt(m,g[1],g[2]),{radius:4,color:'#14120f',weight:1,fillColor:'#c0392b',fillOpacity:1}).addTo(layer).bindTooltip('Орда Грома, '+g[0],{className:'lbl'}));}}
  for(const [id,P] of Object.entries(D.PLACES)){const pos=P[3][m];if(!pos)continue;const rk=(P[4]&&P[4][m])||P[1];
@@ -254,6 +256,15 @@ function draw(){layer.clearLayers();const m=S.map,y=year();$('yrout').textConten
   ours.forEach(k=>{L.marker(k.ll,{icon:L.divIcon({className:'',html:'<div class="'+(k.kind==='route'?'route':'mymark')+'"></div>',iconSize:[14,14],iconAnchor:[7,7]})}).addTo(layer)
    .bindTooltip(k.name,{className:'lbl'}).on('click',e=>{L.DomEvent.stop(e);showMine(k);});});}
  if(S.L.routes)mnDraw(m);}
+/* слой «Фракции Total War»: поселения Immortal Empires, привязанные к нашим картам по общим городам */
+function iefDraw(m){const I=D.IEF;if(!I||!I.m[m])return;const P=I.m[m],M=D.MAPS[m];
+ const nn=P.map((p,k)=>{let b=1e9;P.forEach((q,j)=>{if(j!==k){const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<b)b=d;}});return b;});
+ P.forEach((p,k)=>{const r=Math.min(nn[k]*.62*M.s,M.w*.03);if(r>0)L.circle(pt(m,p[0],p[1]),{radius:r,stroke:false,fillColor:I.c[p[2]],fillOpacity:.26,interactive:false}).addTo(layer);});
+ P.forEach(p=>{const [x,y,f,cap,i]=p,fn=I.f[f];
+  const mk=L.circleMarker(pt(m,x,y),{radius:cap?6:4,color:cap?'#f1d27a':'#14120f',weight:cap?2:1,fillColor:I.c[f],fillOpacity:.95}).addTo(layer);
+  const tip='<b>'+esc(I.n[i])+'</b><br>'+(fn?esc(fn)+' · ':'')+I.r[f]+(cap?' · столица провинции':'');
+  if(cap)mk.bindTooltip(esc(I.n[i]),{permanent:true,direction:'right',offset:[7,0],className:'lbl r3 ief'});
+  mk.on('mouseover',()=>mk.bindPopup(tip,{closeButton:false,autoPan:false}).openPopup()).on('mouseout',()=>mk.closePopup());});}
 /* ---------- карточки ---------- */
 function showPlace(id){curPlace=id;const P=D.PLACES[id];if(!P)return;const evs=evAt(id);const st=storyAt(id);const E=S.edit&&GM;let h='';
  const child=(D.BORDERS||[]).find(b=>b[5]===id&&b[4]);
