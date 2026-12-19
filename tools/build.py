@@ -93,6 +93,9 @@ def public_part(D, CY):
     c['EVENTS'] = [e for e in c['EVENTS'] if e[2]]
     for M in c['MAPS'].values():
         M.pop('src', None); M.pop('k', None)
+    if 'REGINFO' in c:
+        for k in ('r', 'g'):
+            c['REGINFO'][k] = {n: [e for e in v if e[0] <= CY] for n, v in c['REGINFO'][k].items()}
     c.pop('_MY', None); c.pop('_CY', None); c.pop('_TS', None); c.pop('FOES', None); c.pop('QUESTS', None); c.pop('CHRON', None)
     return c
 

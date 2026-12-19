@@ -66,6 +66,16 @@ function polStyle(b){const pol=(D.POLITICS||[]).find(p=>p[0]===S.map&&p[1]===b[1
  const base={country:{color:'#d4ad62',weight:1.6,dashArray:null,fillOpacity:.05},province:{color:'#efe3c2',weight:1.4,dashArray:'6 5',fillOpacity:.03},sub:{color:'#e8c547',weight:1.3,dashArray:'2 5',fillOpacity:.03}}[b[2]];
  const st=Object.assign({fillColor:base.color},base);/* выделение будущих смен границ пока отключено */
  return {st,label:pol&&ind?pol[3]:b[1]};}
+function regCard(name,ll,btn){const I=D.REGINFO;if(!I)return false;const y=year(),f=v=>(v||[]).filter(e=>e[0]<=y).sort((a,b)=>a[0]-b[0]);
+ const own=f(I.r[name]),gk=I.m[name],grp=gk&&gk!==name?f(I.g[gk]):f(I.g[name]);if(!own.length&&!grp.length&&!btn)return false;
+ const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
+ let h='<div class="rgt">'+esc(name)+'</div><div class="rgy">'+y+' г. И.К. — что говорят люди</div>';
+ const cur=own[own.length-1];if(cur)h+='<p class="rgn">'+esc(cur[1])+'</p>';
+ if(grp.length){const g=grp[grp.length-1];h+='<div class="rgh">Вести: '+esc(gk&&gk!==name?gk:name)+'</div><p class="rgn rgg"><b>'+g[0]+'.</b> '+esc(g[1])+'</p>';}
+ const old=own.slice(0,-1).concat(grp.slice(0,-1).map(e=>[e[0],e[1],1])).sort((a,b)=>b[0]-a[0]);
+ if(old.length)h+='<details class="rgo"><summary>Что было раньше ('+old.length+')</summary>'+old.map(e=>'<p><b>'+e[0]+'.</b> '+esc(e[1])+'</p>').join('')+'</details>';
+ if(btn)h+='<div class="rgb">'+btn+'</div>';
+ L.popup({className:'regpop',maxWidth:340,minWidth:240,autoPanPadding:[30,30]}).setLatLng(ll).setContent(h).openOn(map);return true;}
 function draw(){layer.clearLayers();const m=S.map,y=year();$('yrout').textContent=y;
  {const R_=iefPanes(),w=map.getPane('iefWash');w.style.mixBlendMode=S.L.dim?'normal':'multiply';w.style.opacity=S.L.dim?.3:.3;
   if(S.L.borders){const ord={country:0,province:1,sub:2};(D.BORDERS||[]).filter(b=>b[0]===m&&!(D.REGW||{})[m]&&WASHC[polStyle(b).label.replace(/ \(.*/,'')]).sort((a,b)=>ord[a[2]]-ord[b[2]]).forEach(b=>
@@ -74,12 +84,15 @@ function draw(){layer.clearLayers();const m=S.map,y=year();$('yrout').textConten
    L.polygon(ll,{renderer:R_.wash,stroke:false,fillColor:r[1],fillOpacity:1,interactive:false,smoothFactor:1.5}).addTo(layer);
    const st={renderer:R_.ink,color:'#3a2616',weight:1.6,opacity:0,dashArray:'1 5',lineCap:'round',fill:true,fillColor:r[1],fillOpacity:0,smoothFactor:1.5};
    const pg=L.polygon(ll,st).addTo(layer);pg.bindTooltip(r[0],{sticky:true,className:'lbl hov'});
-   pg.on('mouseover',()=>pg.setStyle({opacity:.85,fillOpacity:.12}));pg.on('mouseout',()=>pg.setStyle({opacity:0,fillOpacity:0}));});}
+   pg.on('mouseover',()=>pg.setStyle({opacity:.85,fillOpacity:.12}));pg.on('mouseout',()=>pg.setStyle({opacity:0,fillOpacity:0}));
+   pg.on('click',e=>{if(addMode)return;L.DomEvent.stop(e);regCard(r[0],e.latlng,'');});});}
  if(S.L.borders)(D.BORDERS||[]).filter(b=>b[0]===m).forEach(b=>{const {st,label}=polStyle(b);
   const pg=L.polygon(b[3].map(p=>pt(m,p[0],p[1])),Object.assign({smoothFactor:1.5,lineJoin:'round'},st)).addTo(layer);
   const gmLock=b[4]&&(!D.MAPS[b[4]]||D.MAPS[b[4]].gm)&&!GM;pg.bindTooltip((gmLock?'🔒 ':'')+label+(b[4]?(gmLock?' — только для мастера':' — нажми, чтобы открыть карту'):''),{sticky:true,className:'lbl hov'});
   pg.on('mouseover',()=>pg.setStyle({fillOpacity:Math.max(.16,st.fillOpacity),weight:st.weight+1.2}));pg.on('mouseout',()=>pg.setStyle(st));
-  pg.on('click',e=>{if(addMode)return;L.DomEvent.stop(e);if(b[4])go(b[4]);else if(b[5])showPlace(b[5]);});});
+  pg.on('click',e=>{if(addMode)return;L.DomEvent.stop(e);
+   const gl=b[4]&&(!D.MAPS[b[4]]||D.MAPS[b[4]].gm)&&!GM;const btn=(b[4]&&D.MAPS[b[4]]&&!gl?'<button onclick="map.closePopup();go(\''+b[4]+'\')">🗺 Открыть карту</button>':'')+(b[5]&&D.PLACES[b[5]]?'<button onclick="map.closePopup();showPlace(\''+b[5]+'\')">📜 Подробнее</button>':'');
+   if(!regCard(label,e.latlng,btn)){if(b[4])go(b[4]);else if(b[5])showPlace(b[5]);}});});
  if(S.L.ief)iefDraw(m);
  if(S.L.grom&&D.GROM[m]){const pts=D.GROM[m].filter(g=>g[0]<=y);if(pts.length){L.polyline(pts.map(g=>pt(m,g[1],g[2])),{color:'#c0392b',weight:3,dashArray:'8 6',opacity:.9,interactive:false}).addTo(layer);
   pts.forEach(g=>L.circleMarker(pt(m,g[1],g[2]),{radius:4,color:'#14120f',weight:1,fillColor:'#c0392b',fillOpacity:1}).addTo(layer).bindTooltip('Орда Грома, '+g[0],{className:'lbl'}));}}
@@ -235,7 +248,7 @@ async function unlock(pw,silent){if(!SECRET){if(!silent)alert('В data.js нет
  try{const r=await decryptSecret(pw);KEY=r.key;SALT=r.salt;const full=r.data.D;for(const k in full.MAPS)if(!full.MAPS[k].img)full.MAPS[k].img=(PUB.MAPS[k]||{}).img||'';
   if(full.GK&&!GKEY){GKEY=full.GK;try{localStorage.setItem('rv_k',GKEY);}catch(e){}}gate(false);
   D=full;MY=r.data.MY||[];CY=r.data.CY||CY;GM=true;try{sessionStorage.setItem('rv_pw',pw);}catch(e){}
-  document.body.classList.remove('locked');$('lockbtn').textContent='🔓 Закрыть панель мастера';$('cyear').value=CY;$('year').max=2470;
+  document.body.classList.remove('locked');$('lockbtn').textContent='🔓 Закрыть панель мастера';$('cyear').value=CY;$('year').max=2527;
   fillSearch();fillMapsel();load(S.map,null,true);intro();initDir();return true;}catch(e){return false;}}
 function lockForm(target){$('detail').innerHTML='<h2>Панель мастера</h2>'+(target?'<p class="sub">Эта карта доступна только мастеру.</p>':'')+'<label>Пароль</label><input type="password" id="pw" style="width:100%;background:#1b1916;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:6px 8px">'
  +'<p class="sub" id="pwerr" style="color:#f0a090"></p><p><button class="t" id="pwok">Открыть</button><button class="t" id="pwc">Отмена</button></p>';
@@ -313,11 +326,11 @@ setTimeout(mnLoad,1500);
 $('edit').onclick=toggleEdit;$('addplace').onclick=()=>arm('place');$('addnote').onclick=()=>arm('note');$('addroute').onclick=()=>arm('route');
 $('savedata').onclick=async()=>{dl('data.js',await dataJs(),'text/javascript');dirty=false;asStatus('data.js скачан — замени им файл в папке «Арты/Карты».');};
 $('connect').onclick=connectDir;
-$('cyear').onchange=()=>{CY=Math.max(2399,Math.min(2470,+$('cyear').value||2399));$('cyear').value=CY;changed();};
+$('cyear').onchange=()=>{CY=Math.max(2399,Math.min(2527,+$('cyear').value||2399));$('cyear').value=CY;changed();};
 document.querySelectorAll('#layers button').forEach(b=>b.onclick=()=>{const l=b.dataset.l;S.L[l]=!S.L[l];b.classList.toggle('on',!!S.L[l]);
  if(l==='dim'){$('map').classList.toggle('dim',!!S.L.dim);draw();}else draw();});
 $('map').classList.add('dim');
-let rafP=false;$('year').oninput=()=>{if(rafP)return;rafP=true;requestAnimationFrame(()=>{rafP=false;draw();if(curPlace&&!S.edit)showPlace(curPlace);});};
+let rafP=false;$('year').oninput=()=>{if(rafP)return;rafP=true;requestAnimationFrame(()=>{rafP=false;map.closePopup();draw();if(curPlace&&!S.edit)showPlace(curPlace);});};
 function fillMapsel(){$('mapsel').innerHTML='';Object.keys(D.MAPS).filter(k=>GM||!D.MAPS[k].gm).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=(D.MAPS[k].gm?'🔒 ':'')+D.MAPS[k].name;$('mapsel').appendChild(o);});$('mapsel').value=S.map;}
 fillMapsel();
 $('mapsel').onchange=()=>go($('mapsel').value);
