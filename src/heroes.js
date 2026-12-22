@@ -216,8 +216,21 @@ function shell(){
  const t=document.createElement('div');t.id='htoast';document.body.appendChild(t);
  q('r-map').onclick=()=>show(false);q('r-her').onclick=()=>{if(['best','bestlock','magic','gmh','gmhlock','cal','chron','quest','questlock'].includes(H.view))H.view='list';show(true);};q('r-qst').onclick=()=>showQuests();q('r-gmh').onclick=()=>showGMH();q('r-mag').onclick=()=>showMagic();q('r-cal').onclick=()=>showCal();q('r-chr').onclick=()=>showChron();q('r-best').onclick=()=>showBest();
  const THEMES=[['emp','Имперский',['#2b2118','#efe2c4','#8e2116','#a5782c']],['bret','Бретонский',['#141b30','#f2ead8','#9b1c2c','#c39a3a']],['elf','Эльфийский',['#10201f','#f4f7f2','#1d6b74','#7fb7b0']],['dwarf','Гномий',['#1f1913','#e6d9bd','#8a3b12','#b8743a']],['kislev','Кислевский',['#17202a','#f5f7f9','#a3202a','#8fa9c0']]];
+ /* подписи и значки левой панели и заголовки разделов в каждом стиле */
+ const TH_RAIL={bret:{'r-map':['🗺','Земли'],'r-her':['⚜','Рыцари'],'r-mag':['✨','Чары'],'r-cal':['📅','Сезоны'],'r-chr':['📜','Летопись'],'r-best':['🐉','Чудища'],'r-qst':['🛡','Обеты'],'r-gmh':['🗝','Сенешаль'],'r-ui':['⚙','Настройки']},
+  elf:{'r-map':['🧭','Атлас'],'r-her':['🏹','Странники'],'r-mag':['✦','Ветра'],'r-cal':['🌙','Звёзды'],'r-chr':['📜','Анналы'],'r-best':['🦉','Твари'],'r-qst':['🌿','Пути'],'r-gmh':['👁','Хранитель'],'r-ui':['✧','Настройки']},
+  dwarf:{'r-map':['⛰','Караки'],'r-her':['⚒','Родичи'],'r-mag':['ᚱ','Руны'],'r-cal':['❄','Зимы'],'r-chr':['📜','Предки'],'r-best':['📕','Обиды'],'r-qst':['⚖','Клятвы'],'r-gmh':['🔥','Рунный жрец'],'r-ui':['⚙','Настройки']},
+  kislev:{'r-map':['🗺','Земли'],'r-her':['🐻','Богатыри'],'r-mag':['❄','Ворожба'],'r-cal':['📅','Сезоны'],'r-chr':['📜','Былины'],'r-best':['🐺','Нечисть'],'r-qst':['🪓','Наказы'],'r-gmh':['🗝','Атаман'],'r-ui':['⚙','Настройки']}};
+ const TH_H1={bret:{'Книга героев':'Книга рыцарских подвигов','Бестиарий':'Бестиарий чудищ','Книга магии':'Книга чар и молитв','Хроника Империи':'Летопись королевств','Задания':'Обеты и поручения','Календарь':'Сезоны года','Помощь ведущего':'Свиток сенешаля'},
+  elf:{'Книга героев':'Свиток странников','Бестиарий':'Перечень тварей','Книга магии':'Свиток Ветров','Хроника Империи':'Анналы младших народов','Задания':'Пути и предначертания','Календарь':'Ход звёзд','Помощь ведущего':'Око хранителя'},
+  dwarf:{'Книга героев':'Крон Дави · Книга родичей','Бестиарий':'Даммаз Крон · Книга Обид','Книга магии':'Руны и мольбы','Хроника Империи':'Летопись предков','Задания':'Клятвы и долги','Календарь':'Счёт зим','Помощь ведущего':'Свод рунного жреца'},
+  kislev:{'Книга героев':'Книга богатырей','Бестиарий':'Нечисть и звери','Книга магии':'Ворожба и молитвы','Хроника Империи':'Былины и летописи','Задания':'Наказы атамана','Календарь':'Круг года','Помощь ведущего':'Слово атамана'}};
  const curTh=()=>{try{return localStorage.getItem('rv_th')||'emp';}catch(e){return 'emp';}};
- const setTh=k=>{if(k==='emp')delete document.documentElement.dataset.th;else document.documentElement.dataset.th=k;try{localStorage.setItem('rv_th',k);}catch(e){}};setTh(curTh());
+ const thText=()=>{const k=curTh(),RM=TH_RAIL[k]||{},HM=TH_H1[k]||{};
+  rail.querySelectorAll('button[id]').forEach(b=>{const sm=b.querySelector('small'),ic=b.firstChild;if(!sm||!ic||ic.nodeType!==3)return;if(!b.dataset.oi){b.dataset.oi=ic.nodeValue;b.dataset.ol=sm.textContent;}const v=RM[b.id];ic.nodeValue=v?v[0]:b.dataset.oi;sm.textContent=v?v[1]:b.dataset.ol;});
+  document.querySelectorAll('#heroes h1').forEach(h=>{const n=h.firstChild;if(!n||n.nodeType!==3)return;const o=h.dataset.oh||n.nodeValue;if(!h.dataset.oh)h.dataset.oh=o;const key=o.trim(),v=HM[key];const nv=v?o.replace(key,v):o;if(n.nodeValue!==nv)n.nodeValue=nv;});};
+ const setTh=k=>{if(k==='emp')delete document.documentElement.dataset.th;else document.documentElement.dataset.th=k;try{localStorage.setItem('rv_th',k);}catch(e){}thText();};
+ setTh(curTh());{let pend=0;new MutationObserver(()=>{if(pend)return;pend=1;requestAnimationFrame(()=>{pend=0;if(curTh()!=='emp')thText();});}).observe(h,{childList:true,subtree:true});}
  const pop=document.createElement('div');pop.id='uipop';document.body.appendChild(pop);pop.addEventListener('click',e=>e.stopPropagation());
  const cur=()=>{try{return +localStorage.getItem('rv_ui')||1;}catch(e){return 1;}};
  const setZ=z=>{z=Math.round(Math.min(1.6,Math.max(.7,z))*20)/20;document.documentElement.style.setProperty('--z',z);try{localStorage.setItem('rv_ui',z);}catch(e){}draw();clearTimeout(setZ.t);setZ.t=setTimeout(()=>window.dispatchEvent(new Event('resize')),60);};

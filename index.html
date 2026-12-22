@@ -183,7 +183,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=53d8f627"></script>
+<script id="mapdata" src="data.js?v=33a70c58"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -544,7 +544,7 @@ intro();load('world');
 </script>
 <style>
 /* ===== Книга героев: пергамент и чернила ===== */
-@import url('https://fonts.googleapis.com/css2?family=Ruslan+Display&family=Kurale&family=Cormorant+SC:wght@500;700&family=Forum&family=Kelly+Slab&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Ruslan+Display&family=Kurale&family=Cormorant+SC:wght@500;700&family=Forum&family=Kelly+Slab&family=Noto+Sans+Runic&display=swap');
 :root{--ink:#2a1d10;--ink2:#5b4630;--rub:#8e2116;--gild:#a5782c;--parch:#efe2c4;--parch2:#e3d0a6;--edge:#7a5a32}
 #app{grid-template-columns:58px 1fr 370px}
 #rail{background:#15120f;border-right:1px solid #3a3229;display:flex;flex-direction:column;align-items:center;padding-top:10px;gap:6px;z-index:1200}
@@ -1040,6 +1040,23 @@ html[data-th=kislev] h1{color:#eef4fa;text-shadow:0 2px 0 #5a0d12}html[data-th=k
 #uipop .th i{display:flex;gap:3px;margin-bottom:4px}#uipop .th i b{display:block;min-width:0;width:16px;height:10px;border-radius:2px;font-size:0}
 #uipop .th.on{outline:2px solid #f0d79a;outline-offset:1px}
 #uipop .uh{margin-top:12px;font-size:15px;color:#f0d79a}
+
+/* украшения стилей */
+html[data-th] #heroes:after{position:fixed;left:calc(58px*var(--z,1) + 1vw);bottom:1vh;font-size:min(30vw,380px);line-height:1;opacity:.09;pointer-events:none;z-index:0;color:var(--acc)}
+html[data-th=bret] #heroes:after{content:"⚜"}html[data-th=elf] #heroes:after{content:"✧"}html[data-th=dwarf] #heroes:after{content:"ᚱ";font-family:"Noto Sans Runic",serif}html[data-th=kislev] #heroes:after{content:"❄"}
+#heroes .hz{position:relative;z-index:1}
+html[data-th] .parch:after{position:absolute;left:30px;right:30px;top:0;text-align:center;font-size:13px;line-height:15px;color:var(--ink2);opacity:.8;white-space:nowrap;overflow:hidden;pointer-events:none;letter-spacing:6px}
+html[data-th=bret] .parch:after{content:"⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜"}
+html[data-th=elf] .parch:after{content:"❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦"}
+html[data-th=dwarf] .parch:after{content:"ᚠᚢᚦᚨᚱᚲᚷᚹ ᚺᚾᛁᛃᛇᛈᛉᛊ ᛏᛒᛖᛗᛚᛜᛞᛟ ᚠᚢᚦᚨᚱᚲᚷᚹ ᚺᚾᛁᛃᛇᛈᛉᛊ ᛏᛒᛖᛗᛚᛜᛞᛟ ᚠᚢᚦᚨᚱᚲᚷᚹ ᚺᚾᛁᛃᛇᛈᛉᛊ ᛏᛒᛖᛗᛚᛜᛞᛟ ᚠᚢᚦᚨᚱᚲᚷᚹ";font-family:"Noto Sans Runic",serif;font-size:12px;letter-spacing:4px}
+html[data-th=kislev] .parch:after{content:"❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄"}
+html[data-th=dwarf] .parch:before{border:2px solid rgba(94,74,46,.6);outline:4px solid rgba(94,74,46,.25)}
+html[data-th=elf] .parch:before{border:1px solid rgba(95,143,138,.6);outline:1px solid rgba(95,143,138,.35);outline-offset:5px;border-radius:14px}
+html[data-th=bret] .parch:before{border:2px solid rgba(44,58,106,.55);outline:2px solid rgba(155,28,44,.4);outline-offset:3px}
+html[data-th=kislev] .parch:before{border:1px solid rgba(109,131,150,.7);outline:3px double rgba(163,32,42,.35)}
+html[data-th=elf] .parch{border-radius:16px}
+html[data-th=dwarf] h1:before{content:"ᛞ ";font-family:"Noto Sans Runic",serif;color:var(--gild)}html[data-th=dwarf] h1:after{content:" ᛞ";font-family:"Noto Sans Runic",serif;color:var(--gild)}
+html[data-th=bret] h1:before{content:"⚜ "}html[data-th=elf] h1:before{content:"✧ "}html[data-th=kislev] h1:before{content:"❄ "}
 </style>
 <script id="heroes-js">
 /* ===== Книга героев: создание и листы персонажей WFRP 4e ===== */
@@ -1259,8 +1276,21 @@ function shell(){
  const t=document.createElement('div');t.id='htoast';document.body.appendChild(t);
  q('r-map').onclick=()=>show(false);q('r-her').onclick=()=>{if(['best','bestlock','magic','gmh','gmhlock','cal','chron','quest','questlock'].includes(H.view))H.view='list';show(true);};q('r-qst').onclick=()=>showQuests();q('r-gmh').onclick=()=>showGMH();q('r-mag').onclick=()=>showMagic();q('r-cal').onclick=()=>showCal();q('r-chr').onclick=()=>showChron();q('r-best').onclick=()=>showBest();
  const THEMES=[['emp','Имперский',['#2b2118','#efe2c4','#8e2116','#a5782c']],['bret','Бретонский',['#141b30','#f2ead8','#9b1c2c','#c39a3a']],['elf','Эльфийский',['#10201f','#f4f7f2','#1d6b74','#7fb7b0']],['dwarf','Гномий',['#1f1913','#e6d9bd','#8a3b12','#b8743a']],['kislev','Кислевский',['#17202a','#f5f7f9','#a3202a','#8fa9c0']]];
+ /* подписи и значки левой панели и заголовки разделов в каждом стиле */
+ const TH_RAIL={bret:{'r-map':['🗺','Земли'],'r-her':['⚜','Рыцари'],'r-mag':['✨','Чары'],'r-cal':['📅','Сезоны'],'r-chr':['📜','Летопись'],'r-best':['🐉','Чудища'],'r-qst':['🛡','Обеты'],'r-gmh':['🗝','Сенешаль'],'r-ui':['⚙','Настройки']},
+  elf:{'r-map':['🧭','Атлас'],'r-her':['🏹','Странники'],'r-mag':['✦','Ветра'],'r-cal':['🌙','Звёзды'],'r-chr':['📜','Анналы'],'r-best':['🦉','Твари'],'r-qst':['🌿','Пути'],'r-gmh':['👁','Хранитель'],'r-ui':['✧','Настройки']},
+  dwarf:{'r-map':['⛰','Караки'],'r-her':['⚒','Родичи'],'r-mag':['ᚱ','Руны'],'r-cal':['❄','Зимы'],'r-chr':['📜','Предки'],'r-best':['📕','Обиды'],'r-qst':['⚖','Клятвы'],'r-gmh':['🔥','Рунный жрец'],'r-ui':['⚙','Настройки']},
+  kislev:{'r-map':['🗺','Земли'],'r-her':['🐻','Богатыри'],'r-mag':['❄','Ворожба'],'r-cal':['📅','Сезоны'],'r-chr':['📜','Былины'],'r-best':['🐺','Нечисть'],'r-qst':['🪓','Наказы'],'r-gmh':['🗝','Атаман'],'r-ui':['⚙','Настройки']}};
+ const TH_H1={bret:{'Книга героев':'Книга рыцарских подвигов','Бестиарий':'Бестиарий чудищ','Книга магии':'Книга чар и молитв','Хроника Империи':'Летопись королевств','Задания':'Обеты и поручения','Календарь':'Сезоны года','Помощь ведущего':'Свиток сенешаля'},
+  elf:{'Книга героев':'Свиток странников','Бестиарий':'Перечень тварей','Книга магии':'Свиток Ветров','Хроника Империи':'Анналы младших народов','Задания':'Пути и предначертания','Календарь':'Ход звёзд','Помощь ведущего':'Око хранителя'},
+  dwarf:{'Книга героев':'Крон Дави · Книга родичей','Бестиарий':'Даммаз Крон · Книга Обид','Книга магии':'Руны и мольбы','Хроника Империи':'Летопись предков','Задания':'Клятвы и долги','Календарь':'Счёт зим','Помощь ведущего':'Свод рунного жреца'},
+  kislev:{'Книга героев':'Книга богатырей','Бестиарий':'Нечисть и звери','Книга магии':'Ворожба и молитвы','Хроника Империи':'Былины и летописи','Задания':'Наказы атамана','Календарь':'Круг года','Помощь ведущего':'Слово атамана'}};
  const curTh=()=>{try{return localStorage.getItem('rv_th')||'emp';}catch(e){return 'emp';}};
- const setTh=k=>{if(k==='emp')delete document.documentElement.dataset.th;else document.documentElement.dataset.th=k;try{localStorage.setItem('rv_th',k);}catch(e){}};setTh(curTh());
+ const thText=()=>{const k=curTh(),RM=TH_RAIL[k]||{},HM=TH_H1[k]||{};
+  rail.querySelectorAll('button[id]').forEach(b=>{const sm=b.querySelector('small'),ic=b.firstChild;if(!sm||!ic||ic.nodeType!==3)return;if(!b.dataset.oi){b.dataset.oi=ic.nodeValue;b.dataset.ol=sm.textContent;}const v=RM[b.id];ic.nodeValue=v?v[0]:b.dataset.oi;sm.textContent=v?v[1]:b.dataset.ol;});
+  document.querySelectorAll('#heroes h1').forEach(h=>{const n=h.firstChild;if(!n||n.nodeType!==3)return;const o=h.dataset.oh||n.nodeValue;if(!h.dataset.oh)h.dataset.oh=o;const key=o.trim(),v=HM[key];const nv=v?o.replace(key,v):o;if(n.nodeValue!==nv)n.nodeValue=nv;});};
+ const setTh=k=>{if(k==='emp')delete document.documentElement.dataset.th;else document.documentElement.dataset.th=k;try{localStorage.setItem('rv_th',k);}catch(e){}thText();};
+ setTh(curTh());{let pend=0;new MutationObserver(()=>{if(pend)return;pend=1;requestAnimationFrame(()=>{pend=0;if(curTh()!=='emp')thText();});}).observe(h,{childList:true,subtree:true});}
  const pop=document.createElement('div');pop.id='uipop';document.body.appendChild(pop);pop.addEventListener('click',e=>e.stopPropagation());
  const cur=()=>{try{return +localStorage.getItem('rv_ui')||1;}catch(e){return 1;}};
  const setZ=z=>{z=Math.round(Math.min(1.6,Math.max(.7,z))*20)/20;document.documentElement.style.setProperty('--z',z);try{localStorage.setItem('rv_ui',z);}catch(e){}draw();clearTimeout(setZ.t);setZ.t=setTimeout(()=>window.dispatchEvent(new Event('resize')),60);};

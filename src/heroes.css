@@ -1,6 +1,6 @@
 <style>
 /* ===== Книга героев: пергамент и чернила ===== */
-@import url('https://fonts.googleapis.com/css2?family=Ruslan+Display&family=Kurale&family=Cormorant+SC:wght@500;700&family=Forum&family=Kelly+Slab&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Ruslan+Display&family=Kurale&family=Cormorant+SC:wght@500;700&family=Forum&family=Kelly+Slab&family=Noto+Sans+Runic&display=swap');
 :root{--ink:#2a1d10;--ink2:#5b4630;--rub:#8e2116;--gild:#a5782c;--parch:#efe2c4;--parch2:#e3d0a6;--edge:#7a5a32}
 #app{grid-template-columns:58px 1fr 370px}
 #rail{background:#15120f;border-right:1px solid #3a3229;display:flex;flex-direction:column;align-items:center;padding-top:10px;gap:6px;z-index:1200}
@@ -496,4 +496,21 @@ html[data-th=kislev] h1{color:#eef4fa;text-shadow:0 2px 0 #5a0d12}html[data-th=k
 #uipop .th i{display:flex;gap:3px;margin-bottom:4px}#uipop .th i b{display:block;min-width:0;width:16px;height:10px;border-radius:2px;font-size:0}
 #uipop .th.on{outline:2px solid #f0d79a;outline-offset:1px}
 #uipop .uh{margin-top:12px;font-size:15px;color:#f0d79a}
+
+/* украшения стилей */
+html[data-th] #heroes:after{position:fixed;left:calc(58px*var(--z,1) + 1vw);bottom:1vh;font-size:min(30vw,380px);line-height:1;opacity:.09;pointer-events:none;z-index:0;color:var(--acc)}
+html[data-th=bret] #heroes:after{content:"⚜"}html[data-th=elf] #heroes:after{content:"✧"}html[data-th=dwarf] #heroes:after{content:"ᚱ";font-family:"Noto Sans Runic",serif}html[data-th=kislev] #heroes:after{content:"❄"}
+#heroes .hz{position:relative;z-index:1}
+html[data-th] .parch:after{position:absolute;left:30px;right:30px;top:0;text-align:center;font-size:13px;line-height:15px;color:var(--ink2);opacity:.8;white-space:nowrap;overflow:hidden;pointer-events:none;letter-spacing:6px}
+html[data-th=bret] .parch:after{content:"⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜ ✠ ⚜"}
+html[data-th=elf] .parch:after{content:"❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦ ✧ ❦"}
+html[data-th=dwarf] .parch:after{content:"ᚠᚢᚦᚨᚱᚲᚷᚹ ᚺᚾᛁᛃᛇᛈᛉᛊ ᛏᛒᛖᛗᛚᛜᛞᛟ ᚠᚢᚦᚨᚱᚲᚷᚹ ᚺᚾᛁᛃᛇᛈᛉᛊ ᛏᛒᛖᛗᛚᛜᛞᛟ ᚠᚢᚦᚨᚱᚲᚷᚹ ᚺᚾᛁᛃᛇᛈᛉᛊ ᛏᛒᛖᛗᛚᛜᛞᛟ ᚠᚢᚦᚨᚱᚲᚷᚹ";font-family:"Noto Sans Runic",serif;font-size:12px;letter-spacing:4px}
+html[data-th=kislev] .parch:after{content:"❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄ ✶ ❄"}
+html[data-th=dwarf] .parch:before{border:2px solid rgba(94,74,46,.6);outline:4px solid rgba(94,74,46,.25)}
+html[data-th=elf] .parch:before{border:1px solid rgba(95,143,138,.6);outline:1px solid rgba(95,143,138,.35);outline-offset:5px;border-radius:14px}
+html[data-th=bret] .parch:before{border:2px solid rgba(44,58,106,.55);outline:2px solid rgba(155,28,44,.4);outline-offset:3px}
+html[data-th=kislev] .parch:before{border:1px solid rgba(109,131,150,.7);outline:3px double rgba(163,32,42,.35)}
+html[data-th=elf] .parch{border-radius:16px}
+html[data-th=dwarf] h1:before{content:"ᛞ ";font-family:"Noto Sans Runic",serif;color:var(--gild)}html[data-th=dwarf] h1:after{content:" ᛞ";font-family:"Noto Sans Runic",serif;color:var(--gild)}
+html[data-th=bret] h1:before{content:"⚜ "}html[data-th=elf] h1:before{content:"✧ "}html[data-th=kislev] h1:before{content:"❄ "}
 </style>
