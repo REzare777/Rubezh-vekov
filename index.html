@@ -183,7 +183,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=0fda945c"></script>
+<script id="mapdata" src="data.js?v=6b75d695"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -1203,6 +1203,11 @@ function chCost(c,i,a,inC){const r=R();return xpCost(r.xpChar,a)*(inC?1:2)*(isOg
 function xpCost(table,adv){for(const [lim,cost] of table)if(adv<lim)return cost;return table[table.length-1][1];}
 function encTotal(c){let s=0;const n=x=>parseFloat(String(x).replace(',', '.'))||0;(c.weapons||[]).forEach(w=>s+=n(w.enc));(c.armour||[]).forEach(a=>s+=n(a.enc));(c.trappings||[]).forEach(t=>s+=n(t.enc));return s;}
 function encLimit(c){return B(chVal(c,2))+B(chVal(c,3))+2*talLvl(c,'Бугай')+talLvl(c,'Сильная спина');}
+/* чего не хватает до завершения ступени (Книга правил: 5×N шагов во всех характеристиках схемы, 8 навыков по 5×N, 1 талант ступени) */
+function levelMissing(c){const k=career(c);if(!k)return[];const L=c.level||1,need=5*L,out=[];
+ const ch=careerChars(c).filter(i=>((c.ch[CK[i]]||{}).adv||0)<need).map(i=>CK[i]+' '+(((c.ch[CK[i]]||{}).adv)||0)+'/'+need);if(ch.length)out.push('характеристики: '+ch.join(', '));
+ const sk=careerSkills(c);let n=0;sk.forEach(s=>{const key=Object.keys(c.skills||{}).find(x=>lc(base(x))===lc(base(s))&&(!/\(/.test(s)||/люб|или/.test(s)||lc(x)===lc(s)));if(key&&(c.skills[key]||0)>=need)n++;});if(n<8)out.push('навыки с '+need+'+ шагами: '+n+' из 8');
+ if(!careerTalents(c).some(t=>hasTal(c,base(t))))out.push('ни одного таланта этой ступени');return out;}
 function levelDone(c){const k=career(c);if(!k)return false;const L=c.level||1,need=5*L;
  const chOK=careerChars(c).every(i=>((c.ch[CK[i]]||{}).adv||0)>=need);
  const sk=careerSkills(c);let n=0;sk.forEach(s=>{const key=Object.keys(c.skills||{}).find(x=>lc(base(x))===lc(base(s))&&(!/\(/.test(s)||/люб|или/.test(s)||lc(x)===lc(s)));if(key&&(c.skills[key]||0)>=need)n++;});
@@ -1701,12 +1706,13 @@ function careerReq(c,x){if(x.allow&&!(x.allow.includes(c.race)||x.roll[c.race]))
  return '';}
 function careerDlg(){const c=H.cur,r=R(),k=career(c),L=c.level||1,done=levelDone(c);
  const box=document.createElement('div');box.className='parch';box.style.cssText='position:fixed;z-index:2500;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,92vw);max-height:84vh;overflow:auto';
- let h='<h2>Перемены в карьере</h2><p class="mut">Ступень '+(done?'завершена — переход стоит 100 опыта.':'не завершена — переход стоит 200 опыта.')+' Смена класса — ещё +100.</p>';
- if(L<k.levels.length)h+='<p><button class="btn" data-next="1">Перейти на ступень «'+E(k.levels[L].name)+'» ('+(done?100:200)+')</button></p>';
+ let h='<h2>Перемены в карьере</h2><p class="mut">Ступень '+(done?'завершена — переход стоит 100 опыта.':'не завершена — подняться на следующую ступень нельзя, а смена карьеры стоит 200 опыта.')+' Смена класса — ещё +100.</p>';
+ const miss=done?[]:levelMissing(c);
+ if(L<k.levels.length)h+=done?'<p><button class="btn" data-next="1">Перейти на ступень «'+E(k.levels[L].name)+'» (100)</button></p>':'<p class="note warnn">🔒 Подняться на ступень «'+E(k.levels[L].name)+'» можно только после завершения текущей. Не хватает: '+E(miss.join('; '))+'.</p>'+(isGM()?'<p><button class="btn g" data-next="1">🗝 Мастер разрешает всё равно (100)</button></p>':'');
  h+='<label>Или сменить карьеру</label><select id="cd-sel"><option value="">—</option>'+r.careers.filter(x=>!(x.gmOnly&&!isGM())&&!(x.ogreOnly&&c.race!=='ogre')).map(x=>'<option value="'+x.id+'">'+E(x.name)+' ('+E(x.cls)+')'+(x.gmOnly?' 🗝':'')+(x.req?' 🔒':'')+'</option>').join('')+'</select><div id="cd-info"></div><div class="rowx" style="margin-top:12px;justify-content:flex-end"><button class="btn g" id="cd-x">Закрыть</button><button class="btn" id="cd-go">Сменить</button></div>';
  box.innerHTML=h;document.body.appendChild(box);
  const close=()=>box.remove();q('cd-x').onclick=close;
- const nb=box.querySelector('[data-next]');if(nb)nb.onclick=()=>{if(!spend(done?100:200,'ступень '+(L+1),{k:'lvl',prev:{careerId:c.careerId,level:L}}))return;c.level=L+1;(c.path=c.path||[]).push({id:k.id,level:L+1});save();close();renderSheet();};
+ const nb=box.querySelector('[data-next]');if(nb)nb.onclick=()=>{if(!done&&!confirm('Ступень не завершена. Разрешить подъём как мастер?'))return;if(!spend(100,'ступень '+(L+1),{k:'lvl',prev:{careerId:c.careerId,level:L}}))return;c.level=L+1;(c.path=c.path||[]).push({id:k.id,level:L+1});save();close();renderSheet();};
  q('cd-sel').onchange=()=>{const x=r.cmap[+q('cd-sel').value];const rq=x?careerReq(c,x):'';q('cd-info').innerHTML=x?(rq?'<p class="note warnn">🔒 '+E(rq)+'</p>':'')+(x.req?'<p class="mut">Навыки и таланты прежней карьеры остаются с уже вложенными шагами развития; дальше развиваешь новые.</p>':'')+careerBlock(x,0):'';};
  q('cd-go').onclick=()=>{const x=r.cmap[+q('cd-sel').value];if(!x)return;const rq=careerReq(c,x);if(rq&&!isGM()){toast(rq);return;}if(rq&&!confirm('Условие не выполнено: '+rq+'\nМастер разрешает всё равно?'))return;const cost=(done?100:200)+(x.cls!==k.cls?100:0);if(!confirm('Сменить карьеру на «'+x.name+'» (ступень 1, '+cost+' опыта)?'))return;if(!spend(cost,'карьера: '+x.name,{k:'lvl',prev:{careerId:c.careerId,level:c.level||1}}))return;c.careerId=x.id;c.level=1;(c.path=c.path||[]).push({id:x.id,level:1});save();close();renderSheet();};}
 function printSheet(){const w=window.open('','_blank');const s=q('sheet').cloneNode(true);s.querySelectorAll('.edonly,.plus,.rm,.cost').forEach(e=>e.remove());
