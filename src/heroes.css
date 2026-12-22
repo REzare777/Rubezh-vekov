@@ -1,6 +1,6 @@
 <style>
 /* ===== Книга героев: пергамент и чернила ===== */
-@import url('https://fonts.googleapis.com/css2?family=Ruslan+Display&family=Kurale&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Ruslan+Display&family=Kurale&family=Cormorant+SC:wght@500;700&family=Forum&family=Kelly+Slab&display=swap');
 :root{--ink:#2a1d10;--ink2:#5b4630;--rub:#8e2116;--gild:#a5782c;--parch:#efe2c4;--parch2:#e3d0a6;--edge:#7a5a32}
 #app{grid-template-columns:58px 1fr 370px}
 #rail{background:#15120f;border-right:1px solid #3a3229;display:flex;flex-direction:column;align-items:center;padding-top:10px;gap:6px;z-index:1200}
@@ -465,4 +465,35 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
  .hz input,.hz select,.hz textarea{font-size:16px}
 }
 .fatehelp table td{vertical-align:top;font-size:13.5px;line-height:1.35}.fatehelp table td:first-child{white-space:nowrap}
+
+/* ===== стили оформления (Настройки → Стиль) ===== */
+html[data-th=bret]{--bg:#141a26;--panel:#1b2233;--line:#34405a;--txt:#ece6d8;--mut:#a9a89c;--acc:#e0c26a;--ink:#1d2440;--ink2:#3e4870;--rub:#9b1c2c;--gild:#c39a3a;--parch:#f2ead8;--parch2:#e6d9bb;--edge:#2c3a6a}
+html[data-th=elf]{--bg:#111a1c;--panel:#16242a;--line:#2f4a52;--txt:#e8f0ee;--mut:#9fb3b0;--acc:#a9e0d9;--ink:#1c3338;--ink2:#3f6066;--rub:#1d6b74;--gild:#7fb7b0;--parch:#f4f7f2;--parch2:#dfe9e3;--edge:#5f8f8a}
+html[data-th=dwarf]{--bg:#17150f;--panel:#1f1c16;--line:#4a3f2c;--txt:#e9e0cc;--mut:#a89c84;--acc:#d8954a;--ink:#2a2216;--ink2:#5a4a30;--rub:#8a3b12;--gild:#b8743a;--parch:#e6d9bd;--parch2:#d1bf9a;--edge:#5e4a2e}
+html[data-th=kislev]{--bg:#131a20;--panel:#1a232b;--line:#3a4a58;--txt:#eef3f7;--mut:#a3b1bd;--acc:#dfe9f2;--ink:#1c2630;--ink2:#41546a;--rub:#a3202a;--gild:#8fa9c0;--parch:#f5f7f9;--parch2:#dfe6ec;--edge:#6d8396}
+html[data-th=bret] #rail{background:#0f1526;border-color:#2c3a6a}html[data-th=bret] #rail button{color:#d2bd7c}html[data-th=bret] #rail button.on{background:#1f2a48;border-color:#c39a3a;color:#f3dc92}
+html[data-th=elf] #rail{background:#0c1517;border-color:#2f4a52}html[data-th=elf] #rail button{color:#9ccfc8}html[data-th=elf] #rail button.on{background:#17302f;border-color:#7fb7b0;color:#e2fbf7}
+html[data-th=dwarf] #rail{background:#100e0a;border-color:#4a3f2c}html[data-th=dwarf] #rail button{color:#c99358}html[data-th=dwarf] #rail button.on{background:#2a2117;border-color:#b8743a;color:#f2c48a}
+html[data-th=kislev] #rail{background:#0e1318;border-color:#3a4a58}html[data-th=kislev] #rail button{color:#c4d4e2}html[data-th=kislev] #rail button.on{background:#1d2833;border-color:#a3202a;color:#fff}
+html[data-th=bret] #heroes{background:#141b30 radial-gradient(ellipse at 50% 0%,#283563 0%,#0e1324 70%)}
+html[data-th=elf] #heroes{background:#10201f radial-gradient(ellipse at 50% 0%,#24413f 0%,#0a1314 70%)}
+html[data-th=dwarf] #heroes{background:#1f1913 radial-gradient(ellipse at 50% 0%,#3d3226 0%,#120f0b 70%)}
+html[data-th=kislev] #heroes{background:#17202a radial-gradient(ellipse at 50% 0%,#2f3e4e 0%,#0d1217 70%)}
+html[data-th=bret] #side{background:linear-gradient(180deg,#1d2640 0%,#151b2e 100%)}
+html[data-th=elf] #side{background:linear-gradient(180deg,#183034 0%,#122226 100%)}
+html[data-th=dwarf] #side{background:linear-gradient(180deg,#26211a 0%,#1b1712 100%)}
+html[data-th=kislev] #side{background:linear-gradient(180deg,#1f2a34 0%,#172029 100%)}
+html[data-th=bret] h1,html[data-th=bret] h2{font-family:"Cormorant SC","Cormorant Garamond",serif;font-weight:700;letter-spacing:2px}
+html[data-th=bret] h1{color:#e8cd7e}html[data-th=bret] h3 span:before{content:"⚜ ";color:var(--gild)}
+html[data-th=bret] h3,html[data-th=bret] .btn{font-family:"Cormorant SC","EB Garamond",serif;font-weight:700}
+html[data-th=elf] h1,html[data-th=elf] h2,html[data-th=elf] h3,html[data-th=elf] .btn{font-family:"Forum","Cormorant Garamond",serif;letter-spacing:1.5px}
+html[data-th=elf] h1{color:#cdeee9;text-shadow:0 0 12px rgba(127,183,176,.45)}html[data-th=elf] h3 span:before{content:"✧ ";color:var(--gild)}
+html[data-th=dwarf] h1,html[data-th=dwarf] h2,html[data-th=dwarf] h3,html[data-th=dwarf] .btn{font-family:"Kelly Slab","Kurale",serif;text-transform:uppercase;letter-spacing:1.5px}
+html[data-th=dwarf] h1{color:#e0a45c}html[data-th=dwarf] h3 span:before{content:"ᚱ ";color:var(--gild)}
+html[data-th=kislev] h1{color:#eef4fa;text-shadow:0 2px 0 #5a0d12}html[data-th=kislev] h3 span:before{content:"❄ ";color:var(--gild)}
+#uipop .ths{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin-top:6px;width:min(340px,80vw)}
+#uipop .th{height:auto;min-width:0;padding:6px 6px 5px;text-align:left;font-size:13.5px;line-height:1.15;border-radius:5px;font-family:"EB Garamond",Georgia,serif}
+#uipop .th i{display:flex;gap:3px;margin-bottom:4px}#uipop .th i b{display:block;min-width:0;width:16px;height:10px;border-radius:2px;font-size:0}
+#uipop .th.on{outline:2px solid #f0d79a;outline-offset:1px}
+#uipop .uh{margin-top:12px;font-size:15px;color:#f0d79a}
 </style>

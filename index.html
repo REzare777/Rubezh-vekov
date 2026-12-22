@@ -7,7 +7,7 @@
 <title>Рубеж веков — карта</title>
 <link rel="stylesheet" href="lib/leaflet.css">
 <script src="config.js"></script>
-<script>try{var _z=+localStorage.getItem('rv_ui');if(_z)document.documentElement.style.setProperty('--z',_z);}catch(e){}</script>
+<script>try{var _z=+localStorage.getItem('rv_ui');if(_z)document.documentElement.style.setProperty('--z',_z);var _t=localStorage.getItem('rv_th');if(_t&&_t!=='emp')document.documentElement.dataset.th=_t;}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1f1c18">
 <link rel="icon" href="icons/favicon.png">
@@ -183,7 +183,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=ebd1f4ce"></script>
+<script id="mapdata" src="data.js?v=53d8f627"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -544,7 +544,7 @@ intro();load('world');
 </script>
 <style>
 /* ===== Книга героев: пергамент и чернила ===== */
-@import url('https://fonts.googleapis.com/css2?family=Ruslan+Display&family=Kurale&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Ruslan+Display&family=Kurale&family=Cormorant+SC:wght@500;700&family=Forum&family=Kelly+Slab&display=swap');
 :root{--ink:#2a1d10;--ink2:#5b4630;--rub:#8e2116;--gild:#a5782c;--parch:#efe2c4;--parch2:#e3d0a6;--edge:#7a5a32}
 #app{grid-template-columns:58px 1fr 370px}
 #rail{background:#15120f;border-right:1px solid #3a3229;display:flex;flex-direction:column;align-items:center;padding-top:10px;gap:6px;z-index:1200}
@@ -1009,6 +1009,37 @@ select.cadd{max-width:220px;font-size:14px;padding:3px 6px}
  .hz input,.hz select,.hz textarea{font-size:16px}
 }
 .fatehelp table td{vertical-align:top;font-size:13.5px;line-height:1.35}.fatehelp table td:first-child{white-space:nowrap}
+
+/* ===== стили оформления (Настройки → Стиль) ===== */
+html[data-th=bret]{--bg:#141a26;--panel:#1b2233;--line:#34405a;--txt:#ece6d8;--mut:#a9a89c;--acc:#e0c26a;--ink:#1d2440;--ink2:#3e4870;--rub:#9b1c2c;--gild:#c39a3a;--parch:#f2ead8;--parch2:#e6d9bb;--edge:#2c3a6a}
+html[data-th=elf]{--bg:#111a1c;--panel:#16242a;--line:#2f4a52;--txt:#e8f0ee;--mut:#9fb3b0;--acc:#a9e0d9;--ink:#1c3338;--ink2:#3f6066;--rub:#1d6b74;--gild:#7fb7b0;--parch:#f4f7f2;--parch2:#dfe9e3;--edge:#5f8f8a}
+html[data-th=dwarf]{--bg:#17150f;--panel:#1f1c16;--line:#4a3f2c;--txt:#e9e0cc;--mut:#a89c84;--acc:#d8954a;--ink:#2a2216;--ink2:#5a4a30;--rub:#8a3b12;--gild:#b8743a;--parch:#e6d9bd;--parch2:#d1bf9a;--edge:#5e4a2e}
+html[data-th=kislev]{--bg:#131a20;--panel:#1a232b;--line:#3a4a58;--txt:#eef3f7;--mut:#a3b1bd;--acc:#dfe9f2;--ink:#1c2630;--ink2:#41546a;--rub:#a3202a;--gild:#8fa9c0;--parch:#f5f7f9;--parch2:#dfe6ec;--edge:#6d8396}
+html[data-th=bret] #rail{background:#0f1526;border-color:#2c3a6a}html[data-th=bret] #rail button{color:#d2bd7c}html[data-th=bret] #rail button.on{background:#1f2a48;border-color:#c39a3a;color:#f3dc92}
+html[data-th=elf] #rail{background:#0c1517;border-color:#2f4a52}html[data-th=elf] #rail button{color:#9ccfc8}html[data-th=elf] #rail button.on{background:#17302f;border-color:#7fb7b0;color:#e2fbf7}
+html[data-th=dwarf] #rail{background:#100e0a;border-color:#4a3f2c}html[data-th=dwarf] #rail button{color:#c99358}html[data-th=dwarf] #rail button.on{background:#2a2117;border-color:#b8743a;color:#f2c48a}
+html[data-th=kislev] #rail{background:#0e1318;border-color:#3a4a58}html[data-th=kislev] #rail button{color:#c4d4e2}html[data-th=kislev] #rail button.on{background:#1d2833;border-color:#a3202a;color:#fff}
+html[data-th=bret] #heroes{background:#141b30 radial-gradient(ellipse at 50% 0%,#283563 0%,#0e1324 70%)}
+html[data-th=elf] #heroes{background:#10201f radial-gradient(ellipse at 50% 0%,#24413f 0%,#0a1314 70%)}
+html[data-th=dwarf] #heroes{background:#1f1913 radial-gradient(ellipse at 50% 0%,#3d3226 0%,#120f0b 70%)}
+html[data-th=kislev] #heroes{background:#17202a radial-gradient(ellipse at 50% 0%,#2f3e4e 0%,#0d1217 70%)}
+html[data-th=bret] #side{background:linear-gradient(180deg,#1d2640 0%,#151b2e 100%)}
+html[data-th=elf] #side{background:linear-gradient(180deg,#183034 0%,#122226 100%)}
+html[data-th=dwarf] #side{background:linear-gradient(180deg,#26211a 0%,#1b1712 100%)}
+html[data-th=kislev] #side{background:linear-gradient(180deg,#1f2a34 0%,#172029 100%)}
+html[data-th=bret] h1,html[data-th=bret] h2{font-family:"Cormorant SC","Cormorant Garamond",serif;font-weight:700;letter-spacing:2px}
+html[data-th=bret] h1{color:#e8cd7e}html[data-th=bret] h3 span:before{content:"⚜ ";color:var(--gild)}
+html[data-th=bret] h3,html[data-th=bret] .btn{font-family:"Cormorant SC","EB Garamond",serif;font-weight:700}
+html[data-th=elf] h1,html[data-th=elf] h2,html[data-th=elf] h3,html[data-th=elf] .btn{font-family:"Forum","Cormorant Garamond",serif;letter-spacing:1.5px}
+html[data-th=elf] h1{color:#cdeee9;text-shadow:0 0 12px rgba(127,183,176,.45)}html[data-th=elf] h3 span:before{content:"✧ ";color:var(--gild)}
+html[data-th=dwarf] h1,html[data-th=dwarf] h2,html[data-th=dwarf] h3,html[data-th=dwarf] .btn{font-family:"Kelly Slab","Kurale",serif;text-transform:uppercase;letter-spacing:1.5px}
+html[data-th=dwarf] h1{color:#e0a45c}html[data-th=dwarf] h3 span:before{content:"ᚱ ";color:var(--gild)}
+html[data-th=kislev] h1{color:#eef4fa;text-shadow:0 2px 0 #5a0d12}html[data-th=kislev] h3 span:before{content:"❄ ";color:var(--gild)}
+#uipop .ths{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin-top:6px;width:min(340px,80vw)}
+#uipop .th{height:auto;min-width:0;padding:6px 6px 5px;text-align:left;font-size:13.5px;line-height:1.15;border-radius:5px;font-family:"EB Garamond",Georgia,serif}
+#uipop .th i{display:flex;gap:3px;margin-bottom:4px}#uipop .th i b{display:block;min-width:0;width:16px;height:10px;border-radius:2px;font-size:0}
+#uipop .th.on{outline:2px solid #f0d79a;outline-offset:1px}
+#uipop .uh{margin-top:12px;font-size:15px;color:#f0d79a}
 </style>
 <script id="heroes-js">
 /* ===== Книга героев: создание и листы персонажей WFRP 4e ===== */
@@ -1222,15 +1253,19 @@ function levelDone(c){const k=career(c);if(!k)return false;const L=c.level||1,ne
 function shell(){
  if(q('heroes'))return;
  const rail=document.createElement('div');rail.id='rail';
- rail.innerHTML='<button id="r-map" class="on" title="Карта мира">🗺<small>Карта</small></button><button id="r-her" title="Книга героев">⚔<small>Герои</small></button><button id="r-mag" title="Книга магии: заклинания и молитвы">📖<small>Магия</small></button><button id="r-cal" title="Календарь кампании">📅<small>Календарь</small></button><button id="r-chr" title="Хроника Империи: события, императоры, земли, изобретения">📜<small>Хроника</small></button><button id="r-best" title="Бестиарий (пароль мастера)">🐺<small>Бестиарий</small></button><button id="r-qst" title="Задания и сюжетные арки (пароль мастера)">🧭<small>Задания</small></button><button id="r-gmh" title="Помощь и закладки ведущего (пароль мастера)">🗝<small>Ведущий</small></button><span class="rsp"></span><button id="r-ui" title="Масштаб интерфейса">Aa<small>Масштаб</small></button>';
+ rail.innerHTML='<button id="r-map" class="on" title="Карта мира">🗺<small>Карта</small></button><button id="r-her" title="Книга героев">⚔<small>Герои</small></button><button id="r-mag" title="Книга магии: заклинания и молитвы">📖<small>Магия</small></button><button id="r-cal" title="Календарь кампании">📅<small>Календарь</small></button><button id="r-chr" title="Хроника Империи: события, императоры, земли, изобретения">📜<small>Хроника</small></button><button id="r-best" title="Бестиарий (пароль мастера)">🐺<small>Бестиарий</small></button><button id="r-qst" title="Задания и сюжетные арки (пароль мастера)">🧭<small>Задания</small></button><button id="r-gmh" title="Помощь и закладки ведущего (пароль мастера)">🗝<small>Ведущий</small></button><span class="rsp"></span><button id="r-ui" title="Настройки: масштаб и стиль оформления">⚙<small>Настройки</small></button>';
  const app=q('app');app.insertBefore(rail,app.firstChild);
  const h=document.createElement('div');h.id='heroes';h.innerHTML='<div class="hz" id="hz"></div>';document.body.appendChild(h);
  const t=document.createElement('div');t.id='htoast';document.body.appendChild(t);
  q('r-map').onclick=()=>show(false);q('r-her').onclick=()=>{if(['best','bestlock','magic','gmh','gmhlock','cal','chron','quest','questlock'].includes(H.view))H.view='list';show(true);};q('r-qst').onclick=()=>showQuests();q('r-gmh').onclick=()=>showGMH();q('r-mag').onclick=()=>showMagic();q('r-cal').onclick=()=>showCal();q('r-chr').onclick=()=>showChron();q('r-best').onclick=()=>showBest();
+ const THEMES=[['emp','Имперский',['#2b2118','#efe2c4','#8e2116','#a5782c']],['bret','Бретонский',['#141b30','#f2ead8','#9b1c2c','#c39a3a']],['elf','Эльфийский',['#10201f','#f4f7f2','#1d6b74','#7fb7b0']],['dwarf','Гномий',['#1f1913','#e6d9bd','#8a3b12','#b8743a']],['kislev','Кислевский',['#17202a','#f5f7f9','#a3202a','#8fa9c0']]];
+ const curTh=()=>{try{return localStorage.getItem('rv_th')||'emp';}catch(e){return 'emp';}};
+ const setTh=k=>{if(k==='emp')delete document.documentElement.dataset.th;else document.documentElement.dataset.th=k;try{localStorage.setItem('rv_th',k);}catch(e){}};setTh(curTh());
  const pop=document.createElement('div');pop.id='uipop';document.body.appendChild(pop);pop.addEventListener('click',e=>e.stopPropagation());
  const cur=()=>{try{return +localStorage.getItem('rv_ui')||1;}catch(e){return 1;}};
  const setZ=z=>{z=Math.round(Math.min(1.6,Math.max(.7,z))*20)/20;document.documentElement.style.setProperty('--z',z);try{localStorage.setItem('rv_ui',z);}catch(e){}draw();clearTimeout(setZ.t);setZ.t=setTimeout(()=>window.dispatchEvent(new Event('resize')),60);};
- const draw=()=>{const z=cur();pop.innerHTML='<div>Масштаб интерфейса</div><div class="ur"><button id="ui-m">−</button><b>'+Math.round(z*100)+'%</b><button id="ui-p">＋</button><button id="ui-r" title="Сбросить" style="font-size:13px">100%</button></div><div class="ur"><input type="range" id="ui-s" min="70" max="160" step="5" value="'+Math.round(z*100)+'"></div><small>Запоминается на этом устройстве. Карта масштабируется колесом мыши отдельно.</small>';
+ const draw=()=>{const z=cur();pop.innerHTML='<div class="uh" style="margin-top:0">Масштаб интерфейса</div><div class="ur"><button id="ui-m">−</button><b>'+Math.round(z*100)+'%</b><button id="ui-p">＋</button><button id="ui-r" title="Сбросить" style="font-size:13px">100%</button></div><div class="ur"><input type="range" id="ui-s" min="70" max="160" step="5" value="'+Math.round(z*100)+'"></div><small>Карта масштабируется колесом мыши отдельно.</small><div class="uh">Стиль оформления</div><div class="ths">'+THEMES.map(x=>'<button class="th'+(curTh()===x[0]?' on':'')+'" data-th="'+x[0]+'"><i>'+x[2].map(c=>'<b style="background:'+c+'"></b>').join('')+'</i>'+x[1]+'</button>').join('')+'</div><small>Всё запоминается на этом устройстве.</small>';
+  pop.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{setTh(b.dataset.th);draw();});
   q('ui-m').onclick=()=>setZ(cur()-.1);q('ui-p').onclick=()=>setZ(cur()+.1);q('ui-r').onclick=()=>setZ(1);q('ui-s').onchange=e=>setZ(e.target.value/100);};
  q('r-ui').onclick=e=>{e.stopPropagation();draw();pop.classList.toggle('on');};
  document.addEventListener('click',e=>{if(!pop.contains(e.target)&&e.target.id!=='r-ui')pop.classList.remove('on');});
