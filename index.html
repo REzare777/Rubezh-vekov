@@ -183,7 +183,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=14e73b18"></script>
+<script id="mapdata" src="data.js?v=70cac23f"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -1255,7 +1255,7 @@ function chCost(c,i,a,inC){const r=R();return xpCost(r.xpChar,a)*(inC?1:2)*(isOg
 function xpCost(table,adv){for(const [lim,cost] of table)if(adv<lim)return cost;return table[table.length-1][1];}
 function encTotal(c){let s=0;const n=x=>parseFloat(String(x).replace(',', '.'))||0;(c.weapons||[]).forEach(w=>s+=n(w.enc));(c.armour||[]).forEach(a=>s+=n(a.enc));(c.trappings||[]).forEach(t=>s+=n(t.enc));return s;}
 function encLimit(c){return B(chVal(c,2))+B(chVal(c,3))+2*talLvl(c,'Бугай')+talLvl(c,'Сильная спина');}
-/* чего не хватает до завершения ступени (Книга правил: 5×N шагов во всех характеристиках схемы, 8 навыков по 5×N, 1 талант ступени) */
+/* чего не хватает до завершения ступени (Книга правил: 5×N шагов во всех характеристиках схемы, 8 навыков по 5×N, N талантов карьеры со ступеней 1..N — правило кампании) */
 /* рынок имущества: книжные товары + эльфийский рынок */
 function money3(p){const g=Math.floor(p/240),sh=Math.floor(p%240/12),d=p%12;return [g?g+' зк':'',sh?sh+' ш':'',d?d+' п':''].filter(Boolean).join(' ')||'0';}
 function shopOpts(){const S=R().shop||[],T={};S.forEach((x,i)=>(T[x.t]=T[x.t]||[]).push([x,i]));let h='';Object.keys(T).sort().forEach(t=>{h+='<optgroup label="'+E(t)+'">'+T[t].sort((a,b)=>a[0].n.localeCompare(b[0].n,'ru')).map(([x,i])=>'<option value="s'+i+'">'+E(x.n)+' · '+money3(x.p)+'</option>').join('')+'</optgroup>';});
@@ -1264,11 +1264,13 @@ function shopItem(v){if(!v)return null;const i=+v.slice(1);if(v[0]==='s'){const 
 function levelMissing(c){const k=career(c);if(!k)return[];const L=c.level||1,need=5*L,out=[];
  const ch=careerChars(c).filter(i=>((c.ch[CK[i]]||{}).adv||0)<need).map(i=>CK[i]+' '+(((c.ch[CK[i]]||{}).adv)||0)+'/'+need);if(ch.length)out.push('характеристики: '+ch.join(', '));
  const sk=careerSkills(c);let n=0;sk.forEach(s=>{const key=Object.keys(c.skills||{}).find(x=>lc(base(x))===lc(base(s))&&(!/\(/.test(s)||/люб|или/.test(s)||lc(x)===lc(s)));if(key&&(c.skills[key]||0)>=need)n++;});if(n<8)out.push('навыки с '+need+'+ шагами: '+n+' из 8');
- if(!careerTalents(c).some(t=>hasTal(c,base(t))))out.push('ни одного таланта этой ступени');return out;}
+ {const have=careerTalCount(c);if(have<L)out.push('таланты карьеры: '+have+' из '+L);}return out;}
+/* правило кампании: для завершения N-й ступени нужно N разных талантов из ступеней 1..N этой карьеры */
+function careerTalCount(c){const k=career(c);if(!k)return 0;const L=c.level||1,seen=new Set();k.levels.slice(0,L).forEach(l=>(l.talents||[]).forEach(t=>{const b=lc(base(t));if(hasTal(c,base(t)))seen.add(b);}));return seen.size;}
 function levelDone(c){const k=career(c);if(!k)return false;const L=c.level||1,need=5*L;
  const chOK=careerChars(c).every(i=>((c.ch[CK[i]]||{}).adv||0)>=need);
  const sk=careerSkills(c);let n=0;sk.forEach(s=>{const key=Object.keys(c.skills||{}).find(x=>lc(base(x))===lc(base(s))&&(!/\(/.test(s)||/люб|или/.test(s)||lc(x)===lc(s)));if(key&&(c.skills[key]||0)>=need)n++;});
- const tl=careerTalents(c).some(t=>hasTal(c,base(t)));return chOK&&n>=8&&tl;}
+ const tl=careerTalCount(c)>=L;return chOK&&n>=8&&tl;}
 
 /* ---------- каркас ---------- */
 function shell(){
