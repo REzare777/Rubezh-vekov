@@ -183,7 +183,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=5bf50def"></script>
+<script id="mapdata" src="data.js?v=14e73b18"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -1057,6 +1057,10 @@ html[data-th=kislev] .parch:before{border:1px solid rgba(109,131,150,.7);outline
 html[data-th=elf] .parch{border-radius:16px}
 html[data-th=dwarf] h1:before{content:"ᛞ ";font-family:"Noto Sans Runic",serif;color:var(--gild)}html[data-th=dwarf] h1:after{content:" ᛞ";font-family:"Noto Sans Runic",serif;color:var(--gild)}
 html[data-th=bret] h1:before{content:"⚜ "}html[data-th=elf] h1:before{content:"✧ "}html[data-th=kislev] h1:before{content:"❄ "}
+
+.tt{border-bottom:1px dotted currentColor;cursor:help}
+#ttip{position:fixed;z-index:5000;display:none;max-width:360px;background:#f3e8cc;color:#2b1c11;border:1px solid #8a6a1f;border-radius:6px;padding:8px 10px;font:13.5px/1.4 "EB Garamond",Georgia,serif;box-shadow:0 6px 22px rgba(0,0,0,.55);pointer-events:none}
+#ttip b{font-size:15px;color:#6e1a10}#ttip span{color:#7a6040;font-size:12px}#ttip .tt2{color:#5a4a30;font-size:12.5px;font-style:italic;margin:2px 0 3px}
 </style>
 <script id="heroes-js">
 /* ===== Книга героев: создание и листы персонажей WFRP 4e ===== */
@@ -3853,8 +3857,26 @@ function qTabNotes(Z,Q){const pre=Q.id+'/note/';const N=Object.keys(QS.o).filter
 shell();setTimeout(()=>{try{map.invalidateSize();}catch(e){}},100);
 window.RV_HEROES_JOIN=joinCloud;
 document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#h-acc')){e.preventDefault();accMenu();}});
+/* ===== подсказки талантов при наведении: любое упоминание таланта в Книге героев и окнах ===== */
+(function(){let RX=null,MAP=null;const SKIP=/^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|H1|CODE)$/;
+ function build(){const r=R&&R();if(!r||!r.talents)return false;MAP={};Object.keys(r.talents).forEach(n=>{MAP[lc(n)]=n;});
+  const names=Object.keys(r.talents).filter(n=>n.length>3).sort((a,b)=>b.length-a.length).map(n=>n.replace(/[.*+?^${}()|[\]\\!]/g,'\\$&'));
+  RX=new RegExp('(^|[^а-яёa-z])('+names.join('|')+')(?![а-яёa-z])','gi');return true;}
+ function wrap(root){if(!RX&&!build())return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode;if(!p||!n.nodeValue||n.nodeValue.length<4)return 2;for(let e=p;e&&e!==root.parentNode;e=e.parentNode){if(e.nodeType!==1)continue;if(SKIP.test(e.tagName)||e.classList.contains('tags')||e.classList.contains('tt')||e.id==='ttip'||e.isContentEditable)return 2;}RX.lastIndex=0;return RX.test(n.nodeValue)?1:2;}});
+  const list=[];while(w.nextNode())list.push(w.currentNode);
+  list.forEach(n=>{const t=n.nodeValue,f=document.createDocumentFragment();let last=0;RX.lastIndex=0;let m;while((m=RX.exec(t))){const st=m.index+m[1].length;f.appendChild(document.createTextNode(t.slice(last,st)));const sp=document.createElement('span');sp.className='tt';sp.dataset.tt=MAP[lc(m[2])]||m[2];sp.textContent=m[2];f.appendChild(sp);last=st+m[2].length;}f.appendChild(document.createTextNode(t.slice(last)));n.parentNode.replaceChild(f,n);});
+  root.querySelectorAll&&root.querySelectorAll('option').forEach(o=>{if(o.title)return;RX.lastIndex=0;const m=RX.exec(o.textContent);if(m){const i=talInfo(m[2]);if(i&&i.desc)o.title=i.name+': '+i.desc;}});}
+ const tip=document.createElement('div');tip.id='ttip';document.body.appendChild(tip);
+ function show(el,x,y){const i=talInfo(el.dataset.tt);if(!i)return;tip.innerHTML='<b>'+E(i.name)+'</b>'+(i.max?'<span> · макс.: '+E(i.max)+'</span>':'')+(i.tests?'<div class="tt2">Проверки: '+E(i.tests)+'</div>':'')+'<div>'+E(i.desc||'')+'</div>';tip.style.display='block';
+  const W=innerWidth,H=innerHeight,r=tip.getBoundingClientRect();let L=x+14,T=y+16;if(L+r.width>W-8)L=W-r.width-8;if(T+r.height>H-8)T=y-r.height-12;tip.style.left=Math.max(8,L)+'px';tip.style.top=Math.max(8,T)+'px';}
+ document.addEventListener('mouseover',e=>{const el=e.target.closest&&e.target.closest('.tt');if(el)show(el,e.clientX,e.clientY);else tip.style.display='none';});
+ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('.tt');if(el&&matchMedia('(hover:none)').matches&&!el.closest('button,a,label,[data-ta],[data-td]')){show(el,e.clientX,e.clientY);e.stopPropagation();}else if(!el)tip.style.display='none';},true);
+ let pend=0;const run=()=>{pend=0;const h=document.getElementById('heroes');if(h)wrap(h);document.querySelectorAll('body>.parch,#rollbox').forEach(wrap);};
+ new MutationObserver(ms=>{if(ms.every(m=>m.target.id==='ttip'||[...m.addedNodes].every(n=>n.nodeType===1&&n.classList&&n.classList.contains('tt')||n.nodeType===3&&m.target.classList&&m.target.classList.contains('tt'))))return;if(!pend){pend=1;requestAnimationFrame(run);}}).observe(document.body,{childList:true,subtree:true});
+})();
 })();
 </script>
+
 
 </body>
 </html>

@@ -513,4 +513,8 @@ html[data-th=kislev] .parch:before{border:1px solid rgba(109,131,150,.7);outline
 html[data-th=elf] .parch{border-radius:16px}
 html[data-th=dwarf] h1:before{content:"ᛞ ";font-family:"Noto Sans Runic",serif;color:var(--gild)}html[data-th=dwarf] h1:after{content:" ᛞ";font-family:"Noto Sans Runic",serif;color:var(--gild)}
 html[data-th=bret] h1:before{content:"⚜ "}html[data-th=elf] h1:before{content:"✧ "}html[data-th=kislev] h1:before{content:"❄ "}
+
+.tt{border-bottom:1px dotted currentColor;cursor:help}
+#ttip{position:fixed;z-index:5000;display:none;max-width:360px;background:#f3e8cc;color:#2b1c11;border:1px solid #8a6a1f;border-radius:6px;padding:8px 10px;font:13.5px/1.4 "EB Garamond",Georgia,serif;box-shadow:0 6px 22px rgba(0,0,0,.55);pointer-events:none}
+#ttip b{font-size:15px;color:#6e1a10}#ttip span{color:#7a6040;font-size:12px}#ttip .tt2{color:#5a4a30;font-size:12.5px;font-style:italic;margin:2px 0 3px}
 </style>
