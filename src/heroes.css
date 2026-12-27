@@ -520,4 +520,5 @@ html[data-th=bret] h1:before{content:"⚜ "}html[data-th=elf] h1:before{content:
 #gtr label{display:inline-flex;align-items:center;gap:5px;text-transform:none;letter-spacing:0;font-size:14px;margin:0;color:inherit}
 #gtr input[type=checkbox],#gtr input[type=radio]{width:auto;margin:0}
 #gtr select,#gtr input[type=number]{width:auto;max-width:280px;display:inline-block}
+.carx{border:0;background:none;cursor:pointer;opacity:.35;font-size:12px;padding:0 2px}.carx:hover{opacity:.8}.carx.on{opacity:1}
 </style>
