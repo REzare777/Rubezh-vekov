@@ -183,7 +183,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=70cac23f"></script>
+<script id="mapdata" src="data.js?v=80d11340"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -3223,6 +3223,7 @@ function gmSections(){const r=R();const S=[];const add=(id,ic,t,body,tags)=>S.pu
  add('status','👑','Статус и лоск','<table class="ht gmt"><tr><th>Статус</th><th>Расходы в день</th></tr>'+[['Медный 2','1 пенни'],['Медный 4','2 пенни'],['Серебряный 2','1 шиллинг'],['Серебряный 4','2 шиллинга'],['Золотой 2','1 крона']].map(x=>'<tr><td>'+x[0]+'</td><td>'+x[1]+'</td></tr>').join('')+'</table>'+r.statusRules.map(g=>'<p><b>'+E(g[0])+'.</b> '+E(g[1])+'</p>').join(''),'статус сословие положение лоск расходы');
  add('reik','🏰','Рейкланд',r.reikland.map((g,i)=>'<p'+(i===0?' class="note warnn"':'')+'><b>'+E(g[0])+'.</b> '+E(g[1])+'</p>').join(''),'рейкланд альтдорф провинция');
  add('intr','🕸','Интриги (для любого двора)',inRules()+'<p><button class="btn s" id="gin-lev">🎲 Рычаг давления (1d100)</button> <span id="gin-out"></span></p>','интрига двор убеждение рычаг повестка');
+ add('shop','⚖','Общий рынок (книга правил)',shopHtml(),'рынок товар цена снаряжение купить лавка');
  add('goods','🍃','Эльфийский рынок',goodsHtml()+'<h4>Оружие и броня асуров</h4><p class="mut">'+E(r.elfGearRule||'')+'</p>','травы эльфы зачарованные вещи');
  add('items','🔮','Магические предметы (Архивы II)','<button class="btn" id="mi-go">🎲 Случайный магический предмет</button><div id="mi-out" class="note" style="'+(H.mio?'':'display:none')+'">'+(H.mio||'')+'</div><details class="gdet"><summary>Все правила и таблицы (стр. 51–67)</summary>'+mdHtml(r.itemsMd,'it')+'</details>','магический предмет артефакт причуда проклятие оружие кольцо свиток');
  add('war','⚔','Театр войны (Архивы II)',warHtml()+'<details class="gdet"><summary>Правила: занятия перед битвой, сцены, обстановка, машины (стр. 82–91)</summary>'+mdHtml(r.warMd,'war')+'</details>','война армия битва сила осада');
@@ -3244,7 +3245,7 @@ function renderGMH(){H.view='gmh';const S=gmSections(),fav=gmfLoad(),N=gmnLoad()
  else{h+='<div class="parch ghsec"><h2 style="margin-top:0">Пульт ведущего</h2><p class="mut">Слева — закладки, твои заметки и все правила. ☆ закрепляет раздел наверху. Поиск ищет и в правилах, и в заметках.</p><div class="ghtiles">'+S.map(s=>'<a href="#" class="parch ghtile" data-gs="'+s.id+'">'+s.ic+'<br>'+E(s.t)+'</a>').join('')+'</div></div>';
   fav.forEach(id=>{const s=S.find(x=>x.id===id);if(s)h+=body(s);});}
  h+='</div></div>';q('hz').innerHTML=h;bindGMH();}
-function bindGMH(){const Z=q('hz'),r=R();
+function bindGMH(){const Z=q('hz'),r=R();shopBind();
  const gl=q('gin-lev');if(gl)gl.onclick=()=>{const I=r.intrigue,v=d100(),l=I.lev.find(t=>v>=t[0]&&v<=t[1]);q('gin-out').innerHTML='<b>'+v+'</b>: '+E(l[2])+' — цель '+E(l[3])+' (+'+l[4]+' УУ)'+(d100()<=5?' · ⚠ сейчас сработает наоборот':'');};
  const gq=q('gh-q');gq.oninput=()=>{H.gq=gq.value;H.gsec='';renderGMH();const n=q('gh-q');n.focus();n.setSelectionRange(n.value.length,n.value.length);};
  Z.querySelectorAll('[data-gs]').forEach(a=>a.onclick=e=>{e.preventDefault();H.gsec=a.dataset.gs;H.gq='';renderGMH();Z.scrollTop=0;});
@@ -3375,6 +3376,10 @@ function inBind(c,Z){const I=R().intrigue;if(!I)return;const L=c.intr=c.intr||[]
   x.levTxt=v+': '+l[2]+' — '+l[3]+' (+'+l[4]+' УУ)'+(back?' ⚠ обратная реакция: −'+l[4]+' УУ':'');if((x.tac||'').startsWith(l[2]))x.lev=back?-l[4]:l[4];
   H.inres[i]='🗝 Рычаг цели: <b>'+E(x.levTxt)+'</b>'+((x.tac||'').startsWith(l[2])?'<br>Тактика совпала — бонус вписан.':'<br><span class="mut">Тактика другая — бонус не вписан.</span>');done();});}
 /* эльфийский рынок */
+function shopMoney(p){const g=Math.floor(p/240),sh=Math.floor(p%240/12),d=p%12;return [g?g+' зк':'',sh?sh+' ш':'',d?d+' п':''].filter(Boolean).join(' ')||'—';}
+function shopHtml(){const S=(R().shop||[]).slice(),T=[...new Set(S.map(x=>x.t))];
+ return '<p class="mut">Обычные товары Империи по книге правил и дополнениям. Цены базовые; в глуши и при редкости мастер вправе поднять. Поиск — в поле ниже.</p><input id="gshop-q" placeholder="Найти товар…" style="width:100%;margin-bottom:6px">'+T.map(t=>'<details class="gdet gshop"><summary>'+E(t)+' <span class="mut">· '+S.filter(x=>x.t===t).length+'</span></summary><table class="ht"><tr><th>Товар</th><th>Цена</th><th>Вес</th><th>Доступность</th></tr>'+S.filter(x=>x.t===t).map(x=>'<tr><td><b>'+E(x.n)+'</b>'+(x.src&&x.src!=='Книга правил'?'<div class="mut" style="font-size:11px">'+E(x.src)+'</div>':'')+'</td><td class="n">'+shopMoney(x.p)+'</td><td class="n">'+E(x.w||'0')+'</td><td>'+E(x.a||'')+'</td></tr>').join('')+'</table></details>').join('');}
+function shopBind(){const i=document.getElementById('gshop-q');if(!i||i._b)return;i._b=1;i.oninput=()=>{const v=i.value.trim().toLowerCase();document.querySelectorAll('.gshop').forEach(d=>{let k=0;d.querySelectorAll('tr').forEach((tr,j)=>{if(!j)return;const ok=!v||tr.cells[0].textContent.toLowerCase().includes(v);tr.style.display=ok?'':'none';if(ok)k++;});d.style.display=k?'':'none';if(v)d.open=!!k;});};}
 function goodsHtml(){const G=R().goods||[];return '<p class="mut">'+E(R().goodsRule||'')+'</p><table class="ht"><tr><th>Товар</th><th>Цена</th><th>Вес</th><th>Доступность</th></tr>'+G.map(g=>'<tr><td><b>'+E(g.n)+'</b><div class="mut">'+E(g.d)+'</div></td><td>'+E(g.p)+'</td><td>'+E(g.w)+'</td><td>'+E(g.a)+'</td></tr>').join('')+'</table>';}
 
 /* ===================== МЕТКИ ХАОСА (своё правило кампании) ===================== */
