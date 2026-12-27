@@ -165,7 +165,10 @@ function moveV(c){const r=R();return Math.max(1,((r.races[c.race]||{}).move||4)+
 function career(c){return R().cmap[c.careerId];}
 function lvl(c){return career(c)?career(c).levels[(c.level||1)-1]:null;}
 function careerChars(c){const k=career(c);if(!k)return[];return k.scheme.map((s,i)=>s&&s<=(c.level||1)?i:-1).filter(i=>i>=0);}
-function careerSkills(c){const k=career(c);if(!k)return[];const out=[];k.levels.slice(0,c.level||1).forEach(l=>l.skills.forEach(s=>out.push(s)));return out;}
+/* Путь меча — домашнее правило: эльф отдаёт один карьерный навык за «Путь меча» */
+const SWD='Путь меча',SWD_B={hoeth:'Клинок итилмара',loec:'Клинок Лоэка'},SWD_T={hoeth:'высшие эльфы · Клинок итилмара',loec:'лесные эльфы · Клинки Лоэка'};
+const isElfR=c=>!!c&&(c.race==='helf'||c.race==='welf');const swdTrad=c=>c.race==='welf'?'loec':'hoeth';
+function careerSkills(c){const k=career(c);if(!k)return[];const out=[];k.levels.slice(0,c.level||1).forEach(l=>l.skills.forEach(s=>out.push(s)));if(c.swd){const i=out.findIndex(x=>lc(x)===lc(c.swd.lost||''));if(i>=0)out.splice(i,1);out.push(SWD);}return out;}
 function careerTalents(c){const l=lvl(c);return l?l.talents:[];}
 function skillInCareer(c,name){if(talSkill(c,name))return true;return skillInCareer0(c,name);}
 function skillInCareer0(c,name){const b=lc(base(name)),full=lc(name);if((c.carSk||[]).some(x=>lc(x)===full))return true;return careerSkills(c).some(s=>{const sb=lc(base(s));if(sb!==b)return false;const sp=(s.match(/\((.*)\)/)||[])[1];if(!sp||/люб|или/.test(sp))return true;return lc(s)===full||!/\(/.test(name);});}
@@ -350,7 +353,8 @@ function canNext(){const w=H.wiz,c=w.c,r=R();
   const race=raceOf(c);for(let i=0;i<race.talents.length;i++)if(race.talents[i].includes('|')&&!w.rtal[i])return 'Выбери таланты народа, где есть «или»';
   if(w.randT.length<race.rand)return 'Брось случайные таланты ('+w.randT.length+' из '+race.rand+')';
   const cs=Object.values(w.csk).reduce((a,b)=>a+b,0);if(cs!==40)return 'Распредели 40 шагов между навыками карьеры (сейчас '+cs+')';
-  if(!w.ctal)return 'Выбери один талант карьеры';}
+  if(!w.ctal)return 'Выбери один талант карьеры';
+  if(w.swd&&!w.swd.lost)return 'Путь меча: выбери, какой навык карьеры отдаёшь';}
  return null;}
 
 function wRace(){const w=H.wiz,r=R();
@@ -371,7 +375,7 @@ function bindRace(){const w=H.wiz,r=R();
  q('wbody').querySelectorAll('[data-clan]').forEach(e=>e.onclick=()=>{w.c.clan=e.dataset.clan;w.rsk={};w.rtal={};w.randT=[];renderWiz();});
  q('wbody').querySelectorAll('[data-race]').forEach(e=>e.onclick=()=>{w.c.race=e.dataset.race;w.c.clan=null;w.bonus.race=(w.raceRolled&&w.raceRolled.k===w.c.race)?20:0;resetAfterRace();renderWiz();});
  q('rr').onclick=()=>{if(w.raceRolled&&!confirm('Перебросить народ? Опыт за бросок даётся только за первый.'))return;const v=d100();const k=r.raceRoll.find(x=>v>=x[0]&&v<=x[1])[2];const first=!w.raceRolled;w.raceRolled={v,k};w.c.race=k;w.c.clan=null;w.bonus.race=first?20:0;resetAfterRace();renderWiz();};}
-function resetAfterRace(){const w=H.wiz;w.c.careerId=null;w.careerRolls=[];w.bonus.career=0;w.rsk={};w.rtal={};w.randT=[];w.csk={};w.ctal=null;w.chMode=null;w.chRolls=null;w.startAdv={};w.extra={fate:0,resil:0};w.bonus.ch=0;}
+function resetAfterRace(){const w=H.wiz;w.c.careerId=null;w.swd=null;w.careerRolls=[];w.bonus.career=0;w.rsk={};w.rtal={};w.randT=[];w.csk={};w.ctal=null;w.chMode=null;w.chRolls=null;w.startAdv={};w.extra={fate:0,resil:0};w.bonus.ch=0;}
 
 /* таблица карьер: народ или особый вариант происхождения (градорождённые эонир — по таблице высших эльфов) */
 function careerRace(c){const x=R().races[c.race],v=x&&x.vars&&c.clan&&x.vars.find(k=>k.id===c.clan);return v&&v.croll||c.race;}
@@ -393,7 +397,7 @@ function careerBlock(k,cur){const r=R();
  k.levels.forEach((l,i)=>{h+='<div style="margin-top:10px'+(cur&&i+1===cur?';background:rgba(165,120,44,.15);padding:6px 8px':'')+'"><b style="font-family:Kurale">'+['✠','⚒','☠','⛨','✦'][i]+' '+E(l.name)+'</b> <span class="mut">— '+stat(l.status)+'</span><div class="mut"><b>Навыки:</b> '+E(l.skills.join(', '))+'</div><div class="mut"><b>Таланты:</b> '+E(l.talents.join(', '))+'</div><div class="mut"><b>Имущество:</b> '+E(l.trappings.join(', ')||'—')+'</div></div>';});
  return h;}
 function bindCareer(){const w=H.wiz,c=w.c;
- const pick=(id,b)=>{c.careerId=+id;w.bonus.career=b;w.csk={};w.ctal=null;w.startAdv={};renderWiz();};
+ const pick=(id,b)=>{c.careerId=+id;w.bonus.career=b;w.csk={};w.swd=null;w.ctal=null;w.startAdv={};renderWiz();};
  q('cr1').onclick=()=>{const x=rollCareer();w.careerRolls=[x];pick(x.id,50);};
  q('cr2').onclick=()=>{w.careerRolls.push(rollCareer(),rollCareer());c.careerId=null;w.bonus.career=0;renderWiz();};
  q('wbody').querySelectorAll('[data-cr]').forEach(e=>e.onclick=()=>{const i=w.careerRolls.findIndex(x=>x.id===+e.dataset.cr);pick(e.dataset.cr,w.careerRolls.length===1?50:25);});
@@ -440,7 +444,8 @@ function wSkills(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c),k=r.cmap[c.careerId]
  h+='</div>';
  if(k){const l=k.levels[0],used=Object.values(w.csk).reduce((a,b)=>a+b,0);
   h+='<h3><span>Карьера: '+E(l.name)+'</span></h3><p class="mut">Распредели 40 шагов развития между навыками карьеры — не больше 10 на навык. По 5 в каждый из восьми — и одно из условий завершения ступени уже выполнено. Осталось: <b>'+(40-used)+'</b></p><table class="ht"><tr><th>Навык</th><th class="n">Хар.</th><th class="n">Шаги</th><th></th></tr>';
-  l.skills.forEach(s=>{const v=w.csk[s]||0;h+='<tr><td>'+E(s)+(needsSpec(s)?specInput('c:'+s,'какой именно'):'')+'</td><td class="n">'+skillChar(s)+'</td><td class="n"><b>'+v+'</b></td><td><button class="plus" data-cs="'+E(s)+'" data-d="-1">−</button> <button class="plus" data-cs="'+E(s)+'" data-d="1">+</button> <button class="btn g s" data-cs5="'+E(s)+'">5</button></td></tr>';});
+  if(isElfR(c)){const tr=swdTrad(c);h+='<div class="note" style="margin:8px 0"><label style="display:inline-flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px;color:inherit"><input type="checkbox" id="w-swd" style="width:auto"'+(w.swd?' checked':'')+'> ⚔ <b>Путь меча</b> <span class="mut">(домашнее правило · с разрешения мастера)</span></label>'+(w.swd?'<div class="rowx" style="gap:8px;margin-top:6px;flex-wrap:wrap">Отдаю навык карьеры: <select id="w-swl" style="width:auto"><option value="">— выбери —</option>'+l.skills.map(x=>'<option'+(w.swd.lost===x?' selected':'')+'>'+E(x)+'</option>').join('')+'</select><span class="mut">'+E(SWD_T[tr])+' — клинок выдадут настроенным</span></div>':'')+'<div class="mut" style="font-size:13px;margin-top:4px">Эльф учится танцу меча: один навык карьеры заменяется навыком «Путь меча» (ББ), техники — 100 опыта × число известных, только со своим клинком. Начнёт работать, когда мастер подтвердит в листе.</div></div>';}
+  l.skills.map(x=>w.swd&&w.swd.lost===x?SWD:x).forEach(s=>{const v=w.csk[s]||0;h+='<tr><td>'+E(s)+(needsSpec(s)?specInput('c:'+s,'какой именно'):'')+'</td><td class="n">'+skillChar(s)+'</td><td class="n"><b>'+v+'</b></td><td><button class="plus" data-cs="'+E(s)+'" data-d="-1">−</button> <button class="plus" data-cs="'+E(s)+'" data-d="1">+</button> <button class="btn g s" data-cs5="'+E(s)+'">5</button></td></tr>';});
   h+='</table><p class="mut" style="margin-top:12px"><b>Один талант карьеры</b> (первый шаг развития):</p><div>'+l.talents.map(t=>'<span class="opt'+(w.ctal===t?' on':'')+'" data-ct="'+E(t)+'" title="'+E((talInfo(t)||{}).desc||'')+'">'+E(t)+'</span>').join('')+(w.ctal&&needsSpec(w.ctal)?specInput('ct:'+w.ctal,'уточни'):'')+'</div>';}
  return h;}
 function bindSkills(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c);
@@ -448,6 +453,8 @@ function bindSkills(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c);
   let nv=v===0?(n5<3?5:n3<3?3:0):v===5?(n3<3?3:0):0;if(nv)w.rsk[s]=nv;else delete w.rsk[s];renderWiz();});
  q('wbody').querySelectorAll('[data-rt]').forEach(e=>e.onclick=()=>{w.rtal[+e.dataset.rt]=e.dataset.v;renderWiz();});
  if(q('rtl'))q('rtl').onclick=()=>{let t,v,guard=0;do{v=d100();t=r.randomTalents.find(x=>v>=x[0]&&v<=x[1])[2];guard++;}while(guard<30&&(w.randT.some(x=>x.t===t)||race.talents.some(x=>x.split('|').includes(t))));w.randT.push({v,t});renderWiz();};
+ if(q('w-swd'))q('w-swd').onchange=e=>{if(e.target.checked)w.swd={lost:''};else{w.swd=null;delete w.csk[SWD];}renderWiz();};
+ if(q('w-swl'))q('w-swl').onchange=e=>{w.swd.lost=e.target.value;if(w.swd.lost)delete w.csk[w.swd.lost];renderWiz();};
  q('wbody').querySelectorAll('[data-cs]').forEach(e=>e.onclick=()=>{const s=e.dataset.cs,d=+e.dataset.d;const used=Object.values(w.csk).reduce((a,b)=>a+b,0);const v=(w.csk[s]||0)+d;if(v<0||v>10||(d>0&&used>=40))return;w.csk[s]=v;renderWiz();});
  q('wbody').querySelectorAll('[data-cs5]').forEach(e=>e.onclick=()=>{const s=e.dataset.cs5;const used=Object.values(w.csk).reduce((a,b)=>a+b,0)-(w.csk[s]||0);w.csk[s]=Math.min(5,40-used);renderWiz();});
  q('wbody').querySelectorAll('[data-ct]').forEach(e=>e.onclick=()=>{w.ctal=e.dataset.ct;renderWiz();});
@@ -493,7 +500,8 @@ function buildFinal(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c),k=r.cmap[c.career
  applyCh();c.skills={};const add=(s,v)=>{c.skills[s]=(c.skills[s]||0)+v;};
  for(const s in w.rsk)add(specName(s,'r:'+s),w.rsk[s]);
  for(const s in w.csk)if(w.csk[s])add(specName(s,'c:'+s),w.csk[s]);
- k.levels[0].skills.forEach(s=>{const n=specName(s,'c:'+s);if(!(n in c.skills))c.skills[n]=0;});
+ k.levels[0].skills.forEach(s=>{if(w.swd&&s===w.swd.lost)return;const n=specName(s,'c:'+s);if(!(n in c.skills))c.skills[n]=0;});
+ if(w.swd&&w.swd.lost){c.swd={trad:swdTrad(c),lost:specName(w.swd.lost,'c:'+w.swd.lost),ok:false,tuned:true};if(!(SWD in c.skills))c.skills[SWD]=0;}else delete c.swd;
  c.talents={};const addT=t=>{c.talents[t]=(c.talents[t]||0)+1;};
  race.talents.forEach((t,i)=>addT(t.includes('|')?w.rtal[i]:t));
  w.randT.forEach(x=>addT(specName(x.t,'t:'+x.t)));
@@ -506,7 +514,8 @@ function buildFinal(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c),k=r.cmap[c.career
  r.weapons.forEach(wp=>{if(has(lc(wp.name))&&!c.weapons.find(x=>x.name===wp.name))c.weapons.push({name:wp.name,group:wp.group,enc:wp.enc,reach:wp.reach,dmg:wp.dmg,q:wp.q});});
  if(!c.weapons.length||!c.weapons.find(x=>x.name==='Кинжал')){}
  r.armour.forEach(a=>{if(has(lc(a.name)))c.armour.push({name:a.name,loc:a.loc,enc:a.enc,ap:a.ap,q:a.q});});
- wMagicApply(c);}
+ wMagicApply(c);
+ if(c.swd){const wp=r.weapons.find(x=>x.name===SWD_B[c.swd.trad]);if(wp&&!c.weapons.find(x=>x.name===wp.name))c.weapons.push({name:wp.name,group:wp.group,enc:wp.enc,reach:wp.reach,dmg:wp.dmg,q:wp.q});const rit=mgAll().find(x=>x.sch==='Техники танца меча'&&/Ритуал очищения/.test(x.n));if(rit){c.spells=c.spells||[];if(!c.spells.find(z=>z.sid===rit.id))c.spells.push(mgToRow(rit));}}}
 async function finishWiz(){const c=H.wiz.c;buildFinal();if(!c.name.trim()){toast('Дай герою имя на шаге «Последние штрихи»');return;}
  if(c.mark&&c.mark.g){if(!confirm('У героя '+R().marks[c.mark.g].ico+' '+R().marks[c.mark.g].n+' ('+R().marks[c.mark.g].god+').\n\nМетка обговорена с мастером?'))return;markApply(c);}
  starApply(c);

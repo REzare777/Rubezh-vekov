@@ -183,7 +183,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=ef3c40bf"></script>
+<script id="mapdata" src="data.js?v=3722c784"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -1088,7 +1088,7 @@ async function loadRules(){
  if(H.rules)return H.rules;
  const k=window.GKEY_GET?window.GKEY_GET():null;
  if(!k)throw new Error('nokey');
- const buf=new Uint8Array(await (await fetch('maps/rules-50c4ab3818.bin')).arrayBuffer());
+ const buf=new Uint8Array(await (await fetch('maps/rules-13ec7e252d.bin')).arrayBuffer());
  const key=await crypto.subtle.importKey('raw',ub64u(k),'AES-GCM',false,['decrypt']);
  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
  H.rules=JSON.parse(new TextDecoder().decode(pt));
@@ -1233,7 +1233,10 @@ function moveV(c){const r=R();return Math.max(1,((r.races[c.race]||{}).move||4)+
 function career(c){return R().cmap[c.careerId];}
 function lvl(c){return career(c)?career(c).levels[(c.level||1)-1]:null;}
 function careerChars(c){const k=career(c);if(!k)return[];return k.scheme.map((s,i)=>s&&s<=(c.level||1)?i:-1).filter(i=>i>=0);}
-function careerSkills(c){const k=career(c);if(!k)return[];const out=[];k.levels.slice(0,c.level||1).forEach(l=>l.skills.forEach(s=>out.push(s)));return out;}
+/* Путь меча — домашнее правило: эльф отдаёт один карьерный навык за «Путь меча» */
+const SWD='Путь меча',SWD_B={hoeth:'Клинок итилмара',loec:'Клинок Лоэка'},SWD_T={hoeth:'высшие эльфы · Клинок итилмара',loec:'лесные эльфы · Клинки Лоэка'};
+const isElfR=c=>!!c&&(c.race==='helf'||c.race==='welf');const swdTrad=c=>c.race==='welf'?'loec':'hoeth';
+function careerSkills(c){const k=career(c);if(!k)return[];const out=[];k.levels.slice(0,c.level||1).forEach(l=>l.skills.forEach(s=>out.push(s)));if(c.swd){const i=out.findIndex(x=>lc(x)===lc(c.swd.lost||''));if(i>=0)out.splice(i,1);out.push(SWD);}return out;}
 function careerTalents(c){const l=lvl(c);return l?l.talents:[];}
 function skillInCareer(c,name){if(talSkill(c,name))return true;return skillInCareer0(c,name);}
 function skillInCareer0(c,name){const b=lc(base(name)),full=lc(name);if((c.carSk||[]).some(x=>lc(x)===full))return true;return careerSkills(c).some(s=>{const sb=lc(base(s));if(sb!==b)return false;const sp=(s.match(/\((.*)\)/)||[])[1];if(!sp||/люб|или/.test(sp))return true;return lc(s)===full||!/\(/.test(name);});}
@@ -1418,7 +1421,8 @@ function canNext(){const w=H.wiz,c=w.c,r=R();
   const race=raceOf(c);for(let i=0;i<race.talents.length;i++)if(race.talents[i].includes('|')&&!w.rtal[i])return 'Выбери таланты народа, где есть «или»';
   if(w.randT.length<race.rand)return 'Брось случайные таланты ('+w.randT.length+' из '+race.rand+')';
   const cs=Object.values(w.csk).reduce((a,b)=>a+b,0);if(cs!==40)return 'Распредели 40 шагов между навыками карьеры (сейчас '+cs+')';
-  if(!w.ctal)return 'Выбери один талант карьеры';}
+  if(!w.ctal)return 'Выбери один талант карьеры';
+  if(w.swd&&!w.swd.lost)return 'Путь меча: выбери, какой навык карьеры отдаёшь';}
  return null;}
 
 function wRace(){const w=H.wiz,r=R();
@@ -1439,7 +1443,7 @@ function bindRace(){const w=H.wiz,r=R();
  q('wbody').querySelectorAll('[data-clan]').forEach(e=>e.onclick=()=>{w.c.clan=e.dataset.clan;w.rsk={};w.rtal={};w.randT=[];renderWiz();});
  q('wbody').querySelectorAll('[data-race]').forEach(e=>e.onclick=()=>{w.c.race=e.dataset.race;w.c.clan=null;w.bonus.race=(w.raceRolled&&w.raceRolled.k===w.c.race)?20:0;resetAfterRace();renderWiz();});
  q('rr').onclick=()=>{if(w.raceRolled&&!confirm('Перебросить народ? Опыт за бросок даётся только за первый.'))return;const v=d100();const k=r.raceRoll.find(x=>v>=x[0]&&v<=x[1])[2];const first=!w.raceRolled;w.raceRolled={v,k};w.c.race=k;w.c.clan=null;w.bonus.race=first?20:0;resetAfterRace();renderWiz();};}
-function resetAfterRace(){const w=H.wiz;w.c.careerId=null;w.careerRolls=[];w.bonus.career=0;w.rsk={};w.rtal={};w.randT=[];w.csk={};w.ctal=null;w.chMode=null;w.chRolls=null;w.startAdv={};w.extra={fate:0,resil:0};w.bonus.ch=0;}
+function resetAfterRace(){const w=H.wiz;w.c.careerId=null;w.swd=null;w.careerRolls=[];w.bonus.career=0;w.rsk={};w.rtal={};w.randT=[];w.csk={};w.ctal=null;w.chMode=null;w.chRolls=null;w.startAdv={};w.extra={fate:0,resil:0};w.bonus.ch=0;}
 
 /* таблица карьер: народ или особый вариант происхождения (градорождённые эонир — по таблице высших эльфов) */
 function careerRace(c){const x=R().races[c.race],v=x&&x.vars&&c.clan&&x.vars.find(k=>k.id===c.clan);return v&&v.croll||c.race;}
@@ -1461,7 +1465,7 @@ function careerBlock(k,cur){const r=R();
  k.levels.forEach((l,i)=>{h+='<div style="margin-top:10px'+(cur&&i+1===cur?';background:rgba(165,120,44,.15);padding:6px 8px':'')+'"><b style="font-family:Kurale">'+['✠','⚒','☠','⛨','✦'][i]+' '+E(l.name)+'</b> <span class="mut">— '+stat(l.status)+'</span><div class="mut"><b>Навыки:</b> '+E(l.skills.join(', '))+'</div><div class="mut"><b>Таланты:</b> '+E(l.talents.join(', '))+'</div><div class="mut"><b>Имущество:</b> '+E(l.trappings.join(', ')||'—')+'</div></div>';});
  return h;}
 function bindCareer(){const w=H.wiz,c=w.c;
- const pick=(id,b)=>{c.careerId=+id;w.bonus.career=b;w.csk={};w.ctal=null;w.startAdv={};renderWiz();};
+ const pick=(id,b)=>{c.careerId=+id;w.bonus.career=b;w.csk={};w.swd=null;w.ctal=null;w.startAdv={};renderWiz();};
  q('cr1').onclick=()=>{const x=rollCareer();w.careerRolls=[x];pick(x.id,50);};
  q('cr2').onclick=()=>{w.careerRolls.push(rollCareer(),rollCareer());c.careerId=null;w.bonus.career=0;renderWiz();};
  q('wbody').querySelectorAll('[data-cr]').forEach(e=>e.onclick=()=>{const i=w.careerRolls.findIndex(x=>x.id===+e.dataset.cr);pick(e.dataset.cr,w.careerRolls.length===1?50:25);});
@@ -1508,7 +1512,8 @@ function wSkills(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c),k=r.cmap[c.careerId]
  h+='</div>';
  if(k){const l=k.levels[0],used=Object.values(w.csk).reduce((a,b)=>a+b,0);
   h+='<h3><span>Карьера: '+E(l.name)+'</span></h3><p class="mut">Распредели 40 шагов развития между навыками карьеры — не больше 10 на навык. По 5 в каждый из восьми — и одно из условий завершения ступени уже выполнено. Осталось: <b>'+(40-used)+'</b></p><table class="ht"><tr><th>Навык</th><th class="n">Хар.</th><th class="n">Шаги</th><th></th></tr>';
-  l.skills.forEach(s=>{const v=w.csk[s]||0;h+='<tr><td>'+E(s)+(needsSpec(s)?specInput('c:'+s,'какой именно'):'')+'</td><td class="n">'+skillChar(s)+'</td><td class="n"><b>'+v+'</b></td><td><button class="plus" data-cs="'+E(s)+'" data-d="-1">−</button> <button class="plus" data-cs="'+E(s)+'" data-d="1">+</button> <button class="btn g s" data-cs5="'+E(s)+'">5</button></td></tr>';});
+  if(isElfR(c)){const tr=swdTrad(c);h+='<div class="note" style="margin:8px 0"><label style="display:inline-flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px;color:inherit"><input type="checkbox" id="w-swd" style="width:auto"'+(w.swd?' checked':'')+'> ⚔ <b>Путь меча</b> <span class="mut">(домашнее правило · с разрешения мастера)</span></label>'+(w.swd?'<div class="rowx" style="gap:8px;margin-top:6px;flex-wrap:wrap">Отдаю навык карьеры: <select id="w-swl" style="width:auto"><option value="">— выбери —</option>'+l.skills.map(x=>'<option'+(w.swd.lost===x?' selected':'')+'>'+E(x)+'</option>').join('')+'</select><span class="mut">'+E(SWD_T[tr])+' — клинок выдадут настроенным</span></div>':'')+'<div class="mut" style="font-size:13px;margin-top:4px">Эльф учится танцу меча: один навык карьеры заменяется навыком «Путь меча» (ББ), техники — 100 опыта × число известных, только со своим клинком. Начнёт работать, когда мастер подтвердит в листе.</div></div>';}
+  l.skills.map(x=>w.swd&&w.swd.lost===x?SWD:x).forEach(s=>{const v=w.csk[s]||0;h+='<tr><td>'+E(s)+(needsSpec(s)?specInput('c:'+s,'какой именно'):'')+'</td><td class="n">'+skillChar(s)+'</td><td class="n"><b>'+v+'</b></td><td><button class="plus" data-cs="'+E(s)+'" data-d="-1">−</button> <button class="plus" data-cs="'+E(s)+'" data-d="1">+</button> <button class="btn g s" data-cs5="'+E(s)+'">5</button></td></tr>';});
   h+='</table><p class="mut" style="margin-top:12px"><b>Один талант карьеры</b> (первый шаг развития):</p><div>'+l.talents.map(t=>'<span class="opt'+(w.ctal===t?' on':'')+'" data-ct="'+E(t)+'" title="'+E((talInfo(t)||{}).desc||'')+'">'+E(t)+'</span>').join('')+(w.ctal&&needsSpec(w.ctal)?specInput('ct:'+w.ctal,'уточни'):'')+'</div>';}
  return h;}
 function bindSkills(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c);
@@ -1516,6 +1521,8 @@ function bindSkills(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c);
   let nv=v===0?(n5<3?5:n3<3?3:0):v===5?(n3<3?3:0):0;if(nv)w.rsk[s]=nv;else delete w.rsk[s];renderWiz();});
  q('wbody').querySelectorAll('[data-rt]').forEach(e=>e.onclick=()=>{w.rtal[+e.dataset.rt]=e.dataset.v;renderWiz();});
  if(q('rtl'))q('rtl').onclick=()=>{let t,v,guard=0;do{v=d100();t=r.randomTalents.find(x=>v>=x[0]&&v<=x[1])[2];guard++;}while(guard<30&&(w.randT.some(x=>x.t===t)||race.talents.some(x=>x.split('|').includes(t))));w.randT.push({v,t});renderWiz();};
+ if(q('w-swd'))q('w-swd').onchange=e=>{if(e.target.checked)w.swd={lost:''};else{w.swd=null;delete w.csk[SWD];}renderWiz();};
+ if(q('w-swl'))q('w-swl').onchange=e=>{w.swd.lost=e.target.value;if(w.swd.lost)delete w.csk[w.swd.lost];renderWiz();};
  q('wbody').querySelectorAll('[data-cs]').forEach(e=>e.onclick=()=>{const s=e.dataset.cs,d=+e.dataset.d;const used=Object.values(w.csk).reduce((a,b)=>a+b,0);const v=(w.csk[s]||0)+d;if(v<0||v>10||(d>0&&used>=40))return;w.csk[s]=v;renderWiz();});
  q('wbody').querySelectorAll('[data-cs5]').forEach(e=>e.onclick=()=>{const s=e.dataset.cs5;const used=Object.values(w.csk).reduce((a,b)=>a+b,0)-(w.csk[s]||0);w.csk[s]=Math.min(5,40-used);renderWiz();});
  q('wbody').querySelectorAll('[data-ct]').forEach(e=>e.onclick=()=>{w.ctal=e.dataset.ct;renderWiz();});
@@ -1561,7 +1568,8 @@ function buildFinal(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c),k=r.cmap[c.career
  applyCh();c.skills={};const add=(s,v)=>{c.skills[s]=(c.skills[s]||0)+v;};
  for(const s in w.rsk)add(specName(s,'r:'+s),w.rsk[s]);
  for(const s in w.csk)if(w.csk[s])add(specName(s,'c:'+s),w.csk[s]);
- k.levels[0].skills.forEach(s=>{const n=specName(s,'c:'+s);if(!(n in c.skills))c.skills[n]=0;});
+ k.levels[0].skills.forEach(s=>{if(w.swd&&s===w.swd.lost)return;const n=specName(s,'c:'+s);if(!(n in c.skills))c.skills[n]=0;});
+ if(w.swd&&w.swd.lost){c.swd={trad:swdTrad(c),lost:specName(w.swd.lost,'c:'+w.swd.lost),ok:false,tuned:true};if(!(SWD in c.skills))c.skills[SWD]=0;}else delete c.swd;
  c.talents={};const addT=t=>{c.talents[t]=(c.talents[t]||0)+1;};
  race.talents.forEach((t,i)=>addT(t.includes('|')?w.rtal[i]:t));
  w.randT.forEach(x=>addT(specName(x.t,'t:'+x.t)));
@@ -1574,7 +1582,8 @@ function buildFinal(){const w=H.wiz,c=w.c,r=R(),race=raceOf(c),k=r.cmap[c.career
  r.weapons.forEach(wp=>{if(has(lc(wp.name))&&!c.weapons.find(x=>x.name===wp.name))c.weapons.push({name:wp.name,group:wp.group,enc:wp.enc,reach:wp.reach,dmg:wp.dmg,q:wp.q});});
  if(!c.weapons.length||!c.weapons.find(x=>x.name==='Кинжал')){}
  r.armour.forEach(a=>{if(has(lc(a.name)))c.armour.push({name:a.name,loc:a.loc,enc:a.enc,ap:a.ap,q:a.q});});
- wMagicApply(c);}
+ wMagicApply(c);
+ if(c.swd){const wp=r.weapons.find(x=>x.name===SWD_B[c.swd.trad]);if(wp&&!c.weapons.find(x=>x.name===wp.name))c.weapons.push({name:wp.name,group:wp.group,enc:wp.enc,reach:wp.reach,dmg:wp.dmg,q:wp.q});const rit=mgAll().find(x=>x.sch==='Техники танца меча'&&/Ритуал очищения/.test(x.n));if(rit){c.spells=c.spells||[];if(!c.spells.find(z=>z.sid===rit.id))c.spells.push(mgToRow(rit));}}}
 async function finishWiz(){const c=H.wiz.c;buildFinal();if(!c.name.trim()){toast('Дай герою имя на шаге «Последние штрихи»');return;}
  if(c.mark&&c.mark.g){if(!confirm('У героя '+R().marks[c.mark.g].ico+' '+R().marks[c.mark.g].n+' ('+R().marks[c.mark.g].god+').\n\nМетка обговорена с мастером?'))return;markApply(c);}
  starApply(c);
@@ -2193,6 +2202,7 @@ const TUNIT={'Спорщик':['Обаяние','спор, дебаты'],'Иг�
 function tTarget(t,sname,chi){if(t.startsWith('ch:'))return chi!=null&&+t.slice(3)===chi;if(!sname)return false;const n=lc(sname);return t.split('|').some(x=>{const k=lc(x);return /\(/.test(k)?n.startsWith(k):(n===k||n.startsWith(k+' ('));});}
 function rollTarget(){const c=RL.c;if(RL.kind==='skill'&&RL.sel)return {s:String(RL.sel),ch:null};if(RL.kind==='char'&&RL.sel!=null)return {s:null,ch:+RL.sel};if(RL.kind==='attack'&&c.weapons&&c.weapons[RL.weapon])return {s:weaponSkill(c.weapons[RL.weapon]),ch:null};if(mgMode&&mgMode()&&RL.spell)return {s:RL.chan?'Концентрация':'Язык (магический)',ch:null};return null;}
 function talMods(out){const c=RL.c,tg=rollTarget();if(!tg||c.beast)return;
+ if(RL.spell&&RL.spell.sch==='Техники танца меча'&&c.swd&&c.swd.trad==='loec'&&typeof swdBlades==='function'&&swdBlades(c)>=2)out.push({k:'t:swd2',label:'⚔ Пара Клинков Лоэка: +1 УУ при успехе',v:0,tsl:1,on:true,lock:true,tal:true});
  if(c.medit&&c.medit.t==='Святилище разума'&&talLvl(c,'Святилище разума')>=2&&tTarget('Книжные изыскания',tg.s,tg.ch))out.push({k:'t:med',label:'🧘 Святилище разума (медитация): +1 УУ при успехе',v:0,tsl:1,on:true,lock:true,tal:true});
  for(const t in c.talents||{}){const lv=c.talents[t]||0;if(lv<=0)continue;const L=TSL[base(t)];if(!L)continue;const sp=(t.match(/\((.*)\)/)||[])[1];
   L.forEach(([tt,cond],j)=>{if(!tTarget(tt,tg.s,tg.ch))return;const k='t:'+t+':'+j;out.push({k,label:'🎓 '+t+(lv>1?' ×'+lv:'')+(cond?' — '+cond+(sp?' ('+sp+')':''):'')+': +'+lv+' УУ при успехе',v:0,tsl:lv,on:RL.mods[k]!=null?RL.mods[k]!==false:!cond,tal:true});});}
@@ -2864,9 +2874,11 @@ function armMat(a){const t=lc((a.type||'')+' '+(a.name||''));return /кож/.tes
 function castArm(c,sch){const ig=/Металл/.test(sch||'')?'metal':/Звер/.test(sch||'')?'leather':'';const Z={};(c.armour||[]).forEach(a=>{if(ig&&armMat(a)===ig)return;const L=lc(a.loc||''),v=+a.ap||0;const add=z=>Z[z]=(Z[z]||0)+v;if(L.includes('голов'))add('h');if(L.includes('рук'))add('a');if(L.includes('торс'))add('t');if(L.includes('ног'))add('l');});
  const mx=Math.max(0,...Object.values(Z));return {pen:mx,ig};}
 function mgArmInit(c,sp){const a=castArm(c,sp.sch);RL.mo.armAuto=a.pen;RL.mo.armIg=a.ig;if(!RL.mo.armMan)RL.mo.arm=-a.pen;RL.mo.robe=c.robeOff?false:true;}
-function castOpen(c,s){const sp=mgRowSpell(s);const k=skillKey(c,'Язык (магический)');if(!k){toast('Нужен навык «Язык (магический)»');return;}
- RL.mo=RL.mo&&RL.mo.sid===sp.sid?RL.mo:{sid:sp.sid,grim:false,ingr:false,taint:false,winds:0,arm:0};RL.mo.grim=sp.lrn==='g';mgArmInit(c,sp);
- openRoll(c,{kind:'skill',sel:k,spell:sp,combat:true,action:'Сотворить: '+sp.name});}
+function castOpen(c,s){const sp=mgRowSpell(s);const tech=sp.sch==='Техники танца меча';
+ if(tech){const g=swdGate(c);if(g){toast(g);return;}}
+ const k=tech?(c.swd?skillKey(c,'Путь меча'):skillKey(c,'Рукопашный бой (двуручное)')):skillKey(c,'Язык (магический)');if(!k){toast(tech?(c.swd?'Нужен навык «Путь меча»':'Нужен навык «Рукопашный бой (двуручное)»'):'Нужен навык «Язык (магический)»');return;}
+ RL.mo=RL.mo&&RL.mo.sid===sp.sid?RL.mo:{sid:sp.sid,grim:false,ingr:false,taint:false,winds:0,arm:0};RL.mo.grim=sp.lrn==='g';mgArmInit(c,sp);if(tech){RL.mo.armAuto=0;RL.mo.arm=0;RL.mo.grim=false;}
+ openRoll(c,{kind:'skill',sel:k,spell:sp,combat:true,action:(tech?'Техника: ':'Сотворить: ')+sp.name});}
 function chanOpen(c,s){const sp=mgRowSpell(s);const k=Object.keys(c.skills||{}).find(x=>lc(base(x))==='концентрация');if(!k){toast('Нужен навык «Концентрация»');return;}
  RL.mo=RL.mo&&RL.mo.sid===sp.sid?RL.mo:{sid:sp.sid,grim:false,ingr:false,taint:false,winds:0,arm:0};
  mgArmInit(c,sp);openRoll(c,{kind:'skill',sel:k,chan:sp,action:'Концентрация: '+sp.name});}
@@ -2965,7 +2977,7 @@ function mgSheetName(c,s,i,ed,inner){const t=mgRowT(s);let b='';
  if(t==='s'){const g=s.lrn==='g';b='<span class="mglrn'+(g?' g':'')+(ed?' ed':'')+'" '+(ed?'data-lrn="'+i+'" ':'')+'title="'+(g?'Не выучено: творит по гримуару, порог ×2 (стр. 236).':'Выучено за опыт: творит по памяти.')+(ed?' Нажми, чтобы переключить.':'')+'">'+(g?'📖 по гримуару':'🧠 выучено')+'</span>';}
  return '<div class="rowx" style="gap:4px;flex-wrap:nowrap">'+inner+'</div>'+b;}
 function mgSheetBtns(c,s,i){const t=mgRowT(s);return t==='s'?'<button class="plus" data-cast="'+i+'" title="Сотворить">🎲</button><button class="plus" data-chan="'+i+'" title="Концентрация (накопить силу)">🌀</button>':'<button class="plus" data-pray="'+i+'" title="Молиться">🙏</button>';}
-function mgSheetBind(c,root){root.querySelectorAll('[data-sch]').forEach(e=>e.onchange=()=>{c.spells[+e.dataset.sch].sch=e.value;save();renderSheet();});root.querySelectorAll('[data-lrn]').forEach(e=>e.onclick=()=>{const s=c.spells[+e.dataset.lrn];if(s.lrn==='g'){const k=mgLearnCost(c,s);if(k&&confirm('Выучить «'+(s.name||'заклинание')+'» за '+k.xp+' ПО'+(k.corr?' и '+k.corr+' Скверну':'')+'?\n('+k.why+')\n\nОтмена — отметить выученным без траты опыта.')){if(!spend(k.xp,'Заклинание: '+(s.name||''),{k:'sp'}))return;if(k.corr)c.corr=(c.corr||0)+k.corr;}}s.lrn=s.lrn==='g'?'x':'g';save();renderSheet();});
+function mgSheetBind(c,root){swdBind(c,root);root.querySelectorAll('[data-sch]').forEach(e=>e.onchange=()=>{c.spells[+e.dataset.sch].sch=e.value;save();renderSheet();});root.querySelectorAll('[data-lrn]').forEach(e=>e.onclick=()=>{const s=c.spells[+e.dataset.lrn];if(s.lrn==='g'){const k=mgLearnCost(c,s);if(k&&confirm('Выучить «'+(s.name||'заклинание')+'» за '+k.xp+' ПО'+(k.corr?' и '+k.corr+' Скверну':'')+'?\n('+k.why+')\n\nОтмена — отметить выученным без траты опыта.')){if(!spend(k.xp,'Заклинание: '+(s.name||''),{k:'sp'}))return;if(k.corr)c.corr=(c.corr||0)+k.corr;}}s.lrn=s.lrn==='g'?'x':'g';save();renderSheet();});
  root.querySelectorAll('[data-cast]').forEach(e=>e.onclick=()=>castOpen(c,c.spells[+e.dataset.cast]));
  root.querySelectorAll('[data-med]').forEach(e=>e.onclick=()=>openRoll(c,{kind:'skill',sel:skillKey(c,'Молитвословие')||'Молитвословие',medit:e.dataset.med,action:'Медитация: '+e.dataset.med}));const mx=root.querySelector('#s-medx');if(mx)mx.onclick=()=>{delete c.medit;save();renderSheet();};
  const wb=root.querySelector('#s-witch');if(wb)wb.onclick=()=>{if((c.resil||0)<1){toast('Нет Упорства');return;}
@@ -2992,6 +3004,7 @@ function mgSheetHtml(c,ed){const L=(c.spells||[]).map((s,i)=>({s,i,t:mgRowT(s)})
  const MED={'Око бури':['ничто не сбивает концентрацию','Состояния проходят вдвое быстрее, нет штрафов к Концентрации','влияние на погоду'],'Разум превыше тела':['персонаж терпит боль и увечья','—','«видит» даже ослепнув'],'Святилище разума':['нет Скверны от сотворения заклинаний','+1 УУ к Книжным изысканиям','нельзя получить Скверну от зловещих влияний в трансе'],'Медитация Кадаи':['разум настроен на служение богам света']};
  const mk=Object.keys(MED).filter(t=>talLvl(c,t));if(mk.length){h+='<h3><span>🧘 Медитации</span></h3>';if(c.medit)h+='<div class="note">Сейчас: <b>'+E(c.medit.t)+'</b> — '+c.medit.h+' ч. '+(ed?'<button class="btn g s" id="s-medx">Закончить</button>':'')+'</div>';
   mk.forEach(t=>{const lv=talLvl(c,t);h+='<div class="rowx" style="gap:8px;margin:4px 0;flex-wrap:wrap"><b>'+E(t)+(lv>1?' ×'+lv:'')+'</b><span class="mut">'+E(MED[t].slice(0,lv).filter(x=>x!=='—').join('; '))+'</span>'+(ed?'<button class="btn s" data-med="'+E(t)+'">20 мин созерцания → Молитвословие</button>':'')+'</div>';});}
+ h+=swdHtml(c,ed);
  const wl=talLvl(c,'Ведьма');if(wl){const left=wl-(c.witchUsed||0);h+='<div class="note" style="margin-top:10px">🧙 <b>Ведьма</b> ×'+wl+': за 1 Упорство можно немедленно сотворить <b>любое</b> заклинание — оно навсегда запоминается бесплатно, как заклинание твоей школы. Осталось применений: <b>'+Math.max(0,left)+'</b> из '+wl+' (по одному на уровень таланта). Упорство: <b>'+(c.resil||0)+'</b>.'+(ed&&left>0?' <button class="btn s" id="s-witch">Потратить 1 Упорство</button>':'')+'</div>';}
  return h;}
 
@@ -3002,6 +3015,26 @@ function mgLearnCost(c,s){const t=mgRowT(s),sch=mgRowSch(s)||'',known=(c.spells|
  if(t==='s'){const n=known.filter(x=>{const z=mgRowSch(x)||'';return !/^Простейшие/.test(z)&&!/Хаос|Нургл|Слаанеш|Тзинч/.test(z);}).length,b=Math.max(1,B(chVal(c,7)));return {xp:100*(Math.floor(n/b)+1),why:'заклинание школы №'+(n+1)+' (Бонус Инт '+b+')'};}
  if(t==='m'){const n=(c.spells||[]).filter(x=>x!==s&&mgRowT(x)==='m').length;return {xp:100*Math.max(1,n),why:'чудо №'+(n+1)+' (100 × '+Math.max(1,n)+' известных)'};}
  return null;}
+
+/* ---------- Путь меча (домашнее правило кампании) ---------- */
+function swdBlades(c){const n=c.swd?SWD_B[c.swd.trad]:'Двуручный меч Хоэта';return (c.weapons||[]).filter(w=>lc(w.name||'').startsWith(lc(n))).length;}
+function swdGate(c){if(c.swd){if(!c.swd.ok)return 'Путь меча ждёт разрешения мастера';if(!c.swd.tuned)return 'Клинок не настроен — сначала неделя настройки';if(!swdBlades(c))return 'Нужен '+SWD_B[c.swd.trad]+' в оружии героя';return '';}
+ if(talLvl(c,'Танец меча')){if(!swdBlades(c))return 'Нужен Двуручный меч Хоэта в оружии героя';return '';}return 'Техники танца меча доступны только с талантом «Танец меча» или по Пути меча';}
+function swdKnown(c){return (c.spells||[]).filter(s=>mgRowSpell(s).sch==='Техники танца меча').length;}
+function swdHtml(c,ed){const can=c.swd||talLvl(c,'Танец меча');if(!can&&!(ed&&isElfR(c)))return '';let h='<h3><span>⚔ Путь меча</span></h3>';
+ if(!can){return h+'<div class="note edonly">Эльф может пойти по Пути меча (домашнее правило): один навык текущей карьеры заменяется навыком «Путь меча» (ББ). Нужен свой клинок и разрешение мастера. <button class="btn s" id="swd-take">⚔ Взять Путь меча</button></div>';}
+ const known=swdKnown(c),cost=100*Math.max(1,known),T=mgAll().filter(x=>x.sch==='Техники танца меча'),have=new Set((c.spells||[]).map(s=>s.sid));
+ if(c.swd){const s=c.swd;h+='<div class="note"><b>'+E(SWD_T[s.trad])+'</b> · отдан навык: <b>'+E(s.lost||'—')+'</b><br>'+(s.ok?'✅ мастер разрешил':'⏳ <b>ждёт разрешения мастера</b>')+(isGM()?' <button class="btn g s" id="swd-ok">'+(s.ok?'Отозвать':'🗝 Разрешить')+'</button>':'')+' · '+(s.tuned?'🔗 клинок настроен':'⛓ клинок не настроен')+(ed?' <button class="btn g s" id="swd-tune">'+(s.tuned?'Сбросить настройку':'🧘 Неделя настройки')+'</button>':'')+' · клинков: '+swdBlades(c)+(s.trad==='loec'&&swdBlades(c)>=2?' (пара: +1 УУ к Пути меча)':'')+
+  '<div class="mut" style="font-size:13px;margin-top:4px">Техники проверяются навыком «Путь меча». Провал с дублем (11, 22, 33…) — слабая магическая отдача. Где ведущий применяет «Неспокойные ветра», модификатор Ветра клинка идёт к Пути меча. Новый или чужой клинок: неделя медитаций с ритуалом очищения, затем Путь меча (+20); провал — ещё неделя.</div>'+(ed&&isGM()?' <button class="rm" id="swd-drop" title="Убрать Путь меча">✕ убрать</button>':'')+'</div>';}
+ if(ed){const left=T.filter(x=>!have.has(x.id));if(left.length)h+='<details class="gdet"><summary>Изучить технику — <b>'+cost+' опыта</b> <span class="mut">(100 × известных: '+known+')</span></summary>'+left.map(x=>'<div class="rowx" style="gap:8px;margin:4px 0"><span class="mgcn">'+E(x.cn)+'</span><b style="flex:1" title="'+E(x.d)+'">'+E(x.n)+'</b><button class="btn s" data-swdl="'+E(x.id)+'">Изучить</button></div>').join('')+'</details>';}
+ return h;}
+function swdBind(c,root){const g=id=>root.querySelector('#'+id);
+ if(g('swd-take'))g('swd-take').onclick=()=>{const L=careerSkills(c).filter(x=>x!==SWD);if(!L.length){toast('Нет навыков карьеры');return;}const n=prompt('Какой навык текущей карьеры отдать за «Путь меча»?\n'+L.map((x,i)=>(i+1)+'. '+x).join('\n'),'');const i=parseInt(n)-1;if(!(i>=0&&i<L.length))return;c.swd={trad:swdTrad(c),lost:L[i],ok:false,tuned:false};if(!(SWD in c.skills))c.skills[SWD]=0;const rit=mgAll().find(x=>x.sch==='Техники танца меча'&&/Ритуал очищения/.test(x.n));if(rit)mgAddTo(c,rit);save();renderSheet();toast('Путь меча взят — ждёт разрешения мастера');};
+ if(g('swd-ok'))g('swd-ok').onclick=()=>{if(!isGM())return;c.swd.ok=!c.swd.ok;save();renderSheet();};
+ if(g('swd-tune'))g('swd-tune').onclick=()=>{if(c.swd.tuned){if(!confirm('Сбросить настройку клинка?'))return;c.swd.tuned=false;save();renderSheet();return;}const k=skillKey(c,SWD);if(!k){toast('Нужен навык «Путь меча»');return;}
+  if(confirm('Неделя медитаций с ритуалом очищения прошла?\nОК — бросок Пути меча (+20). Если успех — отметь клинок настроенным.')){openRoll(c,{kind:'skill',sel:k,action:'Настройка клинка (+20)'});setTimeout(()=>{if(confirm('Проверка настройки успешна?')){c.swd.tuned=true;save();renderSheet();}},400);}};
+ if(g('swd-drop'))g('swd-drop').onclick=()=>{if(!confirm('Убрать Путь меча у героя? Навык «Путь меча» останется в листе, но станет некарьерным.'))return;delete c.swd;save();renderSheet();};
+ root.querySelectorAll('[data-swdl]').forEach(b=>b.onclick=()=>{const x=mgGet(b.dataset.swdl);if(!x)return;const cost=100*Math.max(1,swdKnown(c));if(!confirm('Изучить «'+x.n+'» за '+cost+' опыта?'))return;if(!spend(cost,'Техника танца меча: '+x.n))return;mgAddTo(c,x);save();renderSheet();toast('Изучено: '+x.n);});}
 
 /* ===================== СКВЕРНА, НЕДУГИ, ПСИХИКА · МЕЖДУ ПРИКЛЮЧЕНИЯМИ · ПОМОЩЬ ВЕДУЩЕГО ===================== */
 /* быстрая проверка без окна броска: навык (или характеристика) + модификатор */
@@ -3229,6 +3262,7 @@ function gmSections(){const r=R();const S=[];const add=(id,ic,t,body,tags)=>S.pu
  add('status','👑','Статус и лоск','<table class="ht gmt"><tr><th>Статус</th><th>Расходы в день</th></tr>'+[['Медный 2','1 пенни'],['Медный 4','2 пенни'],['Серебряный 2','1 шиллинг'],['Серебряный 4','2 шиллинга'],['Золотой 2','1 крона']].map(x=>'<tr><td>'+x[0]+'</td><td>'+x[1]+'</td></tr>').join('')+'</table>'+r.statusRules.map(g=>'<p><b>'+E(g[0])+'.</b> '+E(g[1])+'</p>').join(''),'статус сословие положение лоск расходы');
  add('reik','🏰','Рейкланд',r.reikland.map((g,i)=>'<p'+(i===0?' class="note warnn"':'')+'><b>'+E(g[0])+'.</b> '+E(g[1])+'</p>').join(''),'рейкланд альтдорф провинция');
  add('intr','🕸','Интриги (для любого двора)',inRules()+'<p><button class="btn s" id="gin-lev">🎲 Рычаг давления (1d100)</button> <span id="gin-out"></span></p>','интрига двор убеждение рычаг повестка');
+ add('swd','⚔','Путь меча (домашнее правило)','<p><b>Кто:</b> высшие и лесные эльфы любой карьеры, с разрешения ведущего. Галочка — при создании героя (шаг навыков) или в листе, вкладка «Магия и вера».</p><p><b>Цена:</b> один навык текущей карьеры заменяется навыком <b>«Путь меча»</b> (ББ); шаги в старом навыке остаются, но он больше не карьерный. Техники танца меча — как заклинания, <b>100 опыта × число известных</b>; ритуал очищения даётся сразу.</p><p><b>Проверка техники:</b> «Путь меча» (у Мастеров меча Хоэта по книге — Рукопашный бой (двуручное)). Провал с дублем — <b>слабая магическая отдача</b>. Доспех не мешает. Где ведущий применяет «Неспокойные ветра», бросок за Ветер клинка (его цвет), модификатор идёт к Пути меча.</p><p><b>Клинок обязателен и настраивается:</b> резонирует только свой. Новый или чужой — неделя ежедневных медитаций с ритуалом очищения, затем Путь меча (+20); провал — ещё неделя.</p><table class="ht"><tr><th></th><th>Клинок итилмара (высшие)</th><th>Клинки Лоэка (лесные)</th></tr><tr><td>Вид</td><td>двуручный, изогнут как сабля, ровный холодный свет</td><td>одноручный, гибкий, узор древесины, свет дрожит как листва</td></tr><tr><td>Урон</td><td>+РС+5</td><td>+РС+4 (каждый)</td></tr><tr><td>Свойства</td><td>Разрубающее, Прочное (2), Красивое</td><td>Быстрое, Красивое</td></tr><tr><td>Особое</td><td>ломает защиту, почти не ломается</td><td>второй докупается; пара — +1 УУ к Пути меча; удар второй рукой −20 без «Двурукости»</td></tr></table>','путь меча танец меча эльф клинок итилмар лоэк техники');
  add('shop','⚖','Общий рынок (книга правил)',shopHtml(),'рынок товар цена снаряжение купить лавка');
  add('goods','🍃','Эльфийский рынок',goodsHtml()+'<h4>Оружие и броня асуров</h4><p class="mut">'+E(r.elfGearRule||'')+'</p>','травы эльфы зачарованные вещи');
  add('items','🔮','Магические предметы (Архивы II)','<button class="btn" id="mi-go">🎲 Случайный магический предмет</button><div id="mi-out" class="note" style="'+(H.mio?'':'display:none')+'">'+(H.mio||'')+'</div><details class="gdet"><summary>Все правила и таблицы (стр. 51–67)</summary>'+mdHtml(r.itemsMd,'it')+'</details>','магический предмет артефакт причуда проклятие оружие кольцо свиток');
