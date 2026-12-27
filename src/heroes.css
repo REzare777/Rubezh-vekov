@@ -517,4 +517,7 @@ html[data-th=bret] h1:before{content:"⚜ "}html[data-th=elf] h1:before{content:
 .tt{border-bottom:1px dotted currentColor;cursor:help}
 #ttip{position:fixed;z-index:5000;display:none;max-width:360px;background:#f3e8cc;color:#2b1c11;border:1px solid #8a6a1f;border-radius:6px;padding:8px 10px;font:13.5px/1.4 "EB Garamond",Georgia,serif;box-shadow:0 6px 22px rgba(0,0,0,.55);pointer-events:none}
 #ttip b{font-size:15px;color:#6e1a10}#ttip span{color:#7a6040;font-size:12px}#ttip .tt2{color:#5a4a30;font-size:12.5px;font-style:italic;margin:2px 0 3px}
+#gtr label{display:inline-flex;align-items:center;gap:5px;text-transform:none;letter-spacing:0;font-size:14px;margin:0;color:inherit}
+#gtr input[type=checkbox],#gtr input[type=radio]{width:auto;margin:0}
+#gtr select,#gtr input[type=number]{width:auto;max-width:280px;display:inline-block}
 </style>
