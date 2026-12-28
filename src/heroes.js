@@ -215,17 +215,17 @@ function levelDone(c){const k=career(c);if(!k)return false;const L=c.level||1,ne
 function shell(){
  if(q('heroes'))return;
  const rail=document.createElement('div');rail.id='rail';
- rail.innerHTML='<button id="r-map" class="on" title="Карта мира">🗺<small>Карта</small></button><button id="r-her" title="Книга героев">⚔<small>Герои</small></button><button id="r-mag" title="Книга магии: заклинания и молитвы">📖<small>Магия</small></button><button id="r-cal" title="Календарь кампании">📅<small>Календарь</small></button><button id="r-chr" title="Хроника Империи: события, императоры, земли, изобретения">📜<small>Хроника</small></button><button id="r-best" title="Бестиарий (пароль мастера)">🐺<small>Бестиарий</small></button><button id="r-qst" title="Задания и сюжетные арки (пароль мастера)">🧭<small>Задания</small></button><button id="r-gmh" title="Помощь и закладки ведущего (пароль мастера)">🗝<small>Ведущий</small></button><span class="rsp"></span><button id="r-ui" title="Настройки: масштаб и стиль оформления">⚙<small>Настройки</small></button>';
+ rail.innerHTML='<button id="r-map" class="on" title="Карта мира">🗺<small>Карта</small></button><button id="r-her" title="Книга героев">⚔<small>Герои</small></button><button id="r-mag" title="Книга магии: заклинания и молитвы">📖<small>Магия</small></button><button id="r-shop" title="Магазин: товары, оружие, доспехи и их свойства">🛒<small>Магазин</small></button><button id="r-cal" title="Календарь кампании">📅<small>Календарь</small></button><button id="r-chr" title="Хроника Империи: события, императоры, земли, изобретения">📜<small>Хроника</small></button><button id="r-best" title="Бестиарий (пароль мастера)">🐺<small>Бестиарий</small></button><button id="r-qst" title="Задания и сюжетные арки (пароль мастера)">🧭<small>Задания</small></button><button id="r-gmh" title="Помощь и закладки ведущего (пароль мастера)">🗝<small>Ведущий</small></button><span class="rsp"></span><button id="r-ui" title="Настройки: масштаб и стиль оформления">⚙<small>Настройки</small></button>';
  const app=q('app');app.insertBefore(rail,app.firstChild);
  const h=document.createElement('div');h.id='heroes';h.innerHTML='<div class="hz" id="hz"></div>';document.body.appendChild(h);
  const t=document.createElement('div');t.id='htoast';document.body.appendChild(t);
- q('r-map').onclick=()=>show(false);q('r-her').onclick=()=>{if(['best','bestlock','magic','gmh','gmhlock','cal','chron','quest','questlock'].includes(H.view))H.view='list';show(true);};q('r-qst').onclick=()=>showQuests();q('r-gmh').onclick=()=>showGMH();q('r-mag').onclick=()=>showMagic();q('r-cal').onclick=()=>showCal();q('r-chr').onclick=()=>showChron();q('r-best').onclick=()=>showBest();
+ q('r-map').onclick=()=>show(false);q('r-her').onclick=()=>{if(['best','bestlock','magic','gmh','gmhlock','cal','chron','quest','questlock','shop'].includes(H.view))H.view='list';show(true);};q('r-qst').onclick=()=>showQuests();q('r-gmh').onclick=()=>showGMH();q('r-mag').onclick=()=>showMagic();q('r-shop').onclick=()=>showShop();q('r-cal').onclick=()=>showCal();q('r-chr').onclick=()=>showChron();q('r-best').onclick=()=>showBest();
  const THEMES=[['emp','Имперский',['#2b2118','#efe2c4','#8e2116','#a5782c']],['bret','Бретонский',['#141b30','#f2ead8','#9b1c2c','#c39a3a']],['elf','Эльфийский',['#10201f','#f4f7f2','#1d6b74','#7fb7b0']],['dwarf','Гномий',['#1f1913','#e6d9bd','#8a3b12','#b8743a']],['kislev','Кислевский',['#17202a','#f5f7f9','#a3202a','#8fa9c0']]];
  /* подписи и значки левой панели и заголовки разделов в каждом стиле */
- const TH_RAIL={bret:{'r-map':['🗺','Земли'],'r-her':['⚜','Рыцари'],'r-mag':['✨','Чары'],'r-cal':['📅','Сезоны'],'r-chr':['📜','Летопись'],'r-best':['🐉','Чудища'],'r-qst':['🛡','Обеты'],'r-gmh':['🗝','Сенешаль'],'r-ui':['⚙','Настройки']},
-  elf:{'r-map':['🧭','Атлас'],'r-her':['🏹','Странники'],'r-mag':['✦','Ветра'],'r-cal':['🌙','Звёзды'],'r-chr':['📜','Анналы'],'r-best':['🦉','Твари'],'r-qst':['🌿','Пути'],'r-gmh':['👁','Хранитель'],'r-ui':['✧','Настройки']},
-  dwarf:{'r-map':['⛰','Караки'],'r-her':['⚒','Родичи'],'r-mag':['ᚱ','Руны'],'r-cal':['❄','Зимы'],'r-chr':['📜','Предки'],'r-best':['📕','Обиды'],'r-qst':['⚖','Клятвы'],'r-gmh':['🔥','Рунный жрец'],'r-ui':['⚙','Настройки']},
-  kislev:{'r-map':['🗺','Земли'],'r-her':['🐻','Богатыри'],'r-mag':['❄','Ворожба'],'r-cal':['📅','Сезоны'],'r-chr':['📜','Былины'],'r-best':['🐺','Нечисть'],'r-qst':['🪓','Наказы'],'r-gmh':['🗝','Атаман'],'r-ui':['⚙','Настройки']}};
+ const TH_RAIL={bret:{'r-map':['🗺','Земли'],'r-her':['⚜','Рыцари'],'r-mag':['✨','Чары'],'r-shop':['⚖','Ярмарка'],'r-cal':['📅','Сезоны'],'r-chr':['📜','Летопись'],'r-best':['🐉','Чудища'],'r-qst':['🛡','Обеты'],'r-gmh':['🗝','Сенешаль'],'r-ui':['⚙','Настройки']},
+  elf:{'r-map':['🧭','Атлас'],'r-her':['🏹','Странники'],'r-mag':['✦','Ветра'],'r-shop':['💠','Торг'],'r-cal':['🌙','Звёзды'],'r-chr':['📜','Анналы'],'r-best':['🦉','Твари'],'r-qst':['🌿','Пути'],'r-gmh':['👁','Хранитель'],'r-ui':['✧','Настройки']},
+  dwarf:{'r-map':['⛰','Караки'],'r-her':['⚒','Родичи'],'r-mag':['ᚱ','Руны'],'r-shop':['⚖','Торжище'],'r-cal':['❄','Зимы'],'r-chr':['📜','Предки'],'r-best':['📕','Обиды'],'r-qst':['⚖','Клятвы'],'r-gmh':['🔥','Рунный жрец'],'r-ui':['⚙','Настройки']},
+  kislev:{'r-map':['🗺','Земли'],'r-her':['🐻','Богатыри'],'r-mag':['❄','Ворожба'],'r-shop':['🛒','Базар'],'r-cal':['📅','Сезоны'],'r-chr':['📜','Былины'],'r-best':['🐺','Нечисть'],'r-qst':['🪓','Наказы'],'r-gmh':['🗝','Атаман'],'r-ui':['⚙','Настройки']}};
  const TH_H1={bret:{'Книга героев':'Книга рыцарских подвигов','Бестиарий':'Бестиарий чудищ','Книга магии':'Книга чар и молитв','Хроника Империи':'Летопись королевств','Задания':'Обеты и поручения','Календарь':'Сезоны года','Помощь ведущего':'Свиток сенешаля'},
   elf:{'Книга героев':'Свиток странников','Бестиарий':'Перечень тварей','Книга магии':'Свиток Ветров','Хроника Империи':'Анналы младших народов','Задания':'Пути и предначертания','Календарь':'Ход звёзд','Помощь ведущего':'Око хранителя'},
   dwarf:{'Книга героев':'Крон Дави · Книга родичей','Бестиарий':'Даммаз Крон · Книга Обид','Книга магии':'Руны и мольбы','Хроника Империи':'Летопись предков','Задания':'Клятвы и долги','Календарь':'Счёт зим','Помощь ведущего':'Свод рунного жреца'},
@@ -251,13 +251,13 @@ function shell(){
  sb.onclick=()=>document.body.classList.add('sideopen');sg.onclick=()=>document.body.classList.remove('sideopen');
  const det=q('detail');if(det)new MutationObserver(()=>{if(mob()&&det.innerHTML.trim())document.body.classList.add('sideopen');}).observe(det,{childList:true});
  q('map').addEventListener('touchstart',()=>{if(mob())document.body.classList.remove('sideopen');},{passive:true});}
-function railOn(id){['r-map','r-her','r-mag','r-cal','r-chr','r-best','r-qst','r-gmh'].forEach(k=>q(k)&&q(k).classList.toggle('on',k===id));}
+function railOn(id){['r-map','r-her','r-mag','r-shop','r-cal','r-chr','r-best','r-qst','r-gmh'].forEach(k=>q(k)&&q(k).classList.toggle('on',k===id));}
 async function show(on,which){
- document.body.classList.toggle('heroes',on);railOn(!on?'r-map':which==='best'?'r-best':which==='magic'?'r-mag':which==='gmh'?'r-gmh':which==='cal'?'r-cal':which==='chron'?'r-chr':which==='quest'?'r-qst':'r-her');H.rulesOK=false;
+ document.body.classList.toggle('heroes',on);railOn(!on?'r-map':which==='shop'?'r-shop':which==='best'?'r-best':which==='magic'?'r-mag':which==='gmh'?'r-gmh':which==='cal'?'r-cal':which==='chron'?'r-chr':which==='quest'?'r-qst':'r-her');H.rulesOK=false;
  if(!on){setTimeout(()=>{try{map.invalidateSize();}catch(e){}},50);return;}
  q('hz').innerHTML='<div class="hbar"><h1>Книга героев</h1></div><p class="hst">Открываю книгу…</p>';
  try{await loadRules();H.rulesOK=true;}catch(e){q('hz').innerHTML='<div class="hbar"><h1>Книга героев</h1></div><div class="parch">Сначала войди паролем группы — правила и листы закрыты так же, как карты.</div>';return;}
- await cloudInit();H.view=which==='best'?'bestwait':which==='magic'?'magicwait':which==='cal'?'calwait':which==='chron'?'chronwait':which==='quest'?'questwait':(H.view==='sheet'&&H.cur)||H.view==='gm'?H.view:'list';await refresh();if(H.view==='sheet')renderSheet();
+ await cloudInit();H.view=which==='shop'?'shopwait':which==='best'?'bestwait':which==='magic'?'magicwait':which==='cal'?'calwait':which==='chron'?'chronwait':which==='quest'?'questwait':(H.view==='sheet'&&H.cur)||H.view==='gm'?H.view:'list';await refresh();if(H.view==='sheet')renderSheet();
  clearInterval(H.poll);H.poll=setInterval(()=>{if(document.body.classList.contains('heroes')&&H.mode==='cloud')remoteChanged();},8000);}
 function bar(extra){
  const st=H.mode==='cloud'?('☁ Общая книга'+(H.role==='gm'?' · мастер':'')):H.mode==='join'?'🔑 Не подключено':'⚠ Только этот браузер';
@@ -754,7 +754,7 @@ shell();setTimeout(()=>{try{map.invalidateSize();}catch(e){}},100);
 window.RV_HEROES_JOIN=joinCloud;
 document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#h-acc')){e.preventDefault();accMenu();}});
 /* ===== подсказки талантов при наведении: любое упоминание таланта в Книге героев и окнах ===== */
-(function(){let RX=null,MAP=null;const SKIP=/^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|H1|CODE)$/;
+(function(){let RX=null,MAP=null;const SKIP=/^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|H1|CODE|TH)$/;
  function build(){const r=R&&R();if(!r||!r.talents)return false;MAP={};Object.keys(r.talents).forEach(n=>{MAP[lc(n)]=n;});
   const names=Object.keys(r.talents).filter(n=>n.length>3).sort((a,b)=>b.length-a.length).map(n=>n.replace(/[.*+?^${}()|[\]\\!]/g,'\\$&'));
   RX=new RegExp('(^|[^а-яёa-z])('+names.join('|')+')(?![а-яёa-z])','gi');return true;}
