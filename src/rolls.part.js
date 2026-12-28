@@ -44,7 +44,7 @@ const isRanged=w=>!!w&&(w.ranged||/^(\d|РС\s*[×x]|РС$)/.test(String(w.reach
 function drawRoll(){const c=RL.c,r=R();let box=q('rollbox');if(!box){box=document.createElement('div');box.id='rollbox';document.body.appendChild(box);}
  box.className='rollwrap';
  if(RL.res){box.innerHTML='<div class="parch rolld">'+rollResultHtml()+'</div>';bindResult();return;}
- const tabs=[['char','Характеристика'],['skill','Навык'],['attack','Атака оружием'],['custom','Свой бросок']];
+ const tabs=[['char','Характеристика'],['skill','Навык'],['attack','Атака оружием'],['custom','Свой бросок d100'],['dice','🎲 Кубы (1d10, 2d6…)']];
  let h='<div class="parch rolld"><button class="rm" id="rl-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:26px">'+(RL.action?E(RL.action):'Бросок')+'</h2>';
  {const na=CONDS.filter(d=>d.noact&&condN(c,d.k));if(na.length)h+='<div class="note warnn" style="margin:4px 0 8px">'+na.map(d=>d.ic+' <b>'+E(d.n)+':</b> '+E(d.noact)).join('<br>')+'</div>';}
  h+=mgPanel();if(!mgMode())h+='<div class="rtabs">'+tabs.map(t=>'<span class="opt'+(RL.kind===t[0]?' on':'')+'" data-rk="'+t[0]+'">'+t[1]+'</span>').join('')+'</div>';
@@ -69,7 +69,7 @@ function drawRoll(){const c=RL.c,r=R();let box=q('rollbox');if(!box){box=documen
 function bindRoll(){const box=q('rollbox'),c=RL.c;
  q('rl-x').onclick=()=>box.remove();box.onclick=e=>{if(e.target===box)box.remove();};
  bindOpp();
- box.querySelectorAll('[data-rk]').forEach(e=>e.onclick=()=>{RL.kind=e.dataset.rk;RL.sel=null;RL.opp=null;if(RL.kind==='attack'&&RL.weapon==null&&(c.weapons||[]).length)RL.weapon=0;drawRoll();});
+ box.querySelectorAll('[data-rk]').forEach(e=>e.onclick=()=>{if(e.dataset.rk==='dice'){openDice(c);return;}RL.kind=e.dataset.rk;RL.sel=null;RL.opp=null;if(RL.kind==='attack'&&RL.weapon==null&&(c.weapons||[]).length)RL.weapon=0;drawRoll();});
  box.querySelectorAll('[data-rs]').forEach(e=>e.onclick=()=>{RL.sel=RL.kind==='char'?+e.dataset.rs:e.dataset.rs;drawRoll();});
  box.querySelectorAll('[data-rw]').forEach(e=>e.onclick=()=>{RL.weapon=+e.dataset.rw;RL.opp=null;drawRoll();});
  box.querySelectorAll('[data-tz]').forEach(e=>e.onclick=()=>{RL.tsize=e.dataset.tz;drawRoll();});
