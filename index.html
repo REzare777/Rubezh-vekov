@@ -183,7 +183,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=076cbe1c"></script>
+<script id="mapdata" src="data.js?v=c7c2a436"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -1861,7 +1861,7 @@ function rollModsList(){const c=RL.c,r=R(),out=[];
  if((c.advantage||0)>0&&(RL.kind==='attack'||RL.combat))out.push({k:'adv',label:'Преимущество ×'+c.advantage,v:10*c.advantage,on:RL.adv});
  if(RL.kind==='skill'&&/^(Рукопашный бой|Уклонение)/.test(String(RL.sel||'')))out.push({k:'gd',label:'🛡 Ушёл в защиту (стр. 155)',v:20,on:RL.mods.gd!=null?RL.mods.gd:!!c.guard});
  if(RL.kind==='attack'&&(c.weapons||[])[RL.weapon]&&isRanged(c.weapons[RL.weapon]))out.push({k:'sm',label:'Цель сцепилась в ближнем бою (стр. 159)',v:-20,on:!!RL.mods.sm});
- if(RL.kind==='attack'){const w1=(c.weapons||[])[RL.weapon];if(w1&&!isRanged(w1)){if(c.closeIn&&!/корот|компакт/i.test(w1.reach||''))out.push({k:'cin',label:'⚠ Накоротке: «'+(w1.name||'оружие')+'» длиннее короткого — считается импровизированным (урон +РС+1, «Щадящее»: КБ цели вдвое больше)',v:0,on:true,lock:true});out.push({k:'wlen',label:'Оружие противника длиннее (доп. правило «Длина оружия»)',v:-10,on:!!RL.mods.wlen});}}
+ if(RL.kind==='attack'){const w1=(c.weapons||[])[RL.weapon];if(w1&&!isRanged(w1)){if(c.closeIn&&!/корот|компакт/i.test(w1.reach||''))out.push({k:'cin',label:'⚠ Накоротке: «'+(w1.name||'оружие')+'» длиннее короткого — считается импровизированным (урон +РС+1, «Щадящее»: КБ цели вдвое больше)',v:0,on:true,lock:true});out.push({k:'wlen',label:'Оружие противника длиннее (доп. правило «Длина оружия»)',v:-10,on:!!RL.mods.wlen});out.push({k:'out2',label:'Численный перевес: двое на одного (+20, с. 162)',v:20,on:!!RL.mods.out2&&!RL.mods.out3});out.push({k:'out3',label:'Численный перевес: трое и больше на одного (+40, с. 162)',v:40,on:!!RL.mods.out3});}}
  if(RL.kind==='attack'&&c.aim&&(c.weapons||[])[RL.weapon]&&isRanged(c.weapons[RL.weapon]))out.push({k:'aim',label:'Прицелился заранее',v:20,on:RL.mods.aim!==false,once:true});
  if(RL.kind==='attack'){const w0=(c.weapons||[])[RL.weapon];if(w0&&isRanged(w0)&&skillKey(c,weaponSkill(w0))&&/меткое/.test(lc(w0.q||'')))out.push({k:'qacc',label:'«Меткое» оружие',v:10,on:true,lock:true});}
  if(RL.kind==='attack'&&RL.tsize==='L'&&heroSize(c)!=='L')out.push({k:'tL',label:'Цель крупная (огр): по ней легче попасть',v:10,on:true,lock:true});
