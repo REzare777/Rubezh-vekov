@@ -251,7 +251,7 @@ function mgLearnCost(c,s){const t=mgRowT(s),sch=mgRowSch(s)||'',known=(c.spells|
  return null;}
 
 /* ---------- Путь меча (домашнее правило кампании) ---------- */
-function swdBlades(c){const n=c.swd?SWD_B[c.swd.trad]:'Двуручный меч Хоэта';return (c.weapons||[]).filter(w=>lc(w.name||'').startsWith(lc(n))).length;}
+function swdBlades(c){const n=c.swd?SWD_B[c.swd.trad]:'Двуручный меч Хоэта';return (c.weapons||[]).filter(w=>lc(w.name||'').startsWith(lc(n))||lc(w.base||'')===lc(n)).length;}
 function swdGate(c){if(c.swd){if(!c.swd.ok)return 'Путь меча ждёт разрешения мастера';if(!c.swd.tuned)return 'Клинок не настроен — сначала неделя настройки';if(!swdBlades(c))return 'Нужен '+SWD_B[c.swd.trad]+' в оружии героя';return '';}
  if(talLvl(c,'Танец меча')){if(!swdBlades(c))return 'Нужен Двуручный меч Хоэта в оружии героя';return '';}return 'Техники танца меча доступны только с талантом «Танец меча» или по Пути меча';}
 function swdKnown(c){return (c.spells||[]).filter(s=>mgRowSpell(s).sch==='Техники танца меча').length;}
