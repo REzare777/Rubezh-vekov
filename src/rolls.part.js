@@ -41,7 +41,7 @@ function rollModsList(){const c=RL.c,r=R(),out=[];
  if((c.advantage||0)>0&&(RL.kind==='attack'||RL.combat))out.push({k:'adv',label:'Преимущество ×'+c.advantage,v:10*c.advantage,on:RL.adv});
  if(RL.kind==='skill'&&/^(Рукопашный бой|Уклонение)/.test(String(RL.sel||'')))out.push({k:'gd',label:'🛡 Ушёл в защиту (стр. 155)',v:20,on:RL.mods.gd!=null?RL.mods.gd:!!c.guard});
  if(RL.kind==='attack'&&(c.weapons||[])[RL.weapon]&&isRanged(c.weapons[RL.weapon]))out.push({k:'sm',label:'Цель сцепилась в ближнем бою (стр. 159)',v:-20,on:!!RL.mods.sm});
- if(RL.kind==='attack'){const w1=(c.weapons||[])[RL.weapon];if(w1&&!isRanged(w1)){if(c.closeIn&&!/корот|компакт/i.test(w1.reach||''))out.push({k:'cin',label:'⚠ Накоротке: «'+(w1.name||'оружие')+'» длиннее короткого — считается импровизированным (урон +РС+1, «Щадящее»: КБ цели вдвое больше)',v:0,on:true,lock:true});out.push({k:'gl',label:'Цель в клинче, у неё меньше Преимуществ, чем у её противника (с. 163)',v:20,on:!!RL.mods.gl&&!RL.mods.gm});out.push({k:'gm',label:'Цель в клинче, у неё больше Преимуществ, чем у её противника (с. 163)',v:10,on:!!RL.mods.gm});out.push({k:'wlen',label:'Оружие противника длиннее (доп. правило «Длина оружия»)',v:-10,on:!!RL.mods.wlen});out.push({k:'out2',label:'Численный перевес: двое на одного (+20, с. 162)',v:20,on:!!RL.mods.out2&&!RL.mods.out3});out.push({k:'out3',label:'Численный перевес: трое и больше на одного (+40, с. 162)',v:40,on:!!RL.mods.out3});}}
+ if(RL.kind==='attack'){const w1=(c.weapons||[])[RL.weapon];if(w1&&!isRanged(w1)){if(c.closeIn&&!/корот|компакт/i.test(w1.reach||''))out.push({k:'cin',label:'⚠ Накоротке: «'+(w1.name||'оружие')+'» длиннее короткого — считается импровизированным (урон +РС+1, «Щадящее»: КБ цели вдвое больше)',v:0,on:true,lock:true});out.push({k:'gl',label:'Цель в клинче, у неё меньше Преимуществ, чем у её противника (с. 163)',v:20,on:!!RL.mods.gl&&!RL.mods.gm});out.push({k:'gm',label:'Цель в клинче, у неё больше Преимуществ, чем у её противника (с. 163)',v:10,on:!!RL.mods.gm});}}
  if(RL.kind==='attack'&&c.aim&&(c.weapons||[])[RL.weapon]&&isRanged(c.weapons[RL.weapon]))out.push({k:'aim',label:'Прицелился заранее',v:20,on:RL.mods.aim!==false,once:true});
  if(RL.kind==='attack'){const w0=(c.weapons||[])[RL.weapon];if(w0&&isRanged(w0)&&skillKey(c,weaponSkill(w0))&&/меткое/.test(lc(w0.q||'')))out.push({k:'qacc',label:'«Меткое» оружие',v:10,on:true,lock:true});}
  if(RL.kind==='attack'&&RL.tsize==='L'&&heroSize(c)!=='L')out.push({k:'tL',label:'Цель крупная (огр): по ней легче попасть',v:10,on:true,lock:true});
@@ -49,6 +49,8 @@ function rollModsList(){const c=RL.c,r=R(),out=[];
   if(isOgre(c)){if(/^(Обаяние|Сплетничество|Торговля|Подкуп)/.test(sn))out.push({k:'o1',label:'Огр-чужак (собеседник его не знает)',v:-10,on:RL.mods.o1!==false});
    if(/^Запугивание/.test(sn))out.push({k:'o2',label:'Огр пугает одним видом',v:10,on:RL.mods.o2!==false});
    if(/^Скрытность/.test(sn))out.push({k:'o3',label:'Огру не спрятаться (город, толпа)',v:-20,on:RL.mods.o3!==false});}
+  if(/^Рукопашный бой/.test(sn)){out.push({k:'qdef',label:'Защищаюсь оружием с достоинством «Защитное» (+1 УУ)',v:0,sl:1,on:!!RL.mods.qdef});out.push({k:'qfast',label:'Меня атакуют «Быстрым» оружием, а у моего его нет (−10)',v:-10,on:!!RL.mods.qfast});}
+  if(/^(Рукопашный бой|Уклонение)/.test(sn))out.push({k:'qslow',label:'Меня атакуют «Медленным» оружием (+1 УУ при защите)',v:0,sl:1,on:!!RL.mods.qslow});
   if(/^Рукопашный бой/.test(sn)&&heroSize(c)!=='L')out.push({k:'dL',label:'Защищаюсь от огра (крупного)',v:0,sl:heroSize(c)==='S'?-4:-2,on:!!RL.mods.dL});}
  mgModsAdd(out);condMods(c,out);talMods(out);
  r.combatMods.forEach((m,i)=>{if(RL.mods['c'+i])out.push({k:'c'+i,label:m[1],v:m[0],on:true});});
@@ -129,7 +131,7 @@ function doRoll(){const c=RL.c,r=R();const base0=rollTargetBase();if(base0==null
  res.ok=win;if(dbl&&!(attack&&!opp)){res.dS=ok;res.dF=!ok;}
  res.out=attack?(win?(res.crit?'Удачное попадание!':'Попадание'):(res.fumble?'Неудачный промах!':opp?(opp.win===null?'Ничья':'Удар отражён'):'Промах'))
   :opp?(opp.win===true?'Победа во встречной проверке':opp.win===false?'Поражение во встречной проверке':'Ничья'):outcomeLabel(ok?Math.max(0,sl):Math.min(-1,sl));
- if(!attack&&dbl&&!mgMode())res.out+=ok?' · невероятный успех ✦':' · ужасающий провал ✖';
+ if(!attack&&dbl&&!mgMode())res.out+=ok?' · дубль: невероятный успех ✦ (доп. правило, с. 153)':' · дубль: ужасающий провал ✖ (доп. правило, с. 153)';
  if(mgMode())mgResolve(res);
  RL.res=res;sendDiscord(c,res);(c.rolls=c.rolls||[]).unshift({t:Date.now(),w:res.what,d,T,sl,ok:win,o:res.out+(opp?' (vs '+opp.name+')':'')+(res.hit?' · '+res.hit.z:'')+(res.dmg!=null&&win?' · урон '+res.dmg:'')});c.rolls=c.rolls.slice(0,40);svc(c);
  drawRoll();}

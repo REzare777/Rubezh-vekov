@@ -183,7 +183,7 @@ path.leaflet-interactive:focus,.leaflet-interactive:focus{outline:none}
 </div>
 </div>
 <script src="lib/leaflet.js"></script>
-<script id="mapdata" src="data.js?v=f28c0526"></script>
+<script id="mapdata" src="data.js?v=e32d05d0"></script>
 <script id="appjs">
 const PUB=window.MAPDATA,SECRET=window.MAPSECRET||null;
 let D=PUB,GM=false,KEY=null,SALT=null;
@@ -1089,7 +1089,7 @@ async function loadRules(){
  if(H.rules)return H.rules;
  const k=window.GKEY_GET?window.GKEY_GET():null;
  if(!k)throw new Error('nokey');
- const buf=new Uint8Array(await (await fetch('maps/rules-a8837ee3c8.bin')).arrayBuffer());
+ const buf=new Uint8Array(await (await fetch('maps/rules-348ab731a8.bin')).arrayBuffer());
  const key=await crypto.subtle.importKey('raw',ub64u(k),'AES-GCM',false,['decrypt']);
  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
  H.rules=JSON.parse(new TextDecoder().decode(pt));
@@ -1300,12 +1300,13 @@ function consName(n){return String(n||'').replace(/\s*[×x]\s*\d+\s*$/i,'').trim
 function consCount(n){const m=String(n||'').match(/[×x]\s*(\d+)\s*$/i);return m?+m[1]:1;}
 function consRef(t){const L=(R().shop||[]).filter(x=>CONS_CAT.includes(x.t)).map(x=>({name:x.n,x}));const r=bookRef(L,consName(t.base))||bookRef(L,consName(t.name));if(r&&!t.base)t.base=r.x.n;return r?r.x:null;}
 const CONS_FX={
- 'Целебное снадобье':c=>{const w=c.wounds==null?maxWounds(c):c.wounds,mw=maxWounds(c),tb=B(chVal(c,3));if(w<=0)return {msg:'не подействовало: снадобье работает только при здоровье выше 0'};const nw=Math.min(mw,w+tb);c.wounds=nw;return {msg:'+'+(nw-w)+' здоровья (рейтинг Выносливости '+tb+') → '+nw+' из '+mw+'. Не больше одного за сцену.'};},
+ 'Целебное снадобье':c=>{if(c.healDrT&&Date.now()-c.healDrT<20*60000&&!confirm('По правилам — не больше одного целебного снадобья за сцену, а это уже второе за 20 минут. Это новая сцена?'))return {msg:'не выпито: одно снадобье за сцену',keep:true};c.healDrT=Date.now();const w=c.wounds==null?maxWounds(c):c.wounds,mw=maxWounds(c),tb=B(chVal(c,3));if(w<=0)return {msg:'не подействовало: снадобье работает только при здоровье выше 0'};const nw=Math.min(mw,w+tb);c.wounds=nw;return {msg:'+'+(nw-w)+' здоровья (рейтинг Выносливости '+tb+') → '+nw+' из '+mw+'. Не больше одного за сцену.'};},
  'Бодрящее снадобье':c=>{const n=condN(c,'fatig');if(n)condSet(c,'fatig',0,true);return {msg:n?'снято «Устал» ×'+n:'усталости не было — снадобье потрачено зря'};},
  'Факсторилл':c=>{const n=condN(c,'bleed');if(n)condSet(c,'bleed',0,true);return {msg:n?'снято «Истекает кровью» ×'+n+(condN(c,'fatig')?' (после кровотечения — «Устал»)':''):'кровотечения не было'};},
  'Сальворт':c=>{const n=condN(c,'stun');if(n)condSet(c,'stun',n-1,true);return {msg:n?'снято 1 «Ошеломлён»'+(n>1?' (осталось '+(n-1)+')':''):'ошеломления не было'};}
 };
 function consApply(c,i){const t=c.trappings[i];if(!t)return;const ref=consRef(t);if(!ref)return;vitFlush(c);const key=ref.n.replace(/\s*\(ультуан\)$/,'');const fx=CONS_FX[key],fd=FXDEF[key];let res;if(fx)res=fx(c);else if(fd){const f=fxAdd(c,{k:key,n:ref.n.replace(/\s*\(ультуан\)$/,''),dur:fd.dur,ch:fd.ch,move:fd.move,moveHalf:fd.moveHalf,wmax:fd.wmax,tal:fd.tal?fd.tal.slice():undefined,tests:fd.tests,skills:fd.skills,note:fd.note});const sm=fd.start?fd.start(c,f):'';res={msg:'действует '+f.durR+'. '+[sm,fxDesc(f)].filter(Boolean).join(' · ')+' Когда пройдёт — «✓ закончилось» во вкладке «Состояния».'};}else res={msg:(ref.t==='Наркотики и яды'?'применено. ':'принято. ')+(ref.d||'')};
+ if(res.keep){toast(res.msg);return;}
  const k=consCount(t.name);if(k>1)t.name=consName(t.name)+(k-1>1?' ×'+(k-1):'');else c.trappings.splice(i,1);
  logEvent(c,'🧪 '+(c.name||'Герой')+' — '+consName(t.name),res.msg+(k>1?' (осталось '+(k-1)+')':''),0x3a7a5a);vitBase(c);save();renderSheet();toast(consName(t.name)+': '+res.msg);}
 function wBase(w){return (w&&(w.base||w.name))||'';}
@@ -1797,7 +1798,7 @@ function bindSheet(){const c=H.cur,r=R(),S=q('sheet');
  if(q('s-del'))q('s-del').onclick=async()=>{const nm=(c.name||'').trim(),a=prompt((H.mode==='cloud'?'Герой исчезнет у всех и уйдёт в корзину мастера (мастер сможет вернуть).\n\n':'')+'Чтобы удалить героя, напиши его имя: '+(nm||'(без имени — оставь поле пустым)'));if(a===null)return;if(a.trim().toLowerCase().replace(/ё/g,'е')!==nm.toLowerCase().replace(/ё/g,'е')){toast('Имя не совпало — герой не удалён');return;}try{await Store().del(c.id);}catch(e){toast('Не удалось удалить: '+(e.message||e));return;}H.cur=null;H.view='list';await refresh();renderList();toast('«'+(nm||'Безымянный')+'» '+(H.mode==='cloud'?'убран в корзину мастера':'удалён'));};
  S.querySelectorAll('[data-f]').forEach(e=>e.oninput=()=>{const f=e.dataset.f;let v=e.value;if(['fate','fortune','resil','resolve','corr','sin','money.g','money.s','money.b'].includes(f))v=+v||0;setPath(c,f,v);save();});
  S.querySelectorAll('[data-ci]').forEach(e=>e.onchange=()=>{c.ch[e.dataset.ci].init=+e.value||0;save();renderSheet();});
- S.querySelectorAll('[data-sa]').forEach(e=>e.onchange=()=>{const sk=e.dataset.sa,a=c.skills[sk]||0,nv=Math.max(0,+e.value||0);if(nv<=a){c.skills[sk]=nv;save();renderSheet();return;}
+ S.querySelectorAll('[data-sa]').forEach(e=>e.onchange=()=>{const sk=e.dataset.sa,a=c.skills[sk]||0,nv=Math.max(0,+e.value||0);if(nv===a)return;if(nv<a){if(!isGM()){toast('Понизить навык может только мастер. Чтобы вернуть опыт за покупку — «↶ Журнал и отмена трат».');renderSheet();return;}c.skills[sk]=nv;(c.log=c.log||[]).push({t:Date.now(),x:0,w:sk+': мастер понизил с '+a+' до '+nv+' (опыт не возвращается)'});save();renderSheet();return;}
   let cost=0;for(let k=a;k<nv;k++)cost+=skillCost(c,sk,k);const inC=skillInCareer(c,sk),what=sk+' +'+(nv-a)+' (с '+a+' до '+nv+')'+(inC?'':', вне карьеры — двойная цена');
   if(isGM()){if(confirm(what+'.\nСписать '+cost+' опыта? ОК — списать, Отмена — выдать бесплатно (решение мастера).')){if(!spend(cost,sk+' +'+(nv-a),{k:'sk',s:sk,n:nv-a})){renderSheet();return;}}}
   else{if(!confirm(what+'.\nЭто стоит '+cost+' опыта (свободно: '+(c.xp.cur||0)+'). Списать?')){renderSheet();return;}if(!spend(cost,sk+' +'+(nv-a),{k:'sk',s:sk,n:nv-a})){renderSheet();return;}}
@@ -1878,7 +1879,7 @@ function careerReq(c,x){if(x.allow&&!(x.allow.includes(c.race)||x.roll[c.race]))
 function offerTrap(c,l,cls){const r=R();let L=[...(l&&l.trappings||[])];if(cls&&r.classTrappings[cls])L=[...r.classTrappings[cls],...L];
  const have=(c.trappings||[]).map(t=>lc(t.name));L=L.filter(t=>!have.includes(lc(t)));if(!L.length)return;
  if(confirm('Снаряжение ступени «'+l.name+'»'+(cls?' и класса «'+cls+'»':'')+':\n• '+L.join('\n• ')+'\n\nПо книге его ещё надо раздобыть — купить, получить от покровителя или в бою. Вписать в имущество сейчас?'))L.forEach(t=>(c.trappings=c.trappings||[]).push({name:t,enc:''}));}
-function careerDlg(){const c=H.cur,r=R(),k=career(c),L=c.level||1,done=levelDone(c);
+function careerDlg(){const c=H.cur,r=R(),k=career(c),L=c.level||1;if(!k){toast('Карьера героя не найдена в правилах — выбери её заново в режиме правки (поле карьеры).');return;}const done=levelDone(c);
  const box=document.createElement('div');box.className='parch';box.style.cssText='position:fixed;z-index:2500;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,92vw);max-height:84vh;overflow:auto';
  let h='<h2>Перемены в карьере</h2><p class="mut">Ступень '+(done?'завершена — переход стоит 100 опыта.':'не завершена — подняться на следующую ступень нельзя, а смена карьеры стоит 200 опыта.')+' Смена класса — ещё +100.</p>';
  const miss=done?[]:levelMissing(c);
@@ -1936,7 +1937,7 @@ function rollModsList(){const c=RL.c,r=R(),out=[];
  if((c.advantage||0)>0&&(RL.kind==='attack'||RL.combat))out.push({k:'adv',label:'Преимущество ×'+c.advantage,v:10*c.advantage,on:RL.adv});
  if(RL.kind==='skill'&&/^(Рукопашный бой|Уклонение)/.test(String(RL.sel||'')))out.push({k:'gd',label:'🛡 Ушёл в защиту (стр. 155)',v:20,on:RL.mods.gd!=null?RL.mods.gd:!!c.guard});
  if(RL.kind==='attack'&&(c.weapons||[])[RL.weapon]&&isRanged(c.weapons[RL.weapon]))out.push({k:'sm',label:'Цель сцепилась в ближнем бою (стр. 159)',v:-20,on:!!RL.mods.sm});
- if(RL.kind==='attack'){const w1=(c.weapons||[])[RL.weapon];if(w1&&!isRanged(w1)){if(c.closeIn&&!/корот|компакт/i.test(w1.reach||''))out.push({k:'cin',label:'⚠ Накоротке: «'+(w1.name||'оружие')+'» длиннее короткого — считается импровизированным (урон +РС+1, «Щадящее»: КБ цели вдвое больше)',v:0,on:true,lock:true});out.push({k:'gl',label:'Цель в клинче, у неё меньше Преимуществ, чем у её противника (с. 163)',v:20,on:!!RL.mods.gl&&!RL.mods.gm});out.push({k:'gm',label:'Цель в клинче, у неё больше Преимуществ, чем у её противника (с. 163)',v:10,on:!!RL.mods.gm});out.push({k:'wlen',label:'Оружие противника длиннее (доп. правило «Длина оружия»)',v:-10,on:!!RL.mods.wlen});out.push({k:'out2',label:'Численный перевес: двое на одного (+20, с. 162)',v:20,on:!!RL.mods.out2&&!RL.mods.out3});out.push({k:'out3',label:'Численный перевес: трое и больше на одного (+40, с. 162)',v:40,on:!!RL.mods.out3});}}
+ if(RL.kind==='attack'){const w1=(c.weapons||[])[RL.weapon];if(w1&&!isRanged(w1)){if(c.closeIn&&!/корот|компакт/i.test(w1.reach||''))out.push({k:'cin',label:'⚠ Накоротке: «'+(w1.name||'оружие')+'» длиннее короткого — считается импровизированным (урон +РС+1, «Щадящее»: КБ цели вдвое больше)',v:0,on:true,lock:true});out.push({k:'gl',label:'Цель в клинче, у неё меньше Преимуществ, чем у её противника (с. 163)',v:20,on:!!RL.mods.gl&&!RL.mods.gm});out.push({k:'gm',label:'Цель в клинче, у неё больше Преимуществ, чем у её противника (с. 163)',v:10,on:!!RL.mods.gm});}}
  if(RL.kind==='attack'&&c.aim&&(c.weapons||[])[RL.weapon]&&isRanged(c.weapons[RL.weapon]))out.push({k:'aim',label:'Прицелился заранее',v:20,on:RL.mods.aim!==false,once:true});
  if(RL.kind==='attack'){const w0=(c.weapons||[])[RL.weapon];if(w0&&isRanged(w0)&&skillKey(c,weaponSkill(w0))&&/меткое/.test(lc(w0.q||'')))out.push({k:'qacc',label:'«Меткое» оружие',v:10,on:true,lock:true});}
  if(RL.kind==='attack'&&RL.tsize==='L'&&heroSize(c)!=='L')out.push({k:'tL',label:'Цель крупная (огр): по ней легче попасть',v:10,on:true,lock:true});
@@ -1944,6 +1945,8 @@ function rollModsList(){const c=RL.c,r=R(),out=[];
   if(isOgre(c)){if(/^(Обаяние|Сплетничество|Торговля|Подкуп)/.test(sn))out.push({k:'o1',label:'Огр-чужак (собеседник его не знает)',v:-10,on:RL.mods.o1!==false});
    if(/^Запугивание/.test(sn))out.push({k:'o2',label:'Огр пугает одним видом',v:10,on:RL.mods.o2!==false});
    if(/^Скрытность/.test(sn))out.push({k:'o3',label:'Огру не спрятаться (город, толпа)',v:-20,on:RL.mods.o3!==false});}
+  if(/^Рукопашный бой/.test(sn)){out.push({k:'qdef',label:'Защищаюсь оружием с достоинством «Защитное» (+1 УУ)',v:0,sl:1,on:!!RL.mods.qdef});out.push({k:'qfast',label:'Меня атакуют «Быстрым» оружием, а у моего его нет (−10)',v:-10,on:!!RL.mods.qfast});}
+  if(/^(Рукопашный бой|Уклонение)/.test(sn))out.push({k:'qslow',label:'Меня атакуют «Медленным» оружием (+1 УУ при защите)',v:0,sl:1,on:!!RL.mods.qslow});
   if(/^Рукопашный бой/.test(sn)&&heroSize(c)!=='L')out.push({k:'dL',label:'Защищаюсь от огра (крупного)',v:0,sl:heroSize(c)==='S'?-4:-2,on:!!RL.mods.dL});}
  mgModsAdd(out);condMods(c,out);talMods(out);
  r.combatMods.forEach((m,i)=>{if(RL.mods['c'+i])out.push({k:'c'+i,label:m[1],v:m[0],on:true});});
@@ -2024,7 +2027,7 @@ function doRoll(){const c=RL.c,r=R();const base0=rollTargetBase();if(base0==null
  res.ok=win;if(dbl&&!(attack&&!opp)){res.dS=ok;res.dF=!ok;}
  res.out=attack?(win?(res.crit?'Удачное попадание!':'Попадание'):(res.fumble?'Неудачный промах!':opp?(opp.win===null?'Ничья':'Удар отражён'):'Промах'))
   :opp?(opp.win===true?'Победа во встречной проверке':opp.win===false?'Поражение во встречной проверке':'Ничья'):outcomeLabel(ok?Math.max(0,sl):Math.min(-1,sl));
- if(!attack&&dbl&&!mgMode())res.out+=ok?' · невероятный успех ✦':' · ужасающий провал ✖';
+ if(!attack&&dbl&&!mgMode())res.out+=ok?' · дубль: невероятный успех ✦ (доп. правило, с. 153)':' · дубль: ужасающий провал ✖ (доп. правило, с. 153)';
  if(mgMode())mgResolve(res);
  RL.res=res;sendDiscord(c,res);(c.rolls=c.rolls||[]).unshift({t:Date.now(),w:res.what,d,T,sl,ok:win,o:res.out+(opp?' (vs '+opp.name+')':'')+(res.hit?' · '+res.hit.z:'')+(res.dmg!=null&&win?' · урон '+res.dmg:'')});c.rolls=c.rolls.slice(0,40);svc(c);
  drawRoll();}
@@ -3569,7 +3572,8 @@ function shopHtml(){const S=shopList(),T=[...new Set(S.map(x=>x.t))];
  return '<p class="mut">Обычные товары, оружие и доспехи по книге правил и дополнениям. Цены базовые. Поиск — в поле ниже.</p>'+tools+'<input id="gshop-q" placeholder="Найти товар…" style="width:100%;margin:6px 0">'+T.map(t=>{const G=S.filter(x=>x.t===t);return '<details class="gdet gshop"><summary>'+E(t)+' <span class="mut">· '+G.length+'</span></summary><table class="ht"><tr><th>Товар</th><th>Цена</th><th>Вес</th><th>Доступность</th><th></th></tr>'+G.map(x=>'<tr><td><b>'+E(x.n)+'</b>'+(x.q&&x.q!=='—'?'<div class="mut" style="font-size:11px">'+E(x.q)+'</div>':'')+(x.x&&x.x.d?'<details style="font-size:12px"><summary class="mut" style="cursor:pointer">описание</summary>'+E(x.x.d)+'</details>':'')+(x.kind==='w'&&x.x?'<details style="font-size:12px"><summary class="mut" style="cursor:pointer">тип: '+E(x.x.group||'—')+'</summary>'+E(wgrpRule(x.x))+'</details>':'')+(x.src&&x.src!=='Книга правил'?'<div class="mut" style="font-size:11px">'+E(x.src)+'</div>':'')+'</td><td class="n">'+shopMoney(x.p)+'</td><td class="n">'+E(x.w||'0')+'</td><td>'+E(x.a||'—')+'</td><td><button class="plus" data-gtk="'+x.k+'" title="Сделка">➜</button></td></tr>').join('')+'</table></details>';}).join('');}
 function gtrState(){const S=shopList(),x=S.find(y=>y.k===H.gtk);if(!x)return null;const Q=H.gtq||[];const ng=Q.filter(q=>GQ.good.includes(q)).length,nb=Q.filter(q=>GQ.bad.includes(q)).length;let a=avIdx(x.a);if(H.gta!=null&&a<0)a=H.gta;
  let p=x.p*Math.pow(2,ng);if(a!==3)p=p/Math.pow(2,nb);let ae=a<0?-1:Math.max(0,Math.min(3,a+ng-nb));const hg=+(H.gth||0);return {x,Q,ng,nb,a,ae,p,hg};}
-function gtrRender(){const o=document.getElementById('gtr-it');if(!o)return;const st=gtrState();if(!st){return;}const {x,Q,ae,p,hg}=st,n=Math.max(1,+(H.gtn||1));
+function gpSave(){try{if(H.gpurse==null)localStorage.removeItem('rv_gpurse');else localStorage.setItem('rv_gpurse',String(H.gpurse));}catch(e){}}
+function gtrRender(){if(H.gpurse===undefined){try{const v=localStorage.getItem('rv_gpurse');H.gpurse=v==null?null:+v;}catch(e){H.gpurse=null;}}const o=document.getElementById('gtr-it');if(!o)return;const st=gtrState();if(!st){return;}const {x,Q,ae,p,hg}=st,n=Math.max(1,+(H.gtn||1));
  const buy=Math.round(p*n*(1-hg/100)),sell=Math.round(p/2*n*(1+hg/100));const heroes=(H.list||[]);
  o.className='';o.innerHTML='<div class="rowx" style="gap:8px;align-items:baseline;flex-wrap:wrap"><b style="font-size:17px">'+E(x.n)+'</b><span class="mut">база '+shopMoney(x.p)+(x.q&&x.q!=='—'?' · '+E(x.q):'')+'</span><button class="rm" id="gtr-x" title="Закрыть">✕</button></div>'
  +(st.a<0?'<p class="mut" style="margin:4px 0">Доступность в данных не указана — выбери: <select id="gtr-av"><option value="">—</option>'+AV.map((v,k)=>'<option value="'+k+'"'+(H.gta===k?' selected':'')+'>'+v+'</option>').join('')+'</select></p>':'')
@@ -3596,18 +3600,18 @@ function gtrBind(){const g=id=>document.getElementById(id);
  if(g('gtr-av'))g('gtr-av').onchange=e=>{H.gta=e.target.value===''?null:+e.target.value;gtrRender();};
  g('gtr-n').onchange=e=>{H.gtn=Math.max(1,+e.target.value||1);gtrRender();};g('gtr-h').onchange=e=>{H.gth=+e.target.value;gtrRender();};
  g('gtr-hero').onchange=e=>{H.gthero=e.target.value;};
- g('gtr-pr').onclick=()=>{const k=H.gsett||'t';H.gpurse=k==='v'?roll(2,10)*12:k==='c'?roll(5,10)*240:roll(2,10)*240;gtrRender();toast('Кошелёк торговца: '+shopMoney(H.gpurse));};
- g('gtr-pe').onclick=()=>{const v=prompt('Сколько денег у торговца? Например: 12 зк 5 ш 3 п (просто число — шиллинги)',H.gpurse==null?'':shopMoney(H.gpurse));if(v==null)return;const t=String(v).toLowerCase().replace(/кр/g,'зк');let p=0,any=false;t.replace(/(\d+)\s*(зк|з|ш|п)?/g,(m,n,u)=>{any=true;p+=(+n)*(u==='зк'||u==='з'?240:u==='п'?1:12);return m;});H.gpurse=any?p:null;gtrRender();};
+ g('gtr-pr').onclick=()=>{const k=H.gsett||'t';H.gpurse=k==='v'?roll(2,10)*12:k==='c'?roll(5,10)*240:roll(2,10)*240;gpSave();gtrRender();toast('Кошелёк торговца: '+shopMoney(H.gpurse));};
+ g('gtr-pe').onclick=()=>{const v=prompt('Сколько денег у торговца? Например: 12 зк 5 ш 3 п (просто число — шиллинги)',H.gpurse==null?'':shopMoney(H.gpurse));if(v==null)return;const t=String(v).toLowerCase().replace(/кр/g,'зк');let p=0,any=false;t.replace(/(\d+)\s*(зк|з|ш|п)?/g,(m,n,u)=>{any=true;p+=(+n)*(u==='зк'||u==='з'?240:u==='п'?1:12);return m;});H.gpurse=any?p:null;gpSave();gtrRender();};
  g('gtr-av-roll').onclick=()=>gtrRoll('buy');g('gtr-byr').onclick=()=>gtrRoll('sell');
  const hero=()=>{const c=(H.list||[]).find(z=>z.id===H.gthero);if(!c)toast('Выбери героя');return c;};
  const give=(c,pay)=>{const st=gtrState(),n=Math.max(1,+(H.gtn||1)),[k,it]=gtrItem(st);c[k]=c[k]||[];for(let z=0;z<n;z++)c[k].push(Object.assign({},it));if(pay){heroMoneySet(c,heroMoneyP(c)-pay);}return st.x.n+(n>1?' ×'+n:'');};
- g('gtr-buy').onclick=()=>{const c=hero();if(!c)return;const st=gtrState(),n=Math.max(1,+(H.gtn||1)),pay=Math.round(st.p*n*(1-(st.hg||0)/100));if(heroMoneyP(c)<pay){toast('У героя не хватает денег: '+shopMoney(heroMoneyP(c))+' из '+shopMoney(pay));return;}const nm=give(c,pay);if(H.gpurse!=null)H.gpurse+=pay;gtrSave(c,(c.name||'Герой')+' купил: '+nm+' за '+shopMoney(pay));};
+ g('gtr-buy').onclick=()=>{const c=hero();if(!c)return;const st=gtrState(),n=Math.max(1,+(H.gtn||1)),pay=Math.round(st.p*n*(1-(st.hg||0)/100));if(heroMoneyP(c)<pay){toast('У героя не хватает денег: '+shopMoney(heroMoneyP(c))+' из '+shopMoney(pay));return;}const nm=give(c,pay);if(H.gpurse!=null){H.gpurse+=pay;gpSave();}gtrSave(c,(c.name||'Герой')+' купил: '+nm+' за '+shopMoney(pay));};
  g('gtr-give').onclick=()=>{const c=hero();if(!c)return;const nm=give(c,0);gtrSave(c,(c.name||'Герою')+' отдано: '+nm);};
  g('gtr-sell').onclick=()=>{const c=hero();if(!c)return;const st=gtrState(),n=Math.max(1,+(H.gtn||1)),get=Math.round(st.p/2*n*(1+(st.hg||0)/100));
   if(H.gpurse!=null&&H.gpurse<get&&!confirm('У торговца только '+shopMoney(H.gpurse)+', а нужно '+shopMoney(get)+'. Заплатить всё равно?'))return;
   const [k,it]=gtrItem(st),L=c[k]||[],base=st.x.n.toLowerCase();let idx=L.findIndex(z=>String(z.name||'').toLowerCase().startsWith(base));
   let note='';if(idx>=0&&confirm('Убрать «'+L[idx].name+'» из листа героя?')){L.splice(idx,1);note=' (предмет убран из листа)';}
-  heroMoneySet(c,heroMoneyP(c)+get);if(H.gpurse!=null)H.gpurse=Math.max(0,H.gpurse-get);gtrSave(c,(c.name||'Герой')+' получил '+shopMoney(get)+note);};}
+  heroMoneySet(c,heroMoneyP(c)+get);if(H.gpurse!=null){H.gpurse=Math.max(0,H.gpurse-get);gpSave();}gtrSave(c,(c.name||'Герой')+' получил '+shopMoney(get)+note);};}
 function uwBind(){const W=['Акши (Огонь)','Азир (Небеса)','Чамон (Металл)','Гур (Звери)','Гайран (Жизнь)','Хиш (Свет)','Шиш (Смерть)','Ульгу (Тени)'];
  const one=w=>{const v=1+Math.floor(Math.random()*10),m=v===1?'−30':v<=3?'−10':v<=7?'—':v<=9?'+10':'+30',col=v===1?'#8a2a1e':v<=3?'#a0562e':v<=7?'inherit':v<=9?'#3d6b3a':'#1f5f8b';return '<tr><td>'+w+'</td><td class="n">'+v+'</td><td class="n" style="color:'+col+';font-weight:700">'+m+'</td></tr>';};
  document.querySelectorAll('[data-uwr]').forEach(b=>b.onclick=()=>{const k=b.dataset.uwr,L=k==='all'?W:[k],o=document.getElementById('uwr-out');if(!o)return;o.innerHTML='<table class="ht"><tr><th>Ветер</th><th class="n">1d10</th><th class="n">Модификатор</th></tr>'+L.map(one).join('')+'</table><p class="mut" style="font-size:12px">Бросок '+new Date().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})+'</p>';});}
