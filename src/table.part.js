@@ -44,7 +44,7 @@ function endRound(o,X){const m=[];let w=o.wounds==null?X.maxW:o.wounds;
  return m;}
 function heroX(c,rnd){return {TB:B(chVal(c,3)),AP:minAP(c),maxW:maxWounds(c),rnd};}
 H.st=H.st||new Map();
-function heroSave(c){if(!canEdit(c))return;if(c===H.cur)return save();clearTimeout(H.st.get(c.id));H.st.set(c.id,setTimeout(()=>Store().save(c).catch(e=>{if(e.conflict){heroReplace(e.fresh);toast('«'+(c.name||'Герой')+'» только что изменили на другом устройстве — взял свежую версию, повтори изменение');}else toast('Не сохранилось: '+(e.message||e));}),500));}
+function heroSave(c){if(!canEdit(c))return;if(c===H.cur)return save();vitTouch(c);clearTimeout(H.st.get(c.id));H.st.set(c.id,setTimeout(()=>Store().save(c).catch(e=>{if(e.conflict){heroReplace(e.fresh);toast('«'+(c.name||'Герой')+'» только что изменили на другом устройстве — взял свежую версию, повтори изменение');}else toast('Не сохранилось: '+(e.message||e));}),500));}
 function msgDlg(title,lines){let box=q('rollbox');if(!box){box=document.createElement('div');box.id='rollbox';document.body.appendChild(box);}box.className='rollwrap';
  box.innerHTML='<div class="parch rolld"><button class="rm" id="mg-x" style="position:absolute;right:14px;top:10px;font-size:20px">✕</button><h2 style="font-size:24px">'+E(title)+'</h2>'+(Array.isArray(lines)?'<ul class="eorl">'+lines.map(l=>'<li>'+E(l)+'</li>').join('')+'</ul>':lines)+'<div class="rowx" style="justify-content:center;margin-top:12px"><button class="btn" id="mg-ok">Понятно</button></div></div>';
  const cl=()=>box.remove();q('mg-x').onclick=q('mg-ok').onclick=cl;box.onclick=e=>{if(e.target===box)cl();};}
