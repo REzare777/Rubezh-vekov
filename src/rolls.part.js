@@ -276,7 +276,6 @@ function sendDiscord(c,x){const u=dcURL(c);if(!u)return;x.dc='wait';
  else req={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
  fetch(u,req).then(r=>{x.dc=r.ok?'ok':'err';}).catch(()=>{x.dc='err';}).finally(()=>{if(RL.res===x&&q('rollbox'))drawRoll();});}
 /* события листа без бросков (здоровье, удача, состояния, снадобья) — в журнал и в Discord */
-function dcPost(c,title,desc,color){const u=dcURL(c);if(!u)return;const body={username:(c.name||'Герой').slice(0,80),embeds:[{title:String(title).slice(0,250),color:color||0x6b8e3a,description:String(desc||'').slice(0,3900)}]};if(/^https?:/.test(c.artUrl||''))body.avatar_url=c.artUrl;try{fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{});}catch(e){}}
 function logEvent(c,title,desc,color){(c.rolls=c.rolls||[]).unshift({t:Date.now(),w:title,d:'',T:'ev',sl:'',ok:true,o:desc||''});c.rolls=c.rolls.slice(0,40);dcPost(c,title,desc,color);}
 const VIT_F=[['w','❤ Здоровье',c=>c.wounds==null?maxWounds(c):c.wounds],['fo','🍀 Удача',c=>+c.fortune||0],['fa','✦ Судьба',c=>+c.fate||0],['rv','🛡 Решимость',c=>+c.resolve||0],['rl','⛰ Упорство',c=>+c.resil||0],['co','☣ Скверна',c=>+c.corr||0]];
 const VIT={snap:{},t:{}};
