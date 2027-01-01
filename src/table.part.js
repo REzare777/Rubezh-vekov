@@ -27,7 +27,7 @@ function condTip(d){return d.n+'\n'+[d.all?('Ко всем проверкам '+
 function condWorst(o){let best=null;CONDS.forEach(d=>{const n=condN(o,d.k);if(n&&d.all){const v=d.all*n;if(!best||v<best.v)best={v,n:d.n+(d.st?' ('+n+')':'')+(d.allx?', '+d.allx:'')};}});return best;}
 function minAP(c){const A=apByLoc(c);return Math.min(...['Голова','Левая рука','Правая рука','Торс','Левая нога','Правая нога'].map(z=>A[z]||0));}
 /* эффекты конца раунда: o — герой или противник; X={TB,AP,maxW,rnd} */
-function endRound(o,X){const m=[];let w=o.wounds==null?X.maxW:o.wounds;
+function endRound(o,X){const m=[];if(o.fx&&o.fx.some(f=>f.stance)){o.fx.forEach(f=>{if(f.stance)f.left=(f.left||1)-1;});const gone=o.fx.filter(f=>f.stance&&f.left<=0);if(gone.length){o.fx=o.fx.filter(f=>!(f.stance&&f.left<=0));m.push('🌀 '+gone.map(f=>f.n).join(', ')+' — закончилась');}else o.fx.filter(f=>f.stance).forEach(f=>m.push('🌀 '+f.n+': осталось '+f.left+' раунд.'));}let w=o.wounds==null?X.maxW:o.wounds;
  const b=condN(o,'bleed'),p=condN(o,'poison'),f=condN(o,'fire');
  if(f){const r=roll(1,10),dmg=Math.max(1,r+f-1-X.TB-X.AP);w=Math.max(0,w-dmg);m.push('🔥 Огонь: 1d10 = '+r+(f>1?' +'+(f-1):'')+' − РВ '+X.TB+' − КБ '+X.AP+' → −'+dmg+' ран');}
  if(p){if(w>0){w=Math.max(0,w-p);m.push('☠ Яд: −'+p+' ран');}else m.push('☠ Яд при 0 ран: раны не восстанавливаются, пока яд не снят'+(condN(o,'uncon')?'; через [РВ] раундов — проверка стойкости, провал — смерть':''));}

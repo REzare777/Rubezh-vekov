@@ -112,7 +112,7 @@ function castOpen(c,s){const sp=mgRowSpell(s);const tech=sp.sch==='Техник�
  if(tech){const g=swdGate(c);if(g){toast(g);return;}}
  const k=tech?(c.swd?skillKey(c,'Путь меча'):skillKey(c,'Рукопашный бой (двуручное)')):skillKey(c,'Язык (магический)');if(!k){toast(tech?(c.swd?'Нужен навык «Путь меча»':'Нужен навык «Рукопашный бой (двуручное)»'):'Нужен навык «Язык (магический)»');return;}
  RL.mo=RL.mo&&RL.mo.sid===sp.sid?RL.mo:{sid:sp.sid,grim:false,ingr:false,taint:false,winds:0,arm:0};RL.mo.grim=sp.lrn==='g';mgArmInit(c,sp);if(tech){RL.mo.armAuto=0;RL.mo.arm=0;RL.mo.grim=false;}
- openRoll(c,{kind:'skill',sel:k,spell:sp,combat:true,action:(tech?'Техника: ':'Сотворить: ')+sp.name});}
+ openRoll(c,{kind:'skill',sel:k,spell:sp,combat:true,action:(tech?'Техника: ':'Сотворить: ')+sp.name});RL.stance=null;}
 function chanOpen(c,s){const sp=mgRowSpell(s);const k=Object.keys(c.skills||{}).find(x=>lc(base(x))==='концентрация');if(!k){toast('Нужен навык «Концентрация»');return;}
  RL.mo=RL.mo&&RL.mo.sid===sp.sid?RL.mo:{sid:sp.sid,grim:false,ingr:false,taint:false,winds:0,arm:0};
  mgArmInit(c,sp);openRoll(c,{kind:'skill',sel:k,chan:sp,action:'Концентрация: '+sp.name});}
@@ -156,12 +156,13 @@ function mgResolve(res){const c=RL.c,m=mgMode(),o=RL.mo||{},d=res.d,u=d%10,ok=re
   if(ok&&dbl){g.cast=true;g.crit=true;if(!hasTal(c,'Безупречная дикция')){g.lvl=1;g.notes.push('Удачное сотворение без таланта «Безупречная дикция»');}}
   else if(ok){g.cast=sl>=cn;}
   else{g.cast=false;if(dbl){g.lvl=1;g.notes.push('Неудачное сотворение (провал с дублем)');}}
+  if(RL.stance){g.stance={name:RL.stance,ok:!!g.cast};if(g.cast){const a=stanceApply(c,RL.stance,sl,cn);g.stance.n=a.n;g.stance.desc=fxDesc(a.f);}}
   if(ready&&!g.cast&&!ok){g.lvl=Math.max(g.lvl,1);g.notes.push('Провал после концентрации: собранная сила вырвалась');}
   taint();
   if(o.ingr&&g.lvl>0){g.lvl--;g.notes.push('Ингредиент ослабил отдачу');}if(o.ingr)g.notes.push('Ингредиент израсходован');
   if(ready)delete c.chanl;
   if(g.cast){g.over=Math.max(0,Math.floor((Math.max(sl,0)-cn)/2));if(sp.missile!=null){g.hit=hitZone(d);g.dmg=sp.missile+Math.max(sl,0)+B(chVal(c,8));}}
-  res.out=g.crit?'Удачное сотворение!':g.cast?'Заклинание сотворено':ok?'Не хватило УУ: '+sl+' при пороге '+cn:dbl?'Неудачное сотворение!':'Заклинание не сработало';res.ok=!!g.cast;}
+  res.out=g.stance?(g.cast?'Стойка «'+g.stance.name+'» принята — атакуй!':'Стойка не сложилась — действие потеряно'):g.crit?'Удачное сотворение!':g.cast?'Заклинание сотворено':ok?'Не хватило УУ: '+sl+' при пороге '+cn:dbl?'Неудачное сотворение!':'Заклинание не сработало';res.ok=!!g.cast;}
  if(m==='chan'){const sp=RL.chan;let ch=chanAcc(c,sp.sid)||{sid:sp.sid,name:sp.name,sl:0};g.name=sp.name;g.cn=sp.cn;
   if(ok&&dbl){ch.ok=true;if(!hasTal(c,'Эфирный унисон')){g.lvl=1;g.notes.push('Удачная концентрация без таланта «Эфирный унисон»');}}
   else if(!ok&&(dbl||u===0)){g.lvl=2;g.notes.push('Неудачная концентрация (провал с дублем или 0 на единицах)');}
@@ -179,6 +180,7 @@ function mgTblRoll(key,depth){const r=R(),T=r[key],v=d100(),x=T.find(t=>v>=t[0]&
  return h;}
 function wrathRoll(sin){const r=R(),d=d100(),v=d+10*sin,x=r.wrath.find(t=>v>=t[0]&&v<=t[1]);return {v,d,h:'<p><b>'+d+(sin?' + '+10*sin+' = '+v:'')+' — '+E(x[2])+'.</b> '+E(x[3])+'</p>',x};}
 function mgResultHtml(x){const g=x.mg;if(!g)return '';let h='';const c=RL.c;
+ if(g.stance){h+=g.stance.ok?'<div class="note" style="text-align:center">🌀 <b>Стойка «'+E(g.stance.name)+'»</b> на <b>'+g.stance.n+'</b> раунд.: '+E(g.stance.desc||'')+'<br><button class="btn" id="mg-stk" style="margin-top:6px">⚔ Атаковать (−10)</button><div class="mut" style="font-size:12px">Атака — тем же действием. Прежняя стойка, если была, снята.</div></div>':'<div class="note warnn" style="text-align:center">Порог не пройден — <b>действие потеряно</b>, атаки в этот ход нет.</div>';}
  if(g.m==='cast'){if(g.crit)h+='<div class="note warnn" style="text-align:center"><b>Удачное сотворение (стр. 234)</b> — выбери одно:<br>⚡ <b>Всплеск энергии</b>: сработало при любом УУ (ниже 0 считается 0), развеять можно;<br>🩸 <b>Магическая травма</b>: если наносит урон — ещё и травма;<br>🛡 <b>Неотвратимая мощь</b>: развеять нельзя.</div>';
   if(g.cast&&g.over)h+='<p class="mut" style="text-align:center">Избыток магии (стр. 238): <b>'+g.over+'</b> — по +1 исходной дальности, области, длительности или целей за каждый.</p>';
   if(g.cast&&RL.spell&&/льда/i.test(RL.spell.sch||''))h+='<p class="mut" style="text-align:center">❄ <b>Хватка мороза</b>: если заклинание нанесло урон — цель получает <b>1 Усталость</b> за попадание. Не больше <b>'+(c&&c.ch?Math.floor(chVal(c,8)/10):'БСВ')+'</b> (БСВ) Усталостей от льда на цели; набрав их — <b>Стойкость (+0)</b>, провал — <b>Ошеломлён</b> (заморожен) на минуту. Оттепель — час в тепле.</p>';
@@ -190,6 +192,7 @@ function mgResultHtml(x){const g=x.mg;if(!g)return '';let h='';const c=RL.c;
  if(g.wrath)h+='<div class="note warnn" style="text-align:center"><b>Божественный гнев! (стр. 218–219)</b><br><span class="mut">'+g.notes.map(E).join('; ')+'. К броску +10 за каждый пункт греховности ('+g.sin+'); после гнева −1 греховность.</span><br><button class="btn s" id="mg-wr">🎲 Таблица гнева</button><div id="mg-wrr"></div></div>';
  return h;}
 function mgBindResult(){const x=RL.res,c=RL.c;if(!x||!x.mg)return;
+ if(q('mg-stk'))q('mg-stk').onclick=()=>{const i=stanceWeapon(c);if(i<0){toast('Нет оружия ближнего боя');return;}openRoll(c,{kind:'attack',weapon:i,action:'Атака со стойкой',preset:[{l:'Атака в ход стойки (Путь меча)',v:-10}]});};
  if(q('mg-mis'))q('mg-mis').onclick=()=>{q('mg-misr').innerHTML=mgTblRoll(x.mg.lvl===2?'miscMajor':'miscMinor');q('mg-mis').disabled=true;mgDc(c,'Отдача — '+x.mg.name,q('mg-misr').innerText);};
  if(q('mg-wr'))q('mg-wr').onclick=()=>{const w=wrathRoll(x.mg.sin);q('mg-wrr').innerHTML=w.h+'<p class="mut">Греховность: '+(c.sin||0)+' → '+Math.max(0,(c.sin||0)-1)+'</p>';c.sin=Math.max(0,(c.sin||0)-1);svc(c);q('mg-wr').disabled=true;mgDc(c,'Божественный гнев',q('mg-wrr').innerText);};}
 function mgDc(c,title,text){const u=dcURL(c);if(!u)return;fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:(c.name||'Герой').slice(0,80),embeds:[{title,description:text.slice(0,1900),color:0x5b2a86,footer:{text:'Рубеж веков · WFRP 4e'}}]})}).catch(()=>{});}
@@ -210,8 +213,8 @@ function mgGmBind(root){(root||document).querySelectorAll('[data-gmt]').forEach(
 function mgSheetName(c,s,i,ed,inner){const t=mgRowT(s);let b='';
  if(t==='s'){const g=s.lrn==='g';b='<span class="mglrn'+(g?' g':'')+(ed?' ed':'')+'" '+(ed?'data-lrn="'+i+'" ':'')+'title="'+(g?'Не выучено: творит по гримуару, порог ×2 (стр. 236).':'Выучено за опыт: творит по памяти.')+(ed?' Нажми, чтобы переключить.':'')+'">'+(g?'📖 по гримуару':'🧠 выучено')+'</span>';}
  return '<div class="rowx" style="gap:4px;flex-wrap:nowrap">'+inner+'</div>'+b;}
-function mgSheetBtns(c,s,i){const t=mgRowT(s);return t==='s'?'<button class="plus" data-cast="'+i+'" title="Сотворить">🎲</button><button class="plus" data-chan="'+i+'" title="Концентрация (накопить силу)">🌀</button>':'<button class="plus" data-pray="'+i+'" title="Молиться">🙏</button>';}
-function mgSheetBind(c,root){swdBind(c,root);root.querySelectorAll('[data-sch]').forEach(e=>e.onchange=()=>{c.spells[+e.dataset.sch].sch=e.value;save();renderSheet();});root.querySelectorAll('[data-lrn]').forEach(e=>e.onclick=()=>{const s=c.spells[+e.dataset.lrn];if(s.lrn==='g'){const k=mgLearnCost(c,s);if(k&&confirm('Выучить «'+(s.name||'заклинание')+'» за '+k.xp+' ПО'+(k.corr?' и '+k.corr+' Скверну':'')+'?\n('+k.why+')\n\nОтмена — отметить выученным без траты опыта.')){if(!spend(k.xp,'Заклинание: '+(s.name||''),{k:'sp'}))return;if(k.corr)c.corr=(c.corr||0)+k.corr;}}s.lrn=s.lrn==='g'?'x':'g';save();renderSheet();});
+function mgSheetBtns(c,s,i){const t=mgRowT(s);const st=SWD_ST[mgRowSpell(s).name]&&mgRowSpell(s).sch==='Техники танца меча';return (st?'<button class="plus" data-stance="'+i+'" title="Атака со стойкой: Путь меча против ПС, при успехе — стойка и сразу атака с −10 (одно действие, одна попытка за раунд)">⚔</button>':'')+(t==='s'?'<button class="plus" data-cast="'+i+'" title="Сотворить">🎲</button><button class="plus" data-chan="'+i+'" title="Концентрация (накопить силу)">🌀</button>':'<button class="plus" data-pray="'+i+'" title="Молиться">🙏</button>');}
+function mgSheetBind(c,root){swdBind(c,root);root.querySelectorAll('[data-stance]').forEach(e=>e.onclick=()=>stanceOpen(c,c.spells[+e.dataset.stance]));root.querySelectorAll('[data-sch]').forEach(e=>e.onchange=()=>{c.spells[+e.dataset.sch].sch=e.value;save();renderSheet();});root.querySelectorAll('[data-lrn]').forEach(e=>e.onclick=()=>{const s=c.spells[+e.dataset.lrn];if(s.lrn==='g'){const k=mgLearnCost(c,s);if(k&&confirm('Выучить «'+(s.name||'заклинание')+'» за '+k.xp+' ПО'+(k.corr?' и '+k.corr+' Скверну':'')+'?\n('+k.why+')\n\nОтмена — отметить выученным без траты опыта.')){if(!spend(k.xp,'Заклинание: '+(s.name||''),{k:'sp'}))return;if(k.corr)c.corr=(c.corr||0)+k.corr;}}s.lrn=s.lrn==='g'?'x':'g';save();renderSheet();});
  root.querySelectorAll('[data-cast]').forEach(e=>e.onclick=()=>castOpen(c,c.spells[+e.dataset.cast]));
  root.querySelectorAll('[data-med]').forEach(e=>e.onclick=()=>openRoll(c,{kind:'skill',sel:skillKey(c,'Молитвословие')||'Молитвословие',medit:e.dataset.med,action:'Медитация: '+e.dataset.med}));const mx=root.querySelector('#s-medx');if(mx)mx.onclick=()=>{delete c.medit;save();renderSheet();};
  const wb=root.querySelector('#s-witch');if(wb)wb.onclick=()=>{if((c.resil||0)<1){toast('Нет Упорства');return;}
@@ -230,7 +233,7 @@ function mgSheetHtml(c,ed){const L=(c.spells||[]).map((s,i)=>({s,i,t:mgRowT(s)})
   if(t==='s'){const g=s.lrn==='g';h+='<span class="mglrn'+(g?' g':'')+(ed?' ed':'')+'" '+(ed?'data-lrn="'+i+'" ':'')+'title="'+(g?'Не выучено: творит по гримуару, порог ×2 (стр. 236).':'Выучено за опыт: творит по памяти.')+(ed?' Нажми, чтобы переключить.':'')+'">'+(g?'📖 по гримуару':'🧠 выучено')+'</span>';}
   h+='</div><div class="spm"><span><b>Дальность</b> '+F('range','—')+'</span><span><b>Цель</b> '+F('target','—')+'</span><span><b>Длит.</b> '+F('dur','—')+'</span></div>';
   h+='<div class="spe">'+(ed?'<textarea data-r="spells:'+i+':eff" rows="2" placeholder="Эффект">'+E(s.eff||'')+'</textarea>':E(s.eff||(x?x.d:'')||''))+'</div>';
-  h+='<div class="spb">'+(t==='s'?'<button class="btn s" data-cast="'+i+'">🎲 Сотворить</button><button class="btn g s" data-chan="'+i+'">🌀 Концентрация</button>':'<button class="btn s" data-pray="'+i+'">🙏 Молиться</button>')+(ed?'<button class="rm" data-rd="spells:'+i+'" title="Убрать">✕</button>':'')+'</div></div>';return h;};
+  h+='<div class="spb">'+(sch==='Техники танца меча'&&SWD_ST[s.name||(x&&x.n)]?'<button class="btn s" data-stance="'+i+'" title="Путь меча против ПС: при успехе — стойка и сразу атака с −10 (одно действие, одна попытка за раунд)">⚔ Атака со стойкой</button>':'')+(t==='s'?'<button class="btn s" data-cast="'+i+'">🎲 Сотворить</button><button class="btn g s" data-chan="'+i+'">🌀 Концентрация</button>':'<button class="btn s" data-pray="'+i+'">🙏 Молиться</button>')+(ed?'<button class="rm" data-rd="spells:'+i+'" title="Убрать">✕</button>':'')+'</div></div>';return h;};
  let h='<h3><span>✨ Заклинания</span></h3>'+(sp.length?'<div class="spg">'+sp.map(card).join('')+'</div>':'<p class="mut">Заклинаний нет.</p>');
  h+='<h3><span>🙏 Молитвы</span></h3>'+(talLvl(c,'Божественное вмешательство')?'<p class="mut" style="margin:-4px 0 6px">🎓 Божественное вмешательство: следующее чудо стоит <b>'+(100*Math.max(1,(c.spells||[]).filter(x=>mgRowT(x)==='m').length))+' ПО</b> (100 × число известных чудес).</p>':'')+'<div class="rowx" style="justify-content:flex-end;margin:-4px 0 6px"><span>Греховность: </span>'+(ed?'<input data-f="sin" value="'+E(c.sin||0)+'" style="width:50px">':'<b class="chv">'+(c.sin||0)+'</b>')+'</div>'+(pr.length?'<div class="spg">'+pr.map(card).join('')+'</div>':'<p class="mut">Молитв нет.</p>');
  if(ed)h+='<div class="rowx edonly" style="margin-top:8px"><button class="btn s" id="s-smg">📖 Из книги магии</button><button class="btn g s" id="s-sadd">+ Своё</button></div>';
@@ -251,6 +254,21 @@ function mgLearnCost(c,s){const t=mgRowT(s),sch=mgRowSch(s)||'',known=(c.spells|
  return null;}
 
 /* ---------- Путь меча (домашнее правило кампании) ---------- */
+/* Атака со стойкой (домашнее правило): стойка + атака одним действием */
+const SWD_ST={
+ 'Путь мороза':{dur:(c,sl,ex)=>B(chVal(c,0)),fx:(c,ex)=>({note:'Успешные атаки игнорируют 1 пункт брони; +'+(10*Math.max(1,ex+1))+' к броскам по таблице травм'})},
+ 'Путь солнца':{dur:(c,sl,ex)=>B(chVal(c,8)),fx:(c,ex)=>({tal:Array(1+ex).fill('Командир'),note:'+'+(1+ex)+' ур. таланта «Командир» (лишние УУ можно вместо этого потратить на раунды)'})},
+ 'Путь дождя':{dur:(c,sl,ex)=>B(chVal(c,6))+ex,fx:(c,ex)=>({skills:[{re:'^Уклонение',v:0,sl:1+ex}]})},
+ 'Путь бури':{dur:(c,sl,ex)=>B(chVal(c,4))+Math.max(0,sl),fx:(c,ex)=>({note:'Можно защищаться от стрельбы Рукопашным боем (двуручное): стрелы ломаются, пули рассекаются'})}
+};
+function stanceOpen(c,s){const sp=mgRowSpell(s);if(!SWD_ST[sp.name])return;const g=swdGate(c);if(g){toast(g);return;}
+ const k=c.swd?skillKey(c,'Путь меча'):skillKey(c,'Рукопашный бой (двуручное)');if(!k){toast(c.swd?'Нужен навык «Путь меча»':'Нужен навык «Рукопашный бой (двуручное)»');return;}
+ const r=c.rnd||0,tr=c.stTry;if(tr&&((r&&tr.r===r)||(!r&&Date.now()-tr.t<30000))){toast('В этом раунде уже была попытка стойки — одна за раунд'+(r?'':' (отметь конец раунда во вкладке «Состояния», если бой идёт)'));return;}
+ c.stTry={r,t:Date.now()};svc(c);
+ RL.mo={sid:sp.sid,grim:false,ingr:false,taint:false,winds:0,arm:0,armAuto:0};
+ openRoll(c,{kind:'skill',sel:k,spell:sp,combat:true,action:'Атака со стойкой: '+sp.name});RL.stance=sp.name;}
+function stanceApply(c,name,sl,cn){const d=SWD_ST[name],ex=Math.max(0,sl-cn),n=Math.max(1,d.dur(c,sl,ex));c.fx=(c.fx||[]).filter(f=>!f.stance);const f=Object.assign({k:'st:'+name,n:'Стойка: '+name,dur:n+' раунд.',stance:true,left:n},d.fx(c,ex));fxAdd(c,f);return {n,f};}
+function stanceWeapon(c){const W=c.weapons||[];const want=c.swd?(c.swd.trad==='loec'?/клинок лоэка/i:/клинок итилмара/i):/двуручный меч хоэта/i;let i=W.findIndex(w=>want.test(wBase(w)));if(i<0)i=W.findIndex(w=>!isRanged(w));return i;}
 function swdBlades(c){const n=c.swd?SWD_B[c.swd.trad]:'Двуручный меч Хоэта';return (c.weapons||[]).filter(w=>lc(w.name||'').startsWith(lc(n))||lc(w.base||'')===lc(n)).length;}
 function swdGate(c){if(c.swd){if(!c.swd.ok)return 'Путь меча ждёт разрешения мастера';if(!c.swd.tuned)return 'Клинок не настроен — сначала неделя настройки';if(!swdBlades(c))return 'Нужен '+SWD_B[c.swd.trad]+' в оружии героя';return '';}
  if(talLvl(c,'Танец меча')){if(!swdBlades(c))return 'Нужен Двуручный меч Хоэта в оружии героя';return '';}return 'Техники танца меча доступны только с талантом «Танец меча» или по Пути меча';}
