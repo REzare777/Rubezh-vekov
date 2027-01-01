@@ -2,7 +2,7 @@
 const BCH=['Ск','ББ','ДБ','С','В','И','Пр','Л','Инт','СВ','Х','Зд'];
 function bCustom(){try{return JSON.parse(localStorage.getItem('rv_bcust')||'[]');}catch(e){return[];}}
 function bCustomSave(L){try{localStorage.setItem('rv_bcust',JSON.stringify(L));}catch(e){toast('Не удалось сохранить: память браузера заполнена');}}
-function bArt(){try{return JSON.parse(localStorage.getItem('rv_bart')||'{}');}catch(e){return{};}}
+function bArt(raw){let A={};try{A=JSON.parse(localStorage.getItem('rv_bart')||'{}');}catch(e){}if(!raw)(R().bestiary||[]).forEach(x=>{if(x.img&&!A[x.id])A[x.id]=x.img;});return A;}
 function bArtSave(A){try{localStorage.setItem('rv_bart',JSON.stringify(A));return true;}catch(e){toast('Не хватило памяти браузера для картинки');return false;}}
 function bFoes(){try{return isGM()&&typeof D!=='undefined'&&D&&Array.isArray(D.FOES)?D.FOES:[];}catch(e){return [];}}
 function bAll(){const seen=new Set(),out=[];let qs=[];try{qs=bQStats();}catch(e){}for(const x of bCustom().concat(qs,bFoes(),R().bestiary||[])){if(!x||seen.has(x.id))continue;seen.add(x.id);out.push(x);}return out;}
@@ -49,7 +49,7 @@ function bRoll(b,foe){const p=bProxy(b,foe);openRoll(p,{kind:p.weapons.length?'a
 function bAfter(c){if(c.foe){if(npcLoad().includes(c.foe))npcSave();else encSave();}}
 function bBack(){if(H.view==='gm')renderGM();else if(H.view==='best')renderBest();else if(H.view==='list')renderList();}
 /* картинка: уменьшаем до 320px, jpeg */
-function bPickArt(id,done){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,320/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);const A=bArt();A[id]=cv.toDataURL('image/jpeg',.82);if(bArtSave(A))done();};img.src=r.result;};r.readAsDataURL(f);};i.click();}
+function bPickArt(id,done){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,320/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);const A=bArt(1);A[id]=cv.toDataURL('image/jpeg',.82);if(bArtSave(A))done();};img.src=r.result;};r.readAsDataURL(f);};i.click();}
 function dataBlob(u){const [h,d]=u.split(',');const bin=atob(d),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/:(.*?);/)||[])[1]||'image/jpeg'});}
 
 
@@ -116,7 +116,7 @@ function bindBest(b){const Z=q('hz');if(q('bs-sec'))q('bs-sec').onclick=()=>gmSe
  q('bs-fight').onclick=()=>{const k=Math.max(1,Math.min(20,+q('bs-k').value||1));bToFight(b,k);toast((k>1?k+' × ':'')+b.n+' — на экране мастера');};
  q('bs-to').onchange=e=>{const t=e.target.value;if(!t)return;const k=Math.max(1,Math.min(20,+q('bs-k').value||1));npcAdd(b,t,k);e.target.value='';toast((k>1?k+' × ':'')+b.n.split(' — ')[0]+' → Книга героев, вкладка «'+(t==='h'?'Герои':'Враги и НПС')+'»');};
  q('bs-art').onclick=()=>bPickArt(b.id,renderBest);
- if(q('bs-artx'))q('bs-artx').onclick=()=>{const A=bArt();delete A[b.id];bArtSave(A);renderBest();};
+ if(q('bs-artx'))q('bs-artx').onclick=()=>{const A=bArt(1);delete A[b.id];bArtSave(A);renderBest();};
  q('bs-copy').onclick=()=>bEdit(b);
  if(q('bs-del'))q('bs-del').onclick=()=>{if(!confirm('Удалить «'+b.n+'»?'))return;bCustomSave(bCustom().filter(x=>x.id!==b.id));H.bopen=false;renderBest();};}
 function bToFight(b,k){H.enc=H.enc||encLoad();const e=H.enc,base=b.n.split(' — ')[0].split(',')[0];const same=e.foes.filter(f=>f.bid===b.id).length;
@@ -148,7 +148,7 @@ function bEdit(src,opt){opt=opt||{};const npc=opt.npc,own=src&&src.custom&&!npc,
   if(opt.save){box.remove();opt.save(nb);return;}
   if(npc){const oldM=+npc.wm||0;npc.ov=nb;npc.wm=ch[11]??npc.wm;if(npc.wounds!=null&&+npc.wm)npc.wounds=npc.wounds>=oldM?+npc.wm:Math.min(npc.wounds,+npc.wm);npc.I=ch[5]??npc.I;npc.Ag=ch[6]??npc.Ag;npcSave();box.remove();toast('«'+(npc.name||n)+'» изменён');if(opt.after)opt.after();return;}
   const L=bCustom().filter(x=>x.id!==nb.id);L.unshift(nb);bCustomSave(L);
-  if(src&&!own){const A=bArt();if(A[src.id]&&!A[nb.id]){A[nb.id]=A[src.id];bArtSave(A);}}
+  if(src&&!own){const A=bArt(1),D=bArt();if(D[src.id]&&!A[nb.id]){A[nb.id]=D[src.id];bArtSave(A);}}
   box.remove();H.bsel=nb.id;H.bopen=true;H.bg=nb.g;H.bq='';renderBest();};}
 
 /* ===================== ВРАГИ, НПС И СПУТНИКИ (экземпляры из бестиария) ===================== */
